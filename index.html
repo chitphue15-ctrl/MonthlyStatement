@@ -29,6 +29,7 @@ tbody td input{padding:2px 4px;min-width:60px}.full{grid-column:1/-1}
 #sug{display:flex;flex-wrap:wrap;gap:6px;grid-column:1/-1}#sug button{width:auto;padding:2px 10px;border-radius:99px;font-weight:400;max-width:100%}td:first-child,td:nth-child(2),td.n{white-space:nowrap;overflow-wrap:normal}
 #sheet table{font-size:11px}#sheet th,#sheet td{padding:3px}#sheet.exp{padding:16px}#sheet.exp th,#sheet.exp td{padding:3px 6px;line-height:1.7;white-space:nowrap;overflow-wrap:normal}#sheet.exp.wrap td{white-space:normal;overflow-wrap:anywhere}td select{min-width:44px;padding:2px}
 #hp{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin:8px 0}#hp summary{cursor:pointer;font-weight:600}#hp label{display:flex;gap:8px;align-items:center;color:var(--ink)}#hp input{width:auto}#hc{display:grid;grid-template-columns:1fr 1fr}#hp h2{font-size:14px;margin:8px 0 0}
+#tb{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}#tb tr.held td{background:#ffd9a0}#extra{display:contents}
 #msg{color:var(--mute);min-height:1.8em;margin:4px 0}
 dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;width:min(300px,90vw)}
 [hidden]{display:none!important}
@@ -58,10 +59,14 @@ dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);bord
 <label>အမည်<input id="fname"></label><label>ပမာဏ<input id="famt" inputmode="decimal"></label>
 <label class="full">ငွေအမျိုးအစား<select id="fcur"><option value="MMK">MMK (မြန်မာကျပ်)</option><option value="¥">¥ (Japan Yen)</option><option value="₩">₩ (Korea Won)</option></select></label>
 <label class="full">ရက်စွဲ (စိတ်ကြိုက်ရိုက်ပါ)<input id="fdate"></label>
+<div id="extra"></div>
 <label class="full">မှတ်ချက်<input id="fnote"></label>
 </div>
 <div class="row"><button class="go" id="add"></button><button id="cancel">ပိတ်မည်</button><button id="del" hidden>ဖျက်မည်</button></div>
 </div>
+<div class="row"><button id="addcol">+ Column ထည့်ရန်</button><button id="undo" disabled>↶ ပြန်ယူမည်</button></div>
+<div class="row"><button id="rtot" hidden>ဖျက်ထားသော စုစုပေါင်း row ပြန်ပြမည်</button></div>
+<dialog id="act"><div id="atext"></div><div class="row"><button class="go" id="ayes">ဖျက်မည်</button><button id="ano">မဖျက်ပါ</button></div></dialog>
 <h2>Sheet ကို သိမ်းရန်</h2>
 <details id="hp"><summary>Save မလုပ်ခင် row / column ဖျောက်ရန်</summary>
 <h2>Column (အမှန်ခြစ်ဖြုတ်ရင် ဖျောက်ပါမယ်)</h2><div id="hc"></div>
@@ -92,7 +97,16 @@ const say=t=>$('msg').textContent=t,key=()=>y+'-'+String(m+1).padStart(2,'0'),ro
 const CUR=['MMK','¥','₩'],noteCur=n=>/japan|ဂျပန်/i.test(n)?'¥':/korea|ကိုရီး/i.test(n)?'₩':/myanmar|မြန်မာ/i.test(n)?'MMK':'',curOf=r=>noteCur(r.note||'')||(r.cur==='K'?'MMK':r.cur)||'MMK';
 const tot=a=>CUR.map(c=>a.reduce((s,r)=>s+(curOf(r)===c?r.amt:0),0)),fmt=n=>n.toLocaleString('en-US');
 function tr(cells,tag,nums){const t=document.createElement('tr');cells.forEach((c,i)=>{const d=document.createElement(tag||'td');d.textContent=c;if(nums.includes(i))d.className='n';t.append(d)});return t}
+const LB={no:'စဉ်',id:'ID',name:'အမည်',amt:'ပမာဏ',cur:'¤',date:'ရက်စွဲ',note:'မှတ်ချက်'};
+const lab=k=>(set.labels||{})[k]||LB[k]||((set.cols||[]).find(c=>c.k===k)||{}).name||k;
+const keys=()=>['no','id','name','amt','cur','date',...(set.cols||[]).map(c=>c.k),'note'];
+const val=(r,k)=>k==='amt'?fmt(r.amt):k==='cur'?curOf(r):k in LB?r[k]:(r.x||{})[k]||'';
+let extraSig='';
+function fields(){for(const k of ['id','name','amt','cur','date','note']){const l=$('f'+k).parentElement.firstChild;l.textContent=k==='cur'?'ငွေအမျိုးအစား':lab(k)}
+ const sig=JSON.stringify(set.cols||[]);if(sig===extraSig)return;extraSig=sig;$('extra').textContent='';
+ (set.cols||[]).forEach(c=>{const l=document.createElement('label'),i=document.createElement('input');l.className='full';i.id='x_'+c.k;l.append(c.name,i);$('extra').append(l)})}
 function render(){
+ fields();$('rtot').hidden=!(set.noTot||[]).length;$('addcol').hidden=m<0;
  const v=(col&&col.path||$('psel').value)+'|'+y+'|'+m;if(v!==view){view=v;hideR.clear();hideC.clear()}
  [...$('tabs').children].forEach((b,i)=>b.classList.toggle('on',i===(m<0?12:m)));
  $('form').hidden=m<0||!open;$('new').hidden=m<0||open;$('st').textContent=set.title;if(set.logo)$('img').src=set.logo;
@@ -101,10 +115,10 @@ function render(){
  if(m<0){h.append(tr(['လ','အရေအတွက်',...CUR],'th',[1,2,3,4]));let all=[];
   M.forEach((n,i)=>{const r=rows(y+'-'+String(i+1).padStart(2,'0'));if(shown(n,i))all=all.concat(r);b.append(tr([n+' '+y,r.length,...tot(r).map(fmt)],'td',[1,2,3,4]))});
   f.append(tr(['စုစုပေါင်း',all.length,...tot(all).map(fmt)],'td',[1,2,3,4]))}
- else{h.append(tr(['စဉ်','ID','အမည်','ပမာဏ','¤','ရက်စွဲ','မှတ်ချက်'],'th',[3]));
-  rows(key()).forEach((r,i)=>{const e=tr([i+1,r.id,r.name,fmt(r.amt),curOf(r),r.date,r.note],'td',[3]);e.dataset.i=i;b.append(e)});
-  if(!rows(key()).length){const e=tr(['စာရင်း မရှိသေးပါ။'],'td',[]);e.firstChild.colSpan=7;b.append(e)}
-  tot(rows(key()).filter(shown)).forEach((v,i)=>{const e=tr(['စုစုပေါင်း',fmt(v),CUR[i],''],'td',[1]);e.firstChild.colSpan=3;e.lastChild.colSpan=2;f.append(e)})}
+ else{const K=keys(),n=K.indexOf('amt');h.append(tr(K.map(lab),'th',[n]));[...h.rows[0].cells].forEach((c,i)=>c.dataset.k=K[i]);
+  rows(key()).forEach((r,i)=>{const e=tr(K.map(k=>k==='no'?i+1:val(r,k)),'td',[n]);e.dataset.i=i;b.append(e)});
+  if(!rows(key()).length){const e=tr(['စာရင်း မရှိသေးပါ။'],'td',[]);e.firstChild.colSpan=K.length;b.append(e)}
+  tot(rows(key()).filter(shown)).forEach((v,i)=>{if((set.noTot||[]).includes(CUR[i]))return;const e=tr(['စုစုပေါင်း',fmt(v),CUR[i],''],'td',[1]);e.dataset.c=CUR[i];e.firstChild.colSpan=3;e.lastChild.colSpan=K.length-5;f.append(e)})}
  applyHide(h,b,f);
 }
 function applyHide(h,b,f){
@@ -118,19 +132,20 @@ function applyHide(h,b,f){
  [...f.rows].forEach(r=>{const c=[...r.cells];
   if(m<0)return c.forEach((x,i)=>x.hidden=hideC.has(i));
   const span=a=>a.filter(i=>!hideC.has(i)).length,put_=(x,k)=>{x.hidden=!k;if(k)x.colSpan=k};
-  put_(c[0],span([0,1,2]));put_(c[3],span([5,6]));c[1].hidden=hideC.has(3);c[2].hidden=hideC.has(4);
+  put_(c[0],span([0,1,2]));put_(c[3],span([...Array(h.rows[0].cells.length).keys()].slice(5)));c[1].hidden=hideC.has(3);c[2].hidden=hideC.has(4);
   if(hideC.has(4))c[1].textContent+=' '+c[2].textContent;r.hidden=hideC.has(3)});
 }
-function clear(){edit=-1;auto=false;['fid','fname','famt','fnote'].forEach(i=>$(i).value='');$('fdate').value='';$('fcur').value='MMK';$('fcur').disabled=false;
+function clear(){edit=-1;auto=false;['fid','fname','famt','fnote'].forEach(i=>$(i).value='');$('fdate').value='';$('extra').querySelectorAll('input').forEach(i=>i.value='');$('fcur').value='MMK';$('fcur').disabled=false;
  $('fh').textContent='စာရင်းအသစ်';$('add').textContent='ထည့်ပြီး သိမ်းမည်';$('del').hidden=true;$('sug').textContent='';$('del').textContent='ဖျက်မည်'}
 let queue=Promise.resolve();
-function put(id,val){const c=col;data[id]=val;say('သိမ်းနေပါတယ်…');
+const hist=[];
+function put(id,val,quiet){const c=col;if(!quiet){hist.push({c,id,prev:data[id]||{rows:[]}});if(hist.length>50)hist.shift();$('undo').disabled=false}data[id]=val;say('သိမ်းနေပါတယ်…');
  return queue=queue.then(async()=>{try{await c.doc(id).set(val);say('အကောင့်ထဲ သိမ်းပြီးပါပြီ။');return true}
  catch(e){say('မသိမ်းနိုင်ပါ။ အင်တာနက်ကို စစ်ပြီး ထပ်သိမ်းပါ။');return false}}).then(ok=>{if(!$('tb').querySelector('input'))render();return ok})}
 const norm=v=>v.replace(/[၀-၉]/g,d=>d.charCodeAt(0)-4160).trim();
 function known(id){id=norm(id);if(!id)return '';if(set.names&&set.names['k'+id])return set.names['k'+id];
  for(const k of Object.keys(data).sort().reverse()){const r=rows(k).find(r=>norm(r.id)===id);if(r)return r.name}return ''}
-function learn(id,name){id=norm(id);if(!id||!name||(set.names&&set.names['k'+id]===name))return;set={...set,names:{...set.names,['k'+id]:name}};put('settings',set)}
+function learn(id,name){id=norm(id);if(!id||!name||(set.names&&set.names['k'+id]===name))return;set={...set,names:{...set.names,['k'+id]:name}};put('settings',set,true)}
 let auto=false;
 $('fid').oninput=()=>{const n=known($('fid').value);if(n&&(auto||!$('fname').value)){$('fname').value=n;auto=true}else if(!n&&auto){$('fname').value='';auto=false}};
 $('fname').oninput=()=>auto=false;
@@ -138,7 +153,7 @@ const num=v=>{const t=v.replace(/[၀-၉]/g,d=>d.charCodeAt(0)-4160).replace(/,
 $('add').onclick=async()=>{
  const amt=$('famt').value.trim()?num($('famt').value):0,name=$('fname').value.trim();
  if(!name||isNaN(amt))return say('အမည်နဲ့ ပမာဏ (ဂဏန်း) ဖြည့်ပါ။');
- const r={id:$('fid').value.trim(),name,amt,date:$('fdate').value.trim(),note:$('fnote').value.trim()};r.cur=noteCur(r.note)||$('fcur').value;const a=[...rows(key())];
+ const r={id:$('fid').value.trim(),name,amt,date:$('fdate').value.trim(),note:$('fnote').value.trim()};r.cur=noteCur(r.note)||$('fcur').value;r.x={};(set.cols||[]).forEach(c=>r.x[c.k]=$('x_'+c.k).value.trim());const a=[...rows(key())];
  edit<0?a.push(r):a[edit]=r;learn(r.id,r.name);const was=edit;clear();if(was>=0)open=false;put(key(),{rows:a});render();if(open)$('fid').focus()};
 $('fnote').addEventListener('input',()=>{const c=noteCur($('fnote').value);if(c)$('fcur').value=c;$('fcur').disabled=!!c});
 $('hinc').onchange=()=>render();
@@ -158,19 +173,48 @@ function suggest(el){const f=F[el.id],n={};
 for(const i in F){$(i).addEventListener('focus',()=>suggest($(i)));$(i).addEventListener('input',()=>suggest($(i)));$(i).autocomplete='off'}
 $('del').onclick=async()=>{if($('del').textContent==='ဖျက်မည်')return $('del').textContent='သေချာရင် ထပ်နှိပ်ပါ';
  const a=rows(key()).filter((_,i)=>i!==edit);hideR.clear();open=false;clear();put(key(),{rows:a});render()};
-$('tb').onclick=e=>{const td=e.target.closest('td'),t=td&&td.closest('tr[data-i]');if(!t||td.querySelector('input'))return;
+const setS=o=>{set={...set,...o};put('settings',set);render()};
+$('tb').onclick=e=>{const th=e.target.closest('th');
+ if(th&&th.dataset.k){const k=th.dataset.k,n=prompt('ခေါင်းစဉ်အသစ်',lab(k));if(n&&n.trim()){k in LB?setS({labels:{...set.labels,[k]:n.trim()}}):setS({cols:set.cols.map(c=>c.k===k?{k,name:n.trim()}:c)})}return}
+ const td=e.target.closest('td'),t=td&&td.closest('tr[data-i]');if(!t||td.querySelector('input,select'))return;
  const i=+t.dataset.i,k=key(),col_=td.cellIndex,r=rows(k)[i];
- if(!col_){edit=i;['id','name','amt','date','note'].forEach(f=>$('f'+f).value=r[f]);$('fcur').value=curOf(r);$('fcur').disabled=!!noteCur(r.note);$('fh').textContent='စဉ် '+(i+1)+' ကို ပြင်နေပါတယ်';$('add').textContent='ပြင်ဆင်ချက် သိမ်းမည်';$('del').hidden=false;open=true;render();$('form').scrollIntoView();return}
- const f=['id','name','amt','cur','date','note'][col_-1];
+ if(!col_){edit=i;['id','name','amt','date','note'].forEach(f=>$('f'+f).value=r[f]);$('fcur').value=curOf(r);$('fcur').disabled=!!noteCur(r.note);fields();(set.cols||[]).forEach(c=>$('x_'+c.k).value=(r.x||{})[c.k]||'');$('fh').textContent='စဉ် '+(i+1)+' ကို ပြင်နေပါတယ်';$('add').textContent='ပြင်ဆင်ချက် သိမ်းမည်';$('del').hidden=false;open=true;render();$('form').scrollIntoView();return}
+ const f=keys()[col_],own=!(f in LB),old=own?(r.x||{})[f]||'':r[f];
  if(f==='cur'&&noteCur(r.note))return say('ဒီအတန်းက မှတ်ချက်ထဲက နိုင်ငံအလိုက် ငွေအမျိုးအစား သတ်မှတ်ထားပါတယ်။');
- const inp=document.createElement(f==='cur'?'select':'input');if(f==='cur')CUR.forEach(c=>inp.add(new Option(c,c)));inp.value=f==='cur'?curOf(r):r[f];if(f==='amt')inp.inputMode='decimal';
+ const inp=document.createElement(f==='cur'?'select':'input');if(f==='cur')CUR.forEach(c=>inp.add(new Option(c,c)));inp.value=f==='cur'?curOf(r):old;if(f==='amt')inp.inputMode='decimal';
  td.textContent='';td.append(inp);inp.focus();let done=false;
  const finish=save=>{if(done)return;done=true;let v=inp.value.trim();inp.remove();
   if(f==='amt')v=v?num(v):0;
-  if(!save||v===r[f])return render();
+  if(!save||v===old)return render();
   if((f==='amt'&&isNaN(v))||(f==='name'&&!v)){say('အမည်နဲ့ ပမာဏ (ဂဏန်း) မှန်အောင် ဖြည့်ပါ။');return render()}
-  const a=[...rows(k)];a[i]={...a[i],[f]:v};if(f==='id'&&known(v))a[i].name=known(v);put(k,{rows:a});if(f==='id'||f==='name')learn(a[i].id,a[i].name);clear();render()};
+  const a=[...rows(k)];a[i]=own?{...a[i],x:{...a[i].x,[f]:v}}:{...a[i],[f]:v};if(f==='id'&&known(v))a[i].name=known(v);put(k,{rows:a});if(f==='id'||f==='name')learn(a[i].id,a[i].name);clear();render()};
  inp.onblur=()=>finish(true);if(f==='cur')inp.onchange=()=>finish(true);inp.onkeydown=x=>{if(x.key==='Enter')finish(true);if(x.key==='Escape')finish(false)}};
+let timer,held=null,moved=false,sx,sy,yes;
+const ask=(t,fn)=>{$('atext').textContent=t;yes=fn;$('act').showModal()};
+$('ayes').onclick=()=>{$('act').close();yes()};$('ano').onclick=()=>$('act').close();
+const target=el=>el.closest('tbody tr[data-i],tfoot tr[data-c],th[data-k]');
+function remove(el){if(!el||m<0)return;const k=key();
+ if(el.dataset.i!==undefined){const i=+el.dataset.i;ask('စဉ် '+(i+1)+' “'+rows(k)[i].name+'” ကို ဖျက်မလား။',()=>{hideR.clear();open=false;clear();put(k,{rows:rows(k).filter((_,j)=>j!==i)});render()})}
+ else if(el.dataset.c)ask(el.dataset.c+' စုစုပေါင်း row ကို ဖျက်မလား။',()=>setS({noTot:[...(set.noTot||[]),el.dataset.c]}));
+ else if(!(el.dataset.k in LB))ask('“'+lab(el.dataset.k)+'” column ကို ဖျက်မလား။',()=>{hideC.clear();setS({cols:set.cols.filter(c=>c.k!==el.dataset.k)})})}
+let touched=0;
+$('tb').addEventListener('touchstart',e=>{touched=Date.now();clearTimeout(timer);const el=target(e.target);if(!el||e.target.closest('input,select')||e.touches.length>1)return;
+ sx=e.touches[0].clientX;sy=e.touches[0].clientY;moved=false;timer=setTimeout(()=>{held=el;el.classList.add('held');navigator.vibrate&&navigator.vibrate(30)},500)},{passive:true});
+$('tb').addEventListener('touchmove',e=>{const p=e.touches[0],far=Math.hypot(p.clientX-sx,p.clientY-sy)>10;if(!held){if(far)clearTimeout(timer);return}
+ e.preventDefault();if(far)moved=true;if(!moved||held.dataset.i===undefined)return;
+ const o=document.elementFromPoint(p.clientX,p.clientY),r=o&&o.closest('#tb tbody tr[data-i]');if(r&&r!==held){const b=held.parentNode,a=[...b.children];a.indexOf(r)>a.indexOf(held)?r.after(held):r.before(held)}},{passive:false});
+function release(e,cancel){clearTimeout(timer);if(!held)return;if(e.cancelable)e.preventDefault();const el=held;held=null;el.classList.remove('held');
+ if(cancel)return render();if(!moved)return remove(el);if(el.dataset.i===undefined)return;
+ const k=key(),old=rows(k),a=[...el.parentNode.children].map(t=>old[+t.dataset.i]);hideR.clear();open=false;clear();
+ if(a.some((r,i)=>r!==old[i]))put(k,{rows:a});render()}
+$('tb').addEventListener('touchend',e=>release(e));$('tb').addEventListener('touchcancel',e=>release(e,true));
+$('tb').addEventListener('contextmenu',e=>{e.preventDefault();if(Date.now()-touched>2000)remove(target(e.target))});
+$('addcol').onclick=()=>{const n=prompt('Column အမည်');if(n&&n.trim()){hideC.clear();setS({cols:[...(set.cols||[]),{k:'c'+Date.now(),name:n.trim()}]})}};
+$('rtot').onclick=()=>setS({noTot:[]});
+$('undo').onclick=()=>{const h=hist.pop();$('undo').disabled=!hist.length;if(!h||h.c.path!==col.path)return;
+ if(h.id==='settings'){set=h.prev;$('title').value=set.title||'';$('img').src=set.logo||$('img').dataset.d}
+ hideR.clear();hideC.clear();open=false;clear();put(h.id,h.prev,true);render()};
+$('img').dataset.d=$('img').getAttribute('src');
 $('title').onchange=()=>{set={...set,title:$('title').value.trim()||'လစဉ်ငွေစာရင်း'};render();put('settings',set)};
 $('logo').onchange=()=>{const f=$('logo').files[0];if(!f)return;const i=new Image();i.onload=()=>{const c=document.createElement('canvas'),s=240/Math.max(i.width,i.height);c.width=i.width*s;c.height=i.height*s;c.getContext('2d').drawImage(i,0,0,c.width,c.height);set={...set,logo:c.toDataURL('image/png')};render();put('settings',set)};i.src=URL.createObjectURL(f)};
 [...M,'တစ်နှစ်စာ အနှစ်ချုပ်'].forEach((n,i)=>{const b=document.createElement('button');b.textContent=n;if(i===12)b.id='yr';b.onclick=()=>{m=i===12?-1:i;open=false;clear();render()};$('tabs').append(b)});
@@ -210,7 +254,7 @@ $('spdf').onclick=()=>out('pdf');$('sjpg').onclick=()=>out('jpg');$('sboth').onc
    $('app').classList.add('noproj');$('psel').value=p;$('pdel').hidden=!p;$('pdel').dataset.sure='';$('pdel').textContent='ဒီ Project ကို ဖျက်မည်';view='';if(!p)return say('Project အသစ်ဆောက်ပါ သို့မဟုတ် ရွေးပါ။');
    say('စာရင်း ဖတ်နေပါတယ်…');
    try{await queue;const docs=(await ref(p).get()).docs;if($('psel').value!==p)return;
-    col=ref(p);data={};docs.forEach(d=>data[d.id]=d.data());set=data.settings||{title:p==='old'?'လစဉ်ငွေစာရင်း':names[p]};
+    col=ref(p);data={};docs.forEach(d=>data[d.id]=d.data());set=data.settings||{title:p==='old'?'လစဉ်ငွေစာရင်း':names[p]};data.settings=set;hist.length=0;$('undo').disabled=true;
     $('title').value=set.title;$('img').src=set.logo||logo0;$('logo').value='';
     try{localStorage.setItem('proj-'+u.uid,p)}catch(e){}
     $('app').classList.remove('noproj');say('');open=false;clear();render()}
