@@ -28,6 +28,7 @@ tbody td input{padding:2px 4px;min-width:60px}.full{grid-column:1/-1}
 #app.noproj>:not(#who):not(#proj){display:none}#proj{margin-bottom:12px}#proj .row>button{flex:none;width:auto}
 #sug{display:flex;flex-wrap:wrap;gap:6px;grid-column:1/-1}#sug button{width:auto;padding:2px 10px;border-radius:99px;font-weight:400;max-width:100%}td:first-child,td:nth-child(2),td.n{white-space:nowrap;overflow-wrap:normal}
 #sheet table{font-size:11px}#sheet th,#sheet td{padding:3px}#sheet.exp{padding:16px}#sheet.exp th,#sheet.exp td{padding:3px 6px;line-height:1.7;white-space:nowrap;overflow-wrap:normal}#sheet.exp.wrap td{white-space:normal;overflow-wrap:anywhere}td select{min-width:44px;padding:2px}
+#hp{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin:8px 0}#hp summary{cursor:pointer;font-weight:600}#hp label{display:flex;gap:8px;align-items:center;color:var(--ink)}#hp input{width:auto}#hc{display:grid;grid-template-columns:1fr 1fr}#hp h2{font-size:14px;margin:8px 0 0}
 #msg{color:var(--mute);min-height:1.8em;margin:4px 0}
 dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;width:min(300px,90vw)}
 [hidden]{display:none!important}
@@ -42,6 +43,7 @@ dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);bord
 <div id="app" hidden>
 <div id="who"><img id="wimg" alt=""><span id="wname"></span><button id="out">ထွက်မည်</button></div>
 <div id="proj"><label>Project ရွေးရန်<select id="psel"></select></label>
+<div class="row"><button id="pdel" hidden>ဒီ Project ကို ဖျက်မည်</button></div>
 <div class="row"><input id="pname" placeholder="Project အသစ်အမည်"><button class="go" id="pnew">Create a New Project</button></div></div>
 <label>ခေါင်းစဉ်<input id="title"></label>
 <div class="grid"><label>Logo ပြောင်းရန်<input type="file" id="logo" accept="image/*"></label><label>ခုနှစ်<select id="year"></select></label></div>
@@ -61,6 +63,11 @@ dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);bord
 <div class="row"><button class="go" id="add"></button><button id="cancel">ပိတ်မည်</button><button id="del" hidden>ဖျက်မည်</button></div>
 </div>
 <h2>Sheet ကို သိမ်းရန်</h2>
+<details id="hp"><summary>Save မလုပ်ခင် row / column ဖျောက်ရန်</summary>
+<h2>Column (အမှန်ခြစ်ဖြုတ်ရင် ဖျောက်ပါမယ်)</h2><div id="hc"></div>
+<h2>Row</h2><div id="hr"></div>
+<label><input type="checkbox" id="hinc">ဖျောက်ထားတဲ့ row ကိုလည်း စုစုပေါင်းမှာ ထည့်တွက်မည်</label>
+<button id="hall">အားလုံး ပြန်ပြမည်</button></details>
 <div class="row"><button class="go" id="spdf">PDF</button><button class="go" id="sjpg">JPEG</button><button id="sboth">နှစ်ခုလုံး</button></div>
 </div>
 </main>
@@ -80,23 +87,39 @@ const FIREBASE_CONFIG={
 // ▲▲▲
 const $=id=>document.getElementById(id),M=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const now=new Date();let y=Math.max(2026,now.getFullYear()),m=now.getFullYear()<2026?0:now.getMonth(),edit=-1,data={},set={title:'လစဉ်ငွေစာရင်း'},col;
-let open=false;
+let open=false,view='';const hideR=new Set(),hideC=new Set(),shown=(x,i)=>$('hinc').checked||!hideR.has(i);
 const say=t=>$('msg').textContent=t,key=()=>y+'-'+String(m+1).padStart(2,'0'),rows=k=>(data[k]&&data[k].rows)||[];
 const CUR=['MMK','¥','₩'],noteCur=n=>/japan|ဂျပန်/i.test(n)?'¥':/korea|ကိုရီး/i.test(n)?'₩':/myanmar|မြန်မာ/i.test(n)?'MMK':'',curOf=r=>noteCur(r.note||'')||(r.cur==='K'?'MMK':r.cur)||'MMK';
 const tot=a=>CUR.map(c=>a.reduce((s,r)=>s+(curOf(r)===c?r.amt:0),0)),fmt=n=>n.toLocaleString('en-US');
 function tr(cells,tag,nums){const t=document.createElement('tr');cells.forEach((c,i)=>{const d=document.createElement(tag||'td');d.textContent=c;if(nums.includes(i))d.className='n';t.append(d)});return t}
 function render(){
+ const v=(col&&col.path||$('psel').value)+'|'+y+'|'+m;if(v!==view){view=v;hideR.clear();hideC.clear()}
  [...$('tabs').children].forEach((b,i)=>b.classList.toggle('on',i===(m<0?12:m)));
  $('form').hidden=m<0||!open;$('new').hidden=m<0||open;$('st').textContent=set.title;if(set.logo)$('img').src=set.logo;
  $('sub').textContent=m<0?y+' တစ်နှစ်တာ အနှစ်ချုပ်':M[m]+' '+y+' Slip Sheet';
  const tb=$('tb');tb.textContent='';const h=tb.createTHead(),b=tb.createTBody(),f=tb.createTFoot();
  if(m<0){h.append(tr(['လ','အရေအတွက်',...CUR],'th',[1,2,3,4]));let all=[];
-  M.forEach((n,i)=>{const r=rows(y+'-'+String(i+1).padStart(2,'0'));all=all.concat(r);b.append(tr([n+' '+y,r.length,...tot(r).map(fmt)],'td',[1,2,3,4]))});
+  M.forEach((n,i)=>{const r=rows(y+'-'+String(i+1).padStart(2,'0'));if(shown(n,i))all=all.concat(r);b.append(tr([n+' '+y,r.length,...tot(r).map(fmt)],'td',[1,2,3,4]))});
   f.append(tr(['စုစုပေါင်း',all.length,...tot(all).map(fmt)],'td',[1,2,3,4]))}
  else{h.append(tr(['စဉ်','ID','အမည်','ပမာဏ','¤','ရက်စွဲ','မှတ်ချက်'],'th',[3]));
   rows(key()).forEach((r,i)=>{const e=tr([i+1,r.id,r.name,fmt(r.amt),curOf(r),r.date,r.note],'td',[3]);e.dataset.i=i;b.append(e)});
   if(!rows(key()).length){const e=tr(['စာရင်း မရှိသေးပါ။'],'td',[]);e.firstChild.colSpan=7;b.append(e)}
-  tot(rows(key())).forEach((v,i)=>{const e=tr(['စုစုပေါင်း',fmt(v),CUR[i],''],'td',[1]);e.firstChild.colSpan=3;e.lastChild.colSpan=2;f.append(e)})}
+  tot(rows(key()).filter(shown)).forEach((v,i)=>{const e=tr(['စုစုပေါင်း',fmt(v),CUR[i],''],'td',[1]);e.firstChild.colSpan=3;e.lastChild.colSpan=2;f.append(e)})}
+ applyHide(h,b,f);
+}
+function applyHide(h,b,f){
+ const heads=[...h.rows[0].cells],data_=[...b.rows].filter(r=>r.cells.length>1);
+ const box=(el,list,set_,label)=>{el.textContent='';list.forEach((x,i)=>{const l=document.createElement('label'),c=document.createElement('input');c.type='checkbox';c.checked=!set_.has(i);
+  c.onchange=()=>{c.checked?set_.delete(i):set_.add(i);render()};l.append(c,label(x,i));el.append(l)})};
+ box($('hc'),heads,hideC,x=>x.textContent==='¤'?'ငွေအမျိုးအစား':x.textContent);
+ box($('hr'),data_,hideR,(r,i)=>m<0?r.cells[0].textContent:(i+1)+'. '+r.cells[2].textContent);
+ let n=0;data_.forEach((r,i)=>{r.hidden=hideR.has(i);if(m>=0&&!r.hidden)r.cells[0].textContent=++n});
+ [h.rows[0],...data_].forEach(r=>[...r.cells].forEach((c,i)=>c.hidden=hideC.has(i)));
+ [...f.rows].forEach(r=>{const c=[...r.cells];
+  if(m<0)return c.forEach((x,i)=>x.hidden=hideC.has(i));
+  const span=a=>a.filter(i=>!hideC.has(i)).length,put_=(x,k)=>{x.hidden=!k;if(k)x.colSpan=k};
+  put_(c[0],span([0,1,2]));put_(c[3],span([5,6]));c[1].hidden=hideC.has(3);c[2].hidden=hideC.has(4);
+  if(hideC.has(4))c[1].textContent+=' '+c[2].textContent;r.hidden=hideC.has(3)});
 }
 function clear(){edit=-1;auto=false;['fid','fname','famt','fnote'].forEach(i=>$(i).value='');$('fdate').value='';$('fcur').value='MMK';$('fcur').disabled=false;
  $('fh').textContent='စာရင်းအသစ်';$('add').textContent='ထည့်ပြီး သိမ်းမည်';$('del').hidden=true;$('sug').textContent='';$('del').textContent='ဖျက်မည်'}
@@ -118,6 +141,8 @@ $('add').onclick=async()=>{
  const r={id:$('fid').value.trim(),name,amt,date:$('fdate').value.trim(),note:$('fnote').value.trim()};r.cur=noteCur(r.note)||$('fcur').value;const a=[...rows(key())];
  edit<0?a.push(r):a[edit]=r;learn(r.id,r.name);const was=edit;clear();if(was>=0)open=false;put(key(),{rows:a});render();if(open)$('fid').focus()};
 $('fnote').addEventListener('input',()=>{const c=noteCur($('fnote').value);if(c)$('fcur').value=c;$('fcur').disabled=!!c});
+$('hinc').onchange=()=>render();
+$('hall').onclick=()=>{hideR.clear();hideC.clear();render()};
 $('cancel').onclick=()=>{open=false;clear();render()};
 $('new').onclick=()=>{open=true;clear();render();$('fid').focus()};
 // suggestions from this project, most used first
@@ -132,7 +157,7 @@ function suggest(el){const f=F[el.id],n={};
  (el.id==="fname"?$("famt"):el).parentElement.after(box)}
 for(const i in F){$(i).addEventListener('focus',()=>suggest($(i)));$(i).addEventListener('input',()=>suggest($(i)));$(i).autocomplete='off'}
 $('del').onclick=async()=>{if($('del').textContent==='ဖျက်မည်')return $('del').textContent='သေချာရင် ထပ်နှိပ်ပါ';
- const a=rows(key()).filter((_,i)=>i!==edit);open=false;clear();put(key(),{rows:a});render()};
+ const a=rows(key()).filter((_,i)=>i!==edit);hideR.clear();open=false;clear();put(key(),{rows:a});render()};
 $('tb').onclick=e=>{const td=e.target.closest('td'),t=td&&td.closest('tr[data-i]');if(!t||td.querySelector('input'))return;
  const i=+t.dataset.i,k=key(),col_=td.cellIndex,r=rows(k)[i];
  if(!col_){edit=i;['id','name','amt','date','note'].forEach(f=>$('f'+f).value=r[f]);$('fcur').value=curOf(r);$('fcur').disabled=!!noteCur(r.note);$('fh').textContent='စဉ် '+(i+1)+' ကို ပြင်နေပါတယ်';$('add').textContent='ပြင်ဆင်ချက် သိမ်းမည်';$('del').hidden=false;open=true;render();$('form').scrollIntoView();return}
@@ -182,7 +207,7 @@ $('spdf').onclick=()=>out('pdf');$('sjpg').onclick=()=>out('jpg');$('sboth').onc
   const ref=p=>p==='old'?root.collection('statements'):root.collection('projects').doc(p).collection('statements');
   const list=()=>{$('psel').textContent='';$('psel').add(new Option('— Project မရွေးရသေးပါ —',''));for(const p in names)$('psel').add(new Option(names[p],p))};
   async function open_(p){
-   $('app').classList.add('noproj');$('psel').value=p;if(!p)return say('Project အသစ်ဆောက်ပါ သို့မဟုတ် ရွေးပါ။');
+   $('app').classList.add('noproj');$('psel').value=p;$('pdel').hidden=!p;$('pdel').dataset.sure='';$('pdel').textContent='ဒီ Project ကို ဖျက်မည်';view='';if(!p)return say('Project အသစ်ဆောက်ပါ သို့မဟုတ် ရွေးပါ။');
    say('စာရင်း ဖတ်နေပါတယ်…');
    try{await queue;const docs=(await ref(p).get()).docs;if($('psel').value!==p)return;
     col=ref(p);data={};docs.forEach(d=>data[d.id]=d.data());set=data.settings||{title:p==='old'?'လစဉ်ငွေစာရင်း':names[p]};
@@ -191,6 +216,12 @@ $('spdf').onclick=()=>out('pdf');$('sjpg').onclick=()=>out('jpg');$('sboth').onc
     $('app').classList.remove('noproj');say('');open=false;clear();render()}
    catch(e){say('Project ကို ဖတ်မရပါ ('+e.code+')။')}}
   $('psel').onchange=()=>open_($('psel').value);
+  $('pdel').onclick=async()=>{const p=$('psel').value,b=$('pdel');if(!p)return;
+   if(b.dataset.sure!==p){b.dataset.sure=p;b.textContent='“'+names[p]+'” နဲ့ စာရင်းအားလုံး ဖျက်ဖို့ ထပ်နှိပ်ပါ';return}
+   b.disabled=true;say('ဖျက်နေပါတယ်…');
+   try{await queue;const docs=(await ref(p).get()).docs;await Promise.all(docs.map(d=>ref(p).doc(d.id).delete()));
+    if(p!=='old')await root.collection('projects').doc(p).delete();delete names[p];list();await open_('');say('Project ဖျက်ပြီးပါပြီ။')}
+   catch(e){say('မဖျက်နိုင်ပါ ('+e.code+')။')}b.disabled=false};
   $('pnew').onclick=async()=>{const n=$('pname').value.trim();if(!n)return say('Project အမည် ရိုက်ထည့်ပါ။');
    $('pnew').disabled=true;say('Project ဆောက်နေပါတယ်…');
    try{const d=root.collection('projects').doc();await d.set({name:n,created:Date.now()});names[d.id]=n;$('pname').value='';list();await open_(d.id)}
