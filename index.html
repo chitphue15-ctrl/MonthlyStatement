@@ -25,6 +25,7 @@ tbody tr[data-i]{cursor:pointer}
 #gate{text-align:center;background:var(--card);border-radius:16px;padding:28px 16px;margin-top:24px;border-top:8px solid var(--accent)}#gate img{width:96px;height:96px;border-radius:50%;object-fit:cover}#gate h2{margin:8px 0 0}#gate p{margin:0 0 12px}
 #who{display:flex;align-items:center;gap:8px;margin-bottom:8px}#who img{width:40px;height:40px;border-radius:50%}#who span{flex:1;overflow-wrap:anywhere}#who button{width:auto}
 tbody td input{padding:2px 4px;min-width:60px}.full{grid-column:1/-1}
+#app.noproj>:not(#who):not(#proj){display:none}#proj{margin-bottom:12px}#proj .row>button{flex:none;width:auto}
 #msg{color:var(--mute);min-height:1.8em;margin:4px 0}
 dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;width:min(300px,90vw)}
 [hidden]{display:none!important}
@@ -38,6 +39,8 @@ dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);bord
 <div class="row"><button class="go" id="login">Login</button><button id="signup">Sign up</button></div><button id="reset">Password မေ့နေပါသလား</button></div>
 <div id="app" hidden>
 <div id="who"><img id="wimg" alt=""><span id="wname"></span><button id="out">ထွက်မည်</button></div>
+<div id="proj"><label>Project ရွေးရန်<select id="psel"></select></label>
+<div class="row"><input id="pname" placeholder="Project အသစ်အမည်"><button class="go" id="pnew">Create a New Project</button></div></div>
 <label>ခေါင်းစဉ်<input id="title"></label>
 <div class="grid"><label>Logo ပြောင်းရန်<input type="file" id="logo" accept="image/*"></label><label>ခုနှစ်<select id="year"></select></label></div>
 <div id="tabs"></div>
@@ -88,18 +91,25 @@ function render(){
   if(!rows(key()).length){const e=tr(['စာရင်း မရှိသေးပါ။ အပေါ်မှာ ဖြည့်ပြီး ထည့်ပါ။'],'td',[]);e.firstChild.colSpan=6;b.append(e)}
   const e=tr(['စုစုပေါင်း (ကျပ်)',fmt(sum(rows(key()))),''],'td',[1]);e.firstChild.colSpan=3;e.lastChild.colSpan=2;f.append(e)}
 }
-function clear(){edit=-1;['fid','fname','famt','fnote'].forEach(i=>$(i).value='');$('fdate').value=(key()===now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')?now.getDate():1)+'-'+(m+1)+'-'+y;
+function clear(){edit=-1;auto=false;['fid','fname','famt','fnote'].forEach(i=>$(i).value='');$('fdate').value=(key()===now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')?now.getDate():1)+'-'+(m+1)+'-'+y;
  $('fh').textContent='စာရင်းအသစ်';$('add').textContent='ထည့်ပြီး သိမ်းမည်';$('cancel').hidden=$('del').hidden=true;$('del').textContent='ဖျက်မည်'}
 let queue=Promise.resolve();
-function put(id,val){data[id]=val;say('သိမ်းနေပါတယ်…');
- return queue=queue.then(async()=>{try{await col.doc(id).set(val);say('အကောင့်ထဲ သိမ်းပြီးပါပြီ။');return true}
+function put(id,val){const c=col;data[id]=val;say('သိမ်းနေပါတယ်…');
+ return queue=queue.then(async()=>{try{await c.doc(id).set(val);say('အကောင့်ထဲ သိမ်းပြီးပါပြီ။');return true}
  catch(e){say('မသိမ်းနိုင်ပါ။ အင်တာနက်ကို စစ်ပြီး ထပ်သိမ်းပါ။');return false}}).then(ok=>{if(!$('tb').querySelector('input'))render();return ok})}
+const norm=v=>v.replace(/[၀-၉]/g,d=>d.charCodeAt(0)-4160).trim();
+function known(id){id=norm(id);if(!id)return '';if(set.names&&set.names['k'+id])return set.names['k'+id];
+ for(const k of Object.keys(data).sort().reverse()){const r=rows(k).find(r=>norm(r.id)===id);if(r)return r.name}return ''}
+function learn(id,name){id=norm(id);if(!id||!name||(set.names&&set.names['k'+id]===name))return;set={...set,names:{...set.names,['k'+id]:name}};put('settings',set)}
+let auto=false;
+$('fid').oninput=()=>{const n=known($('fid').value);if(n&&(auto||!$('fname').value)){$('fname').value=n;auto=true}else if(!n&&auto){$('fname').value='';auto=false}};
+$('fname').oninput=()=>auto=false;
 const num=v=>{const t=v.replace(/[၀-၉]/g,d=>d.charCodeAt(0)-4160).replace(/,/g,'').trim();return t&&isFinite(t)?Number(t):NaN};
 $('add').onclick=async()=>{
  const amt=num($('famt').value),name=$('fname').value.trim();
  if(!name||isNaN(amt))return say('အမည်နဲ့ ပမာဏ (ဂဏန်း) ဖြည့်ပါ။');
  const r={id:$('fid').value.trim(),name,amt,date:$('fdate').value.trim(),note:$('fnote').value.trim()},a=[...rows(key())];
- edit<0?a.push(r):a[edit]=r;if(await put(key(),{rows:a}))clear()};
+ edit<0?a.push(r):a[edit]=r;learn(r.id,r.name);if(await put(key(),{rows:a}))clear()};
 $('cancel').onclick=clear;
 $('del').onclick=async()=>{if($('del').textContent==='ဖျက်မည်')return $('del').textContent='သေချာရင် ထပ်နှိပ်ပါ';
  if(await put(key(),{rows:rows(key()).filter((_,i)=>i!==edit)}))clear()};
@@ -112,7 +122,7 @@ $('tb').onclick=e=>{const td=e.target.closest('td'),t=td&&td.closest('tr[data-i]
   if(f==='amt')v=num(v);
   if(!save||v===r[f])return render();
   if((f==='amt'&&isNaN(v))||(f==='name'&&!v)){say('အမည်နဲ့ ပမာဏ (ဂဏန်း) မှန်အောင် ဖြည့်ပါ။');return render()}
-  const a=[...rows(k)];a[i]={...a[i],[f]:v};put(k,{rows:a});clear();render()};
+  const a=[...rows(k)];a[i]={...a[i],[f]:v};if(f==='id'&&known(v))a[i].name=known(v);put(k,{rows:a});if(f==='id'||f==='name')learn(a[i].id,a[i].name);clear();render()};
  inp.onblur=()=>finish(true);inp.onkeydown=x=>{if(x.key==='Enter')finish(true);if(x.key==='Escape')finish(false)}};
 $('title').onchange=()=>{set={...set,title:$('title').value.trim()||'လစဉ်ငွေစာရင်း'};render();put('settings',set)};
 $('logo').onchange=()=>{const f=$('logo').files[0];if(!f)return;const i=new Image();i.onload=()=>{const c=document.createElement('canvas'),s=240/Math.max(i.width,i.height);c.width=i.width*s;c.height=i.height*s;c.getContext('2d').drawImage(i,0,0,c.width,c.height);set={...set,logo:c.toDataURL('image/png')};render();put('settings',set)};i.src=URL.createObjectURL(f)};
@@ -144,11 +154,30 @@ $('dlg').onclick=async e=>{const f=e.target.dataset.f;if(f===undefined)return;$(
  auth.onAuthStateChanged(async u=>{
   if(!u){if(was)return location.reload();$('gate').hidden=false;return say('')}
   was=true;$('gate').hidden=true;say('စာရင်း ဖတ်နေပါတယ်…');
-  try{col=firebase.firestore().collection('users').doc(u.uid).collection('statements');
-   (await col.get()).docs.forEach(d=>data[d.id]=d.data());
-   if(data.settings)set=data.settings;$('title').value=set.title;
-   $('wimg').src=u.photoURL||$('img').src;$('wname').textContent=u.displayName||u.email||'အသုံးပြုသူ';
-   $('app').hidden=false;say('');clear();render();
+  const root=firebase.firestore().collection('users').doc(u.uid),logo0=$('img').src,names={};
+  const ref=p=>p==='old'?root.collection('statements'):root.collection('projects').doc(p).collection('statements');
+  const list=()=>{$('psel').textContent='';$('psel').add(new Option('— Project မရွေးရသေးပါ —',''));for(const p in names)$('psel').add(new Option(names[p],p))};
+  async function open_(p){
+   $('app').classList.add('noproj');$('psel').value=p;if(!p)return say('Project အသစ်ဆောက်ပါ သို့မဟုတ် ရွေးပါ။');
+   say('စာရင်း ဖတ်နေပါတယ်…');
+   try{await queue;const docs=(await ref(p).get()).docs;if($('psel').value!==p)return;
+    col=ref(p);data={};docs.forEach(d=>data[d.id]=d.data());set=data.settings||{title:p==='old'?'လစဉ်ငွေစာရင်း':names[p]};
+    $('title').value=set.title;$('img').src=set.logo||logo0;$('logo').value='';
+    try{localStorage.setItem('proj-'+u.uid,p)}catch(e){}
+    $('app').classList.remove('noproj');say('');clear();render()}
+   catch(e){say('Project ကို ဖတ်မရပါ ('+e.code+')။')}}
+  $('psel').onchange=()=>open_($('psel').value);
+  $('pnew').onclick=async()=>{const n=$('pname').value.trim();if(!n)return say('Project အမည် ရိုက်ထည့်ပါ။');
+   $('pnew').disabled=true;say('Project ဆောက်နေပါတယ်…');
+   try{const d=root.collection('projects').doc();await d.set({name:n,created:Date.now()});names[d.id]=n;$('pname').value='';list();await open_(d.id)}
+   catch(e){say('Project မဆောက်နိုင်ပါ ('+e.code+')။')}$('pnew').disabled=false};
+  try{const [ps,old]=await Promise.all([root.collection('projects').get(),root.collection('statements').get()]);
+   if(!old.empty)names.old='ယခင်စာရင်း';
+   ps.docs.sort((x,z)=>x.data().created-z.data().created).forEach(d=>names[d.id]=d.data().name);
+   $('wimg').src=u.photoURL||logo0;$('wname').textContent=u.displayName||u.email||'အသုံးပြုသူ';
+   list();$('app').classList.add('noproj');$('app').hidden=false;
+   let last='';try{last=localStorage.getItem('proj-'+u.uid)}catch(e){}
+   await open_(names[last]?last:'');
   }catch(e){say('စာရင်းကို ဖတ်မရပါ ('+e.code+')။ Firestore setup ကို စစ်ပါ။')}
  });
 })();
