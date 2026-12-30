@@ -27,6 +27,7 @@ tbody tr[data-i]{cursor:pointer}
 tbody td input{padding:2px 4px;min-width:60px}.full{grid-column:1/-1}
 #app.noproj>:not(#who):not(#proj){display:none}#proj{margin-bottom:12px}#proj .row>button{flex:none;width:auto}
 #sug{display:flex;flex-wrap:wrap;gap:6px;grid-column:1/-1}#sug button{width:auto;padding:2px 10px;border-radius:99px;font-weight:400;max-width:100%}td:first-child,td:nth-child(2),td.n{white-space:nowrap;overflow-wrap:normal}
+#sheet table{font-size:11px}#sheet th,#sheet td{padding:3px}#sheet.exp{padding:16px}#sheet.exp th,#sheet.exp td{padding:3px 6px;line-height:1.7;white-space:nowrap;overflow-wrap:normal}#sheet.exp.wrap td{white-space:normal;overflow-wrap:anywhere}td select{min-width:44px;padding:2px}
 #msg{color:var(--mute);min-height:1.8em;margin:4px 0}
 dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;width:min(300px,90vw)}
 [hidden]{display:none!important}
@@ -52,7 +53,8 @@ dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);bord
 <div class="grid">
 <div id="sug"></div>
 <label class="full">ID<input id="fid"></label>
-<label>အမည်<input id="fname"></label><label>ပမာဏ (ကျပ်)<input id="famt" inputmode="decimal"></label>
+<label>အမည်<input id="fname"></label><label>ပမာဏ<input id="famt" inputmode="decimal"></label>
+<label class="full">ငွေအမျိုးအစား<select id="fcur"><option value="MMK">MMK (မြန်မာကျပ်)</option><option value="¥">¥ (Japan Yen)</option><option value="₩">₩ (Korea Won)</option></select></label>
 <label class="full">ရက်စွဲ (စိတ်ကြိုက်ရိုက်ပါ)<input id="fdate"></label>
 <label class="full">မှတ်ချက်<input id="fnote"></label>
 </div>
@@ -80,22 +82,23 @@ const $=id=>document.getElementById(id),M=['Jan','Feb','Mar','Apr','May','Jun','
 const now=new Date();let y=Math.max(2026,now.getFullYear()),m=now.getFullYear()<2026?0:now.getMonth(),edit=-1,data={},set={title:'လစဉ်ငွေစာရင်း'},col;
 let open=false;
 const say=t=>$('msg').textContent=t,key=()=>y+'-'+String(m+1).padStart(2,'0'),rows=k=>(data[k]&&data[k].rows)||[];
-const sum=a=>a.reduce((s,r)=>s+r.amt,0),fmt=n=>n.toLocaleString('en-US');
+const CUR=['MMK','¥','₩'],noteCur=n=>/japan|ဂျပန်/i.test(n)?'¥':/korea|ကိုရီး/i.test(n)?'₩':/myanmar|မြန်မာ/i.test(n)?'MMK':'',curOf=r=>noteCur(r.note||'')||(r.cur==='K'?'MMK':r.cur)||'MMK';
+const tot=a=>CUR.map(c=>a.reduce((s,r)=>s+(curOf(r)===c?r.amt:0),0)),fmt=n=>n.toLocaleString('en-US');
 function tr(cells,tag,nums){const t=document.createElement('tr');cells.forEach((c,i)=>{const d=document.createElement(tag||'td');d.textContent=c;if(nums.includes(i))d.className='n';t.append(d)});return t}
 function render(){
  [...$('tabs').children].forEach((b,i)=>b.classList.toggle('on',i===(m<0?12:m)));
  $('form').hidden=m<0||!open;$('new').hidden=m<0||open;$('st').textContent=set.title;if(set.logo)$('img').src=set.logo;
  $('sub').textContent=m<0?y+' တစ်နှစ်တာ အနှစ်ချုပ်':M[m]+' '+y+' Slip Sheet';
  const tb=$('tb');tb.textContent='';const h=tb.createTHead(),b=tb.createTBody(),f=tb.createTFoot();
- if(m<0){h.append(tr(['လ','အရေအတွက်','ပမာဏ (ကျပ်)'],'th',[1,2]));let c=0,t=0;
-  M.forEach((n,i)=>{const r=rows(y+'-'+String(i+1).padStart(2,'0'));c+=r.length;t+=sum(r);b.append(tr([n+' '+y,r.length,fmt(sum(r))],'td',[1,2]))});
-  f.append(tr(['စုစုပေါင်း',c,fmt(t)],'td',[1,2]))}
- else{h.append(tr(['စဉ်','ID','အမည်','ပမာဏ','ရက်စွဲ','မှတ်ချက်'],'th',[3]));
-  rows(key()).forEach((r,i)=>{const e=tr([i+1,r.id,r.name,fmt(r.amt),r.date,r.note],'td',[3]);e.dataset.i=i;b.append(e)});
-  if(!rows(key()).length){const e=tr(['စာရင်း မရှိသေးပါ။ အပေါ်မှာ ဖြည့်ပြီး ထည့်ပါ။'],'td',[]);e.firstChild.colSpan=6;b.append(e)}
-  const e=tr(['စုစုပေါင်း (ကျပ်)',fmt(sum(rows(key()))),''],'td',[1]);e.firstChild.colSpan=3;e.lastChild.colSpan=2;f.append(e)}
+ if(m<0){h.append(tr(['လ','အရေအတွက်',...CUR],'th',[1,2,3,4]));let all=[];
+  M.forEach((n,i)=>{const r=rows(y+'-'+String(i+1).padStart(2,'0'));all=all.concat(r);b.append(tr([n+' '+y,r.length,...tot(r).map(fmt)],'td',[1,2,3,4]))});
+  f.append(tr(['စုစုပေါင်း',all.length,...tot(all).map(fmt)],'td',[1,2,3,4]))}
+ else{h.append(tr(['စဉ်','ID','အမည်','ပမာဏ','¤','ရက်စွဲ','မှတ်ချက်'],'th',[3]));
+  rows(key()).forEach((r,i)=>{const e=tr([i+1,r.id,r.name,fmt(r.amt),curOf(r),r.date,r.note],'td',[3]);e.dataset.i=i;b.append(e)});
+  if(!rows(key()).length){const e=tr(['စာရင်း မရှိသေးပါ။'],'td',[]);e.firstChild.colSpan=7;b.append(e)}
+  tot(rows(key())).forEach((v,i)=>{const e=tr(['စုစုပေါင်း',fmt(v),CUR[i],''],'td',[1]);e.firstChild.colSpan=3;e.lastChild.colSpan=2;f.append(e)})}
 }
-function clear(){edit=-1;auto=false;['fid','fname','famt','fnote'].forEach(i=>$(i).value='');$('fdate').value=(key()===now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')?now.getDate():1)+'-'+(m+1)+'-'+y;
+function clear(){edit=-1;auto=false;['fid','fname','famt','fnote'].forEach(i=>$(i).value='');$('fdate').value='';$('fcur').value='MMK';$('fcur').disabled=false;
  $('fh').textContent='စာရင်းအသစ်';$('add').textContent='ထည့်ပြီး သိမ်းမည်';$('del').hidden=true;$('sug').textContent='';$('del').textContent='ဖျက်မည်'}
 let queue=Promise.resolve();
 function put(id,val){const c=col;data[id]=val;say('သိမ်းနေပါတယ်…');
@@ -110,10 +113,11 @@ $('fid').oninput=()=>{const n=known($('fid').value);if(n&&(auto||!$('fname').val
 $('fname').oninput=()=>auto=false;
 const num=v=>{const t=v.replace(/[၀-၉]/g,d=>d.charCodeAt(0)-4160).replace(/,/g,'').trim();return t&&isFinite(t)?Number(t):NaN};
 $('add').onclick=async()=>{
- const amt=num($('famt').value),name=$('fname').value.trim();
+ const amt=$('famt').value.trim()?num($('famt').value):0,name=$('fname').value.trim();
  if(!name||isNaN(amt))return say('အမည်နဲ့ ပမာဏ (ဂဏန်း) ဖြည့်ပါ။');
- const r={id:$('fid').value.trim(),name,amt,date:$('fdate').value.trim(),note:$('fnote').value.trim()},a=[...rows(key())];
+ const r={id:$('fid').value.trim(),name,amt,date:$('fdate').value.trim(),note:$('fnote').value.trim()};r.cur=noteCur(r.note)||$('fcur').value;const a=[...rows(key())];
  edit<0?a.push(r):a[edit]=r;learn(r.id,r.name);const was=edit;clear();if(was>=0)open=false;put(key(),{rows:a});render();if(open)$('fid').focus()};
+$('fnote').addEventListener('input',()=>{const c=noteCur($('fnote').value);if(c)$('fcur').value=c;$('fcur').disabled=!!c});
 $('cancel').onclick=()=>{open=false;clear();render()};
 $('new').onclick=()=>{open=true;clear();render();$('fid').focus()};
 // suggestions from this project, most used first
@@ -131,29 +135,34 @@ $('del').onclick=async()=>{if($('del').textContent==='ဖျက်မည်')ret
  const a=rows(key()).filter((_,i)=>i!==edit);open=false;clear();put(key(),{rows:a});render()};
 $('tb').onclick=e=>{const td=e.target.closest('td'),t=td&&td.closest('tr[data-i]');if(!t||td.querySelector('input'))return;
  const i=+t.dataset.i,k=key(),col_=td.cellIndex,r=rows(k)[i];
- if(!col_){edit=i;['id','name','amt','date','note'].forEach(f=>$('f'+f).value=r[f]);$('fh').textContent='စဉ် '+(i+1)+' ကို ပြင်နေပါတယ်';$('add').textContent='ပြင်ဆင်ချက် သိမ်းမည်';$('del').hidden=false;open=true;render();$('form').scrollIntoView();return}
- const f=['id','name','amt','date','note'][col_-1],inp=document.createElement('input');inp.value=r[f];if(f==='amt')inp.inputMode='decimal';
+ if(!col_){edit=i;['id','name','amt','date','note'].forEach(f=>$('f'+f).value=r[f]);$('fcur').value=curOf(r);$('fcur').disabled=!!noteCur(r.note);$('fh').textContent='စဉ် '+(i+1)+' ကို ပြင်နေပါတယ်';$('add').textContent='ပြင်ဆင်ချက် သိမ်းမည်';$('del').hidden=false;open=true;render();$('form').scrollIntoView();return}
+ const f=['id','name','amt','cur','date','note'][col_-1];
+ if(f==='cur'&&noteCur(r.note))return say('ဒီအတန်းက မှတ်ချက်ထဲက နိုင်ငံအလိုက် ငွေအမျိုးအစား သတ်မှတ်ထားပါတယ်။');
+ const inp=document.createElement(f==='cur'?'select':'input');if(f==='cur')CUR.forEach(c=>inp.add(new Option(c,c)));inp.value=f==='cur'?curOf(r):r[f];if(f==='amt')inp.inputMode='decimal';
  td.textContent='';td.append(inp);inp.focus();let done=false;
  const finish=save=>{if(done)return;done=true;let v=inp.value.trim();inp.remove();
-  if(f==='amt')v=num(v);
+  if(f==='amt')v=v?num(v):0;
   if(!save||v===r[f])return render();
   if((f==='amt'&&isNaN(v))||(f==='name'&&!v)){say('အမည်နဲ့ ပမာဏ (ဂဏန်း) မှန်အောင် ဖြည့်ပါ။');return render()}
   const a=[...rows(k)];a[i]={...a[i],[f]:v};if(f==='id'&&known(v))a[i].name=known(v);put(k,{rows:a});if(f==='id'||f==='name')learn(a[i].id,a[i].name);clear();render()};
- inp.onblur=()=>finish(true);inp.onkeydown=x=>{if(x.key==='Enter')finish(true);if(x.key==='Escape')finish(false)}};
+ inp.onblur=()=>finish(true);if(f==='cur')inp.onchange=()=>finish(true);inp.onkeydown=x=>{if(x.key==='Enter')finish(true);if(x.key==='Escape')finish(false)}};
 $('title').onchange=()=>{set={...set,title:$('title').value.trim()||'လစဉ်ငွေစာရင်း'};render();put('settings',set)};
 $('logo').onchange=()=>{const f=$('logo').files[0];if(!f)return;const i=new Image();i.onload=()=>{const c=document.createElement('canvas'),s=240/Math.max(i.width,i.height);c.width=i.width*s;c.height=i.height*s;c.getContext('2d').drawImage(i,0,0,c.width,c.height);set={...set,logo:c.toDataURL('image/png')};render();put('settings',set)};i.src=URL.createObjectURL(f)};
 [...M,'တစ်နှစ်စာ အနှစ်ချုပ်'].forEach((n,i)=>{const b=document.createElement('button');b.textContent=n;if(i===12)b.id='yr';b.onclick=()=>{m=i===12?-1:i;open=false;clear();render()};$('tabs').append(b)});
 for(let i=2026;i<=Math.max(2030,y+3);i++)$('year').add(new Option(i,i));$('year').value=y;
 $('year').onchange=()=>{y=+$('year').value;open=false;clear();render()};
 const out=async f=>{say('File ပြင်ဆင်နေပါတယ်…');
- try{await document.fonts.ready;const s=$('sheet'),old=s.style.width;s.style.width='720px';
-  const c=await html2canvas(s,{scale:2,backgroundColor:'#fff',windowWidth:800});s.style.width=old;
-  let blob;if(f==='jpg')blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.94));
-  else{const p=new jspdf.jsPDF('p','pt','a4'),W=555,ph=Math.floor(c.width*800/W);
-   for(let t=0;t<c.height;t+=ph){const q=document.createElement('canvas');q.width=c.width;q.height=Math.min(ph,c.height-t);q.getContext('2d').drawImage(c,0,-t);if(t)p.addPage();p.addImage(q.toDataURL('image/jpeg',.94),'JPEG',20,20,W,q.height*W/q.width)}
-   blob=p.output('blob')}
+ const s=$('sheet'),tb=$('tb');
+ try{await document.fonts.ready;s.classList.add('exp');s.style.width='760px';$('wrap').style.overflow='visible';
+  let z=13;tb.style.fontSize=z+'px';while(tb.offsetWidth>s.clientWidth-32&&z>8)tb.style.fontSize=(z-=.5)+'px';if(tb.offsetWidth>s.clientWidth-32)s.classList.add('wrap');
+  const c=await html2canvas(s,{scale:2,backgroundColor:'#fff',windowWidth:800});
+  const a4=document.createElement('canvas');a4.width=1588;a4.height=2246;const g=a4.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,1588,2246);
+  const k=Math.min(1540/c.width,2198/c.height);g.drawImage(c,(1588-c.width*k)/2,24,c.width*k,c.height*k);
+  let blob;if(f==='jpg')blob=await new Promise(r=>a4.toBlob(r,'image/jpeg',.94));
+  else{const p=new jspdf.jsPDF('p','pt','a4');p.addImage(a4.toDataURL('image/jpeg',.94),'JPEG',0,0,595.28,841.89);blob=p.output('blob')}
   const l=document.createElement('a');l.href=URL.createObjectURL(blob);l.download='statement-'+(m<0?y+'-summary':key())+'.'+f;l.click();say(f.toUpperCase()+' file သိမ်းပြီးပါပြီ။')}
- catch(e){say('File မသိမ်းရသေးပါ။ ထပ်ကြိုးစားပါ။')}};
+ catch(e){say('File မသိမ်းရသေးပါ။ ထပ်ကြိုးစားပါ။')}
+ finally{s.classList.remove('exp','wrap');$('wrap').style.overflow='';s.style.width=tb.style.fontSize=''}};
 $('spdf').onclick=()=>out('pdf');$('sjpg').onclick=()=>out('jpg');$('sboth').onclick=async()=>{await out('jpg');await out('pdf')};
 (()=>{
  if(FIREBASE_CONFIG.apiKey.startsWith('PASTE'))return say('Setup မပြီးသေးပါ။ HTML file ထဲမှာ Firebase config ထည့်ပါ။');
