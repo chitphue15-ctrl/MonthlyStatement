@@ -1,4 +1,4 @@
-const CACHE_NAME = 'monthlystatement-v4';
+const CACHE_NAME = 'monthlystatement-v5';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -7,7 +7,7 @@ const CORE_ASSETS = [
   './manifest.json',
   './icons/icon-192.png',
   './icons/icon-512.png',
-  './icons/logo-odm.png',
+  './icons/app-logo.png',
   './icons/favicon.png'
 ];
 
