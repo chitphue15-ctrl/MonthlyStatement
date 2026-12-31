@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <title>MonthlyStatement — လစဉ်ငွေစာရင်း</title>
-  <meta name="description" content="Burmese monthly statement, team ledger, comment moderation, and Messenger-style report chat app. Manage MMK, ¥, ₩ entries and export crisp A4 PDF or JPEG slip sheets.">
+  <meta name="description" content="Multi-project Burmese monthly statement, admin & member approval workflow, sheet ID/name roster management, comment moderation, and real-time Messenger report chat.">
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
   <meta name="theme-color" id="meta-theme-color" content="#0F2942">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -43,6 +43,16 @@
     <span id="msg"></span>
   </div>
 
+  <!-- ===================== LIVE MESSAGE / REPORT NOTIFICATION BANNER ===================== -->
+  <div id="notif-banner" class="notif-banner" hidden role="alert">
+    <img id="notif-avatar" class="notif-avatar" src="./icons/app-logo.png" alt="">
+    <div class="notif-body">
+      <strong id="notif-title">New Report</strong>
+      <span id="notif-text"></span>
+    </div>
+    <button type="button" class="notif-close" id="notif-close" aria-label="Dismiss">×</button>
+  </div>
+
   <!-- ===================== WELCOME / ONBOARDING SCREEN ===================== -->
   <section id="welcome" hidden>
     <header class="welcome-top">
@@ -62,8 +72,8 @@
         <article class="welcome-slide">
           <div class="onboard-visual">
             <div class="ov-top">
-              <span class="ov-label">Shared Team Ledger</span>
-              <span class="ov-pill">Live Sync</span>
+              <span class="ov-label">Create or Join Projects</span>
+              <span class="ov-pill">Multi-Admin</span>
             </div>
             <div>
               <div class="ov-balance num">2,450,000 MMK</div>
@@ -74,39 +84,39 @@
             </div>
             <div class="ov-mini-list">
               <div class="ov-mini-row">
-                <div><strong>Admin ၃ ဦး+ · Member အကန့်အသတ်မရှိ</strong><small>Admin ဖြည့်သမျှ Member အားလုံး ချက်ချင်းမြင်</small></div>
-                <span class="ov-pill">Role</span>
+                <div><strong>ကိုယ်ပိုင် Project ဖန်တီး / အခြား Project ရှာဝင်</strong><small>ဖန်တီးသူက Admin · Admin ၃ ဦး+ ထပ်ခန့်နိုင်</small></div>
+                <span class="ov-pill">Team</span>
               </div>
             </div>
           </div>
-          <h1>Admin များ စီမံခန့်ခွဲပြီး<br>အဖွဲ့ဝင်အားလုံး တိုက်ရိုက်ကြည့်ရှု</h1>
-          <p>Admin များက MMK၊ ယန်း (¥)၊ ဝမ် (₩) စာရင်းများကို ဖြည့်သွင်းပြင်ဆင်နိုင်ပြီး Member များက အချိန်နှင့်တစ်ပြေးညီ ကြည့်ရှု၊ Comment၊ Save &amp; Share လုပ်နိုင်ပါသည်။</p>
+          <h1>မည်သူမဆို Project ဖန်တီးပြီး<br>Admin နှင့် Member များ စီမံခန့်ခွဲပါ</h1>
+          <p>Project ဖန်တီးသူက Admin ဖြစ်ပြီး အခြား Admin ၃ ဦးအထက် ထပ်ခန့်နိုင်သလို အခြား User များက Project အမည်ရှာ၍ Member Request ပို့ဝင်နိုင်ပါသည်။</p>
         </article>
 
         <!-- Slide 2 -->
         <article class="welcome-slide">
           <div class="onboard-visual">
             <div class="ov-top">
-              <span class="ov-label">Messenger Report Chat</span>
-              <span class="ov-pill">Real-Time</span>
+              <span class="ov-label">Messenger Report &amp; Alerts</span>
+              <span class="ov-pill">Live Notify</span>
             </div>
             <div class="ov-mini-list">
               <div class="ov-mini-row">
-                <div><strong>Member ငွေလွှဲ Report ပို့</strong><small>Slip ပုံ + ပမာဏ တိုက်ရိုက်ပို့နိုင်</small></div>
-                <span class="ov-pill">Chat</span>
+                <div><strong>Member ID ↔ Name ချိတ်ဆက်</strong><small>Admin က Sheet ထဲ တိုက်ရိုက် Update လုပ်နိုင်</small></div>
+                <span class="ov-pill">Roster</span>
+              </div>
+              <div class="ov-mini-row">
+                <div><strong>Report ဝင်လျှင် Notification တက်</strong><small>Slip ပုံ + ပမာဏ ချက်ချင်း အသိပေး</small></div>
+                <span class="ov-pill">Alert</span>
               </div>
               <div class="ov-mini-row">
                 <div><strong>Admin တစ်ချက်နှိပ် Sheet ထဲဖြည့်</strong><small>Chat Report မှ စာရင်းထဲ တိုက်ရိုက်ကူး</small></div>
                 <span class="ov-pill">1-Tap</span>
               </div>
-              <div class="ov-mini-row">
-                <div><strong>Comment ထိန်းချုပ်မှု</strong><small>Admin က မလိုအပ်သော Comment များ Hide နိုင်</small></div>
-                <span class="ov-pill">Safe</span>
-              </div>
             </div>
           </div>
-          <h1>Messenger လို Chat လုပ်ပြီး<br>ငွေစာရင်း Report ချက်ချင်းပို့</h1>
-          <p>Group Chat နှင့် 1-on-1 Chat များမှ ငွေလွှဲပြေစာများ ပို့နိုင်ပြီး Admin များက တစ်ချက်နှိပ်ရုံဖြင့် Sheet ထဲ တိုက်ရိုက်ဖြည့်သွင်းနိုင်ပါသည်။</p>
+          <h1>Member Report ဝင်တိုင်း<br>Notification ပြပြီး Sheet ထဲဖြည့်</h1>
+          <p>Project အလိုက် Messenger Chat မှ Report ပို့နိုင်ပြီး Admin များက Member ID/အမည်နှင့် ချိတ်ဆက်ကာ စာရင်းများကို ချက်ချင်း Update လုပ်နိုင်ပါသည်။</p>
         </article>
 
         <!-- Slide 3 -->
@@ -135,7 +145,7 @@
             </div>
           </div>
           <h1>လှပသော A4 Slip Sheet<br>PDF &amp; JPEG တစ်ချက်နှိပ် ထုတ်</h1>
-          <p>Admin ရော Member ပါ လစဉ်နှင့် တစ်နှစ်စာ Slip Sheet များကို ကြည်လင်သော A4 ဖိုင်အဖြစ် သိမ်းဆည်းမျှဝေနိုင်ပါသည်။</p>
+          <p>Admin ရော Member ပါ လစဉ်နှင့် တစ်နှစ်စာ Slip Sheet များကို ကြည့်ရှု၊ Comment ရေး၊ ကြည်လင်သော A4 ဖိုင်အဖြစ် Save &amp; Share လုပ်နိုင်ပါသည်။</p>
         </article>
       </div>
 
@@ -210,9 +220,9 @@
 
     <!-- Sticky Top App Bar -->
     <header class="topbar">
-      <button type="button" class="proj-pill" id="open-proj-sheet" aria-label="Switch Project">
+      <button type="button" class="proj-pill" id="open-proj-sheet" aria-label="Switch or Search Project">
         <img class="proj-pill-logo" id="bar-logo" src="./icons/app-logo.png" alt="">
-        <span class="proj-pill-name" id="bar-proj-name">Project ရွေးရန်</span>
+        <span class="proj-pill-name" id="bar-proj-name">Project ရွေး / ရှာရန်</span>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
       </button>
 
@@ -227,40 +237,43 @@
       </div>
     </header>
 
-    <!-- Firestore Rules Setup Banner (shown only if Firestore rules need updating for shared workspace) -->
+    <!-- Firestore Rules Setup Banner (shown only if Firestore rules need updating for v4 multi-project) -->
     <div id="rules-banner" class="setup-banner" hidden>
       <div>
-        <strong>Team Mode (Admin + Chat) ဖွင့်ရန် Firestore Rules တင်ပေးပါ</strong>
-        <p>လက်ရှိ Firebase တွင် ကိုယ်ပိုင်စာရင်းသာ ဖွင့်ထားပါသည်။ Admin ၃ ဦး၊ Member များ ကြည့်/Comment/Chat နိုင်ရန် Firebase Console → Firestore Rules တွင် Rules အသစ် ထည့်ပေးပါ။</p>
+        <strong>Multi-Project &amp; Member Request ဖွင့်ရန် Firestore Rules Update လုပ်ပါ</strong>
+        <p>Firebase Console → Firestore Database → Rules တွင် v4 Rules အသစ် ထည့်ပြီး Publish နှိပ်ပါ။</p>
       </div>
       <div class="row-8">
-        <button type="button" class="btn btn-primary btn-sm" id="banner-copy-rules">Firestore Rules ကူးယူမည်</button>
+        <button type="button" class="btn btn-primary btn-sm" id="banner-copy-rules">Rules Copy ကူးမည်</button>
         <button type="button" class="btn btn-secondary btn-sm" id="banner-open-rules">ကြည့်မည်</button>
       </div>
     </div>
 
-    <!-- First-Time Admin Bootstrap Banner (shown only when no Admin exists yet) -->
-    <div id="claim-banner" class="setup-banner info" hidden>
+    <!-- Pending Join Requests Quick Alert for Project Admins -->
+    <div id="req-alert-banner" class="setup-banner info" hidden>
       <div>
-        <strong>ပထမဆုံး Admin အဖြစ် စတင်သတ်မှတ်မလား?</strong>
-        <p>Admin အဖြစ် သတ်မှတ်ပြီးပါက Settings မှ အခြား Admin များ (အနည်းဆုံး ၃ ဦး) ထပ်မံခန့်အပ်နိုင်ပါသည်။</p>
+        <strong id="req-alert-title">အဖွဲ့ဝင်အသစ် Request ရှိနေပါသည်</strong>
+        <p>Settings ထဲတွင် စစ်ဆေးပြီး လက်ခံ / ငြင်းပယ်နိုင်ပါသည်။</p>
       </div>
-      <button type="button" class="btn btn-primary btn-sm btn-full" id="claim-admin-btn">ကျွန်တော့်ကို ပင်မ Admin အဖြစ် သတ်မှတ်မည်</button>
+      <button type="button" class="btn btn-primary btn-sm btn-full" id="req-alert-go">Member Request များ စစ်ဆေးမည်</button>
     </div>
 
-    <!-- Empty No-Project State -->
+    <!-- Empty No-Project Hub (Every Signed-In User Can Create OR Search & Request to Join!) -->
     <section id="noproj-view" class="noproj-card" hidden>
       <div class="noproj-icon">
         <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/><path d="M12 10v6"/><path d="M9 13h6"/></svg>
       </div>
-      <h2 id="noproj-title">Project မရှိသေးပါ</h2>
-      <p id="noproj-desc">Admin မှ Project အသစ်ဖန်တီးပြီးပါက ဤနေရာတွင် ပေါ်လာပါမည်။</p>
-      <div class="noproj-create admin-only" id="noproj-create-box">
+      <h2>Project ဖန်တီးပါ သို့မဟုတ် ရှာဖွေဝင်ရောက်ပါ</h2>
+      <p>ကိုယ်တိုင် Project အသစ်ဖန်တီးပါက သင်သည် ထို Project ၏ Admin ဖြစ်လာပါမည်။ အခြား Project များသို့လည်း အမည်ရှာ၍ Member Request ပို့နိုင်ပါသည်။</p>
+      <div class="noproj-create">
         <input class="input" id="noproj-input" placeholder="Project အသစ်အမည်">
         <button type="button" class="btn btn-primary" id="noproj-btn">ဖန်တီးမည်</button>
       </div>
-      <div id="noproj-migrate-box" hidden style="margin-top:12px">
-        <button type="button" class="btn btn-secondary btn-full" id="noproj-migrate-btn">ယခင်ကိုယ်ပိုင် Project များကို Shared သို့ ကူးယူမည်</button>
+      <button type="button" class="btn btn-secondary btn-full" id="noproj-search-btn" style="margin-top:10px">
+        🔍 Project အမည်ရှာပြီး Member Request ပို့မည်
+      </button>
+      <div id="noproj-migrate-box" hidden style="margin-top:10px">
+        <button type="button" class="btn btn-brand btn-full" id="noproj-migrate-btn">ယခင် Project များကို ယူသုံးမည် (Import)</button>
       </div>
     </section>
 
@@ -338,7 +351,7 @@
           </div>
         </div>
 
-        <!-- Sheet Comments Section (All Users can comment; Admin can Hide/Unhide) -->
+        <!-- Sheet Comments Section -->
         <div class="card comments-card" id="comments-card">
           <div class="card-title">
             <span>မှတ်ချက်များ (Comments)</span>
@@ -389,9 +402,8 @@
         <div class="yr-month-list" id="yr-month-list"></div>
       </section>
 
-      <!-- ============ TAB 3: MESSENGER CHAT & REPORTS (Chat) ============ -->
+      <!-- ============ TAB 3: PROJECT MESSENGER CHAT & REPORTS (Chat) ============ -->
       <section class="tab-panel chat-panel" id="tab-chat" hidden>
-        <!-- Room & Direct Message Selector -->
         <div class="chat-rooms-bar">
           <div class="chat-room-pills" id="chat-room-pills">
             <button type="button" class="chat-pill active" data-room="general">အများသုံး Report</button>
@@ -400,7 +412,6 @@
           <div class="dm-strip" id="dm-strip" aria-label="Direct messages"></div>
         </div>
 
-        <!-- Active Conversation Card -->
         <div class="chat-shell">
           <div class="chat-header">
             <div class="chat-header-info">
@@ -411,17 +422,15 @@
           </div>
 
           <div class="chat-messages" id="chat-messages">
-            <p class="muted-empty">စကားပြောခန်း စတင်နေပါသည်…</p>
+            <p class="muted-empty">Project တစ်ခုရွေးပြီး စကားပြောခန်း ဖွင့်ပါ။</p>
           </div>
 
-          <!-- Pending image attachment preview -->
           <div class="chat-attach-preview" id="chat-attach-preview" hidden>
             <img id="chat-attach-img" alt="Slip preview">
             <span>Slip ပုံ တွဲထားသည်</span>
             <button type="button" class="btn-ghost-sm" id="chat-attach-clear">ဖယ်မည်</button>
           </div>
 
-          <!-- Messenger Composer -->
           <form class="chat-composer" id="chat-form" onsubmit="return false">
             <label class="chat-icon-btn" title="Slip ပုံ တွဲရန်" aria-label="Attach photo">
               <input type="file" id="chat-photo" accept="image/*" hidden>
@@ -435,7 +444,7 @@
         </div>
       </section>
 
-      <!-- ============ TAB 4: EXPORT & DESIGN (ထုတ်ယူရန်) ============ -->
+      <!-- ============ TAB 4: EXPORT & DESIGN (ထုတ်ယူ) ============ -->
       <section class="tab-panel" id="tab-export" hidden>
         <div class="card">
           <div class="card-title">
@@ -483,7 +492,7 @@
         </div>
       </section>
 
-      <!-- ============ TAB 5: SETTINGS, ROLES & APPEARANCE (ဆက်တင်) ============ -->
+      <!-- ============ TAB 5: SETTINGS, TEAM, REQUESTS & ROSTER (ဆက်တင်) ============ -->
       <section class="tab-panel" id="tab-settings" hidden>
         <!-- Profile Card -->
         <div class="card">
@@ -492,7 +501,7 @@
             <div class="profile-info">
               <div class="profile-name-row">
                 <strong id="wname">အသုံးပြုသူ</strong>
-                <span class="role-badge" id="profile-role-badge">MEMBER</span>
+                <span class="role-badge" id="profile-role-badge">USER</span>
               </div>
               <span id="wemail">Cloud Account</span>
             </div>
@@ -500,32 +509,91 @@
           </div>
         </div>
 
-        <!-- Admin Team & Member Management (Admin Only) -->
+        <!-- Pending Member Join Requests (Project Admin Only) -->
+        <div class="card stack-12 admin-only" id="pending-requests-card" hidden>
+          <div class="card-title" style="margin-bottom:0">
+            <span>အဖွဲ့ဝင် Request များ (Approve / Reject)</span>
+            <span class="count-pill danger-pill num" id="req-count-pill">0</span>
+          </div>
+          <div class="request-list" id="request-list"></div>
+        </div>
+
+        <!-- Project Admin & Member ID/Name Roster Management (Project Admin Only) -->
         <div class="card stack-12 admin-only" id="admin-panel" hidden>
           <div class="card-title" style="margin-bottom:0">
-            <span>Admin နှင့် အဖွဲ့ဝင် စီမံခန့်ခွဲမှု</span>
+            <span>ဒီ Project ၏ Admin နှင့် Member များ</span>
             <span class="count-pill num" id="admin-count-pill">1 Admin</span>
           </div>
-          <p class="helper-note" id="admin-min-note">Admin အနည်းဆုံး ၃ ဦး ထားရန် အကြံပြုပါသည်။ Admin Email (Gmail) များ ထည့်သွင်းသတ်မှတ်နိုင်ပါသည်။</p>
+          <p class="helper-note" id="admin-min-note">ဒီ Project အတွက် Admin ၃ ဦးနှင့်အထက် ထပ်မံခန့်အပ်နိုင်ပါသည်။</p>
 
           <div class="admin-list" id="admin-list"></div>
 
           <div class="row-8">
             <input class="input" id="new-admin-email" type="email" placeholder="Admin အသစ် Email (ဥပမာ - admin@gmail.com)">
-            <button type="button" class="btn btn-primary" id="add-admin-btn" style="flex:none">+ ထည့်</button>
+            <button type="button" class="btn btn-primary" id="add-admin-btn" style="flex:none">+ Admin ထည့်</button>
           </div>
 
-          <details class="sub-details">
-            <summary>ဝင်ရောက်ထားသော Member များ (<span id="member-count-num">0</span> ဦး)</summary>
-            <div class="member-dir-list" id="member-dir-list"></div>
-          </details>
+          <div class="roster-head">
+            <strong>Member စာရင်းနှင့် Sheet ID / အမည် (<span id="member-count-num">0</span> ဦး)</strong>
+            <p class="helper-note">Member တစ်ဦးချင်းစီအတွက် Sheet ID နှင့် အမည် သတ်မှတ်ပြီး စာရင်းထဲ တိုက်ရိုက် Update လုပ်နိုင်ပါသည်။</p>
+          </div>
+          <div class="member-dir-list" id="member-dir-list"></div>
+        </div>
+
+        <!-- Notification Settings (All Users) -->
+        <div class="card stack-10">
+          <div class="card-title" style="margin-bottom:0"><span>Message &amp; Report Notification</span></div>
+          <label class="toggle-row">
+            <span>Report / Chat အသစ်ဝင်လျှင် အသံနှင့် Banner ပြမည်</span>
+            <input type="checkbox" id="notif-sound-toggle" checked>
+          </label>
+          <button type="button" class="btn btn-soft btn-sm btn-full" id="enable-sys-notif">Browser / System Notification ဖွင့်မည်</button>
+        </div>
+
+        <!-- Project Hub & Discovery (Available to ALL Signed-In Users!) -->
+        <div class="card stack-12">
+          <div class="card-title" style="margin-bottom:0"><span>Project များ ဖန်တီး / ရှာဖွေ / ရွေးချယ်</span></div>
+          <label class="field">
+            <span>ကျွန်တော့် Project ရွေးရန်</span>
+            <select class="select" id="psel"></select>
+          </label>
+          <div class="row-8">
+            <input class="input" id="pname" placeholder="Project အသစ်အမည် (ဖန်တီးသူ Admin ဖြစ်မည်)">
+            <button type="button" class="btn btn-primary" id="pnew" style="flex:none">ဖန်တီးမည်</button>
+          </div>
+          <button type="button" class="btn btn-secondary btn-full" id="settings-search-proj">🔍 အခြား Project ရှာပြီး Member Request ပို့မည်</button>
+          <button type="button" class="btn btn-danger btn-full admin-only" id="pdel" hidden>ဒီ Project ကို ဖျက်မည်</button>
 
           <div id="migrate-card" class="migrate-box" hidden>
-            <p>ယခင်ကိုယ်ပိုင်စာရင်း (<span id="legacy-count">0</span> ခု) တွေ့ရှိထားပါသည်။ အဖွဲ့ဝင်အားလုံး မြင်နိုင်ရန် Shared Project သို့ ကူးယူနိုင်ပါသည်။</p>
-            <button type="button" class="btn btn-brand btn-sm btn-full" id="migrate-btn">ယခင် Project များကို Shared သို့ ကူးယူမည်</button>
+            <p>ယခင်စာရင်း Project (<span id="legacy-count">0</span> ခု) တွေ့ရှိထားပါသည်။ စနစ်အသစ်ထဲသို့ အလိုလို ယူသုံးနိုင်ပါသည်။</p>
+            <button type="button" class="btn btn-brand btn-sm btn-full" id="migrate-btn">ယခင် Project များကို ယူသုံးမည် (Import)</button>
           </div>
 
-          <button type="button" class="btn btn-soft btn-sm btn-full" id="open-rules-modal">Firebase Security Rules ကြည့် / ကူးယူမည်</button>
+          <button type="button" class="btn btn-soft btn-sm btn-full" id="open-rules-modal">Firebase Security Rules (v4) ကြည့် / ကူးယူမည်</button>
+        </div>
+
+        <!-- Slip Sheet Branding & Columns (Project Admin Only) -->
+        <div class="card stack-12 admin-only" id="settings-sheet-card" hidden>
+          <div class="card-title" style="margin-bottom:0"><span>Slip Sheet ဆက်တင်များ (Admin)</span></div>
+          <label class="field">
+            <span>Sheet ခေါင်းစဉ်</span>
+            <input class="input" id="title" placeholder="လစဉ်ငွေစာရင်း">
+          </label>
+          <div class="field">
+            <span>Sheet Logo</span>
+            <div class="logo-row">
+              <img class="logo-preview" id="logo-preview" src="./icons/app-logo.png" alt="Logo preview">
+              <div class="stack-10" style="flex:1">
+                <input class="input" type="file" id="logo" accept="image/*" style="padding:8px">
+                <button type="button" class="btn btn-soft btn-sm" id="logo-reset">မူလ Logo ပြန်သုံးမည်</button>
+              </div>
+            </div>
+          </div>
+          <div class="field">
+            <span>ထပ်ထည့်ထားသော Column များ</span>
+            <div class="col-chip-list" id="col-chip-list"></div>
+            <button type="button" class="btn btn-secondary btn-sm" id="addcol-set">+ Column အသစ် ထည့်ရန်</button>
+          </div>
         </div>
 
         <!-- App Appearance & Theme -->
@@ -556,44 +624,6 @@
           </div>
         </div>
 
-        <!-- Sheet Branding & Columns (Admin Only) -->
-        <div class="card stack-12 admin-only" id="settings-sheet-card">
-          <div class="card-title" style="margin-bottom:0"><span>Slip Sheet ဆက်တင်များ (Admin)</span></div>
-          <label class="field">
-            <span>Sheet ခေါင်းစဉ်</span>
-            <input class="input" id="title" placeholder="လစဉ်ငွေစာရင်း">
-          </label>
-          <div class="field">
-            <span>Sheet Logo</span>
-            <div class="logo-row">
-              <img class="logo-preview" id="logo-preview" src="./icons/app-logo.png" alt="Logo preview">
-              <div class="stack-10" style="flex:1">
-                <input class="input" type="file" id="logo" accept="image/*" style="padding:8px">
-                <button type="button" class="btn btn-soft btn-sm" id="logo-reset">မူလ Logo ပြန်သုံးမည်</button>
-              </div>
-            </div>
-          </div>
-          <div class="field">
-            <span>ထပ်ထည့်ထားသော Column များ</span>
-            <div class="col-chip-list" id="col-chip-list"></div>
-            <button type="button" class="btn btn-secondary btn-sm" id="addcol-set">+ Column အသစ် ထည့်ရန်</button>
-          </div>
-        </div>
-
-        <!-- Project Management -->
-        <div class="card stack-12">
-          <div class="card-title" style="margin-bottom:0"><span>Project ရွေးချယ် / စီမံခန့်ခွဲမှု</span></div>
-          <label class="field">
-            <span>လက်ရှိ Project ရွေးရန်</span>
-            <select class="select" id="psel"></select>
-          </label>
-          <div class="row-8 admin-only" id="settings-proj-create">
-            <input class="input" id="pname" placeholder="Project အသစ်အမည်">
-            <button type="button" class="btn btn-primary" id="pnew" style="flex:none">ဖန်တီးမည်</button>
-          </div>
-          <button type="button" class="btn btn-danger btn-full admin-only" id="pdel" hidden>ဒီ Project ကို ဖျက်မည်</button>
-        </div>
-
         <!-- App Extras -->
         <div class="card stack-10">
           <button type="button" class="btn btn-primary btn-full" id="pwa-install" hidden>Home Screen တွင် App အဖြစ် ထည့်သွင်းမည်</button>
@@ -604,7 +634,7 @@
 
     </main>
 
-    <!-- Floating Action Button (Visible on Statement Tab for Admins) -->
+    <!-- Floating Action Button (Visible on Statement Tab for Project Admins) -->
     <button type="button" class="fab admin-only" id="fab-add" aria-label="Add New Entry" hidden>
       <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
     </button>
@@ -627,7 +657,7 @@
         <button type="button" class="nav-item" data-tab="chat">
           <span class="nav-icon-wrap nav-badge-host">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
-            <i class="nav-dot" id="chat-unread-dot" hidden></i>
+            <span class="nav-count" id="chat-unread-badge" hidden>1</span>
           </span>
           <span>Chat</span>
         </button>
@@ -638,8 +668,9 @@
           <span>ထုတ်ယူ</span>
         </button>
         <button type="button" class="nav-item" data-tab="settings">
-          <span class="nav-icon-wrap">
+          <span class="nav-icon-wrap nav-badge-host">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            <span class="nav-count" id="req-nav-badge" hidden>1</span>
           </span>
           <span>ဆက်တင်</span>
         </button>
@@ -695,6 +726,47 @@
     </div>
   </div>
 
+  <!-- ===================== MEMBER ID & NAME MAPPING BOTTOM SHEET (ADMIN) ===================== -->
+  <div class="sheet-backdrop" id="member-edit-modal" hidden>
+    <div class="bottom-sheet" role="dialog" aria-modal="true" aria-labelledby="me-h">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <h2 id="me-h">Member ID နှင့် Sheet အမည် သတ်မှတ်ရန်</h2>
+        <button type="button" class="btn-ghost-sm" id="me-cancel">ပိတ်မည်</button>
+      </div>
+      <p class="helper-note" id="me-account" style="margin-bottom:12px"></p>
+      <div class="form-grid">
+        <label class="field">
+          <span>Sheet ID</span>
+          <input class="input" id="me-id" placeholder="ဥပမာ - 001">
+        </label>
+        <label class="field">
+          <span>Sheet အမည်</span>
+          <input class="input" id="me-name" placeholder="ဥပမာ - Ko Hein">
+        </label>
+        <label class="field">
+          <span>ပုံမှန် ငွေကြေး</span>
+          <select class="select" id="me-cur">
+            <option value="MMK">MMK</option>
+            <option value="¥">¥ (Yen)</option>
+            <option value="₩">₩ (Won)</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>ပုံမှန် မှတ်ချက်</span>
+          <input class="input" id="me-note" placeholder="Japan / Korea">
+        </label>
+      </div>
+      <label class="toggle-row" style="margin-top:12px">
+        <span>လက်ရှိလ Sheet စာရင်းထဲသို့ပါ ထည့် / Update လုပ်မည်</span>
+        <input type="checkbox" id="me-sync-sheet" checked>
+      </label>
+      <div class="row-8" style="margin-top:14px">
+        <button type="button" class="btn btn-primary btn-full" id="me-save">သိမ်းဆည်းမည်</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ===================== PAYMENT REPORT BOTTOM SHEET (CHAT) ===================== -->
   <div class="sheet-backdrop" id="report-modal" hidden>
     <div class="bottom-sheet" role="dialog" aria-modal="true" aria-labelledby="rep-h">
@@ -739,18 +811,33 @@
     </div>
   </div>
 
-  <!-- ===================== PROJECT SWITCHER BOTTOM SHEET ===================== -->
+  <!-- ===================== PROJECT HUB: MY PROJECTS + SEARCH & JOIN ===================== -->
   <div class="sheet-backdrop" id="proj-modal" hidden>
     <div class="bottom-sheet" role="dialog" aria-modal="true">
       <div class="sheet-handle"></div>
       <div class="sheet-header">
-        <h2>Project ရွေးချယ်ရန်</h2>
+        <h2>Project များ</h2>
         <button type="button" class="btn-ghost-sm" id="close-proj-sheet">ပိတ်မည်</button>
       </div>
-      <div class="proj-sheet-list" id="proj-sheet-list"></div>
-      <div class="row-8 admin-only" id="proj-sheet-create-row">
-        <input class="input" id="proj-sheet-new-name" placeholder="Project အသစ်အမည်">
-        <button type="button" class="btn btn-primary" id="proj-sheet-new-btn" style="flex:none">+ အသစ်</button>
+
+      <div class="seg-control" id="proj-modal-tabs">
+        <button type="button" class="active" data-pmtab="mine">ကျွန်တော့် Project များ</button>
+        <button type="button" data-pmtab="discover">Project ရှာ &amp; ဝင်မည်</button>
+      </div>
+
+      <!-- Tab A: My Projects + Create New (ALL users can create!) -->
+      <div id="pm-mine-panel">
+        <div class="proj-sheet-list" id="proj-sheet-list"></div>
+        <div class="row-8">
+          <input class="input" id="proj-sheet-new-name" placeholder="Project အသစ်အမည် (ဖန်တီးသူ Admin)">
+          <button type="button" class="btn btn-primary" id="proj-sheet-new-btn" style="flex:none">+ ဖန်တီး</button>
+        </div>
+      </div>
+
+      <!-- Tab B: Search Any Project & Send Member Request -->
+      <div id="pm-discover-panel" hidden>
+        <input class="input" id="proj-search-input" placeholder="Project အမည် ရိုက်ရှာပါ…" style="margin-bottom:10px">
+        <div class="proj-sheet-list" id="proj-discover-list"></div>
       </div>
     </div>
   </div>
@@ -760,10 +847,10 @@
     <div class="bottom-sheet" role="dialog" aria-modal="true">
       <div class="sheet-handle"></div>
       <div class="sheet-header">
-        <h2>Firestore Security Rules</h2>
+        <h2>Firestore Security Rules (v4)</h2>
         <button type="button" class="btn-ghost-sm" id="rules-close">ပိတ်မည်</button>
       </div>
-      <p class="helper-note" style="margin-bottom:10px">Firebase Console → Build → Firestore Database → Rules တွင် အောက်ပါ Rules ကို Copy ကူးထည့်ပြီး Publish နှိပ်ပါ။</p>
+      <p class="helper-note" style="margin-bottom:10px">Firebase Console → Build → Firestore Database → Rules တွင် စာဟောင်းအားလုံးဖျက်ပြီး အောက်ပါ Rules ကို Paste ချကာ Publish နှိပ်ပါ။</p>
       <pre class="rules-code" id="rules-code-box"></pre>
       <button type="button" class="btn btn-primary btn-full" id="rules-copy-btn" style="margin-top:12px">Rules အားလုံး Copy ကူးမည်</button>
     </div>

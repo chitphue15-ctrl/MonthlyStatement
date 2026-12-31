@@ -1,9 +1,10 @@
 /* ==========================================================================
-   MonthlyStatement v3.0 — Multi-Role Team Ledger, Comments & Messenger Chat
-   - Admins (3+ supported): Full edit, manage projects/admins, hide comments,
-     1-tap fill Sheet from Member Chat Reports
-   - Users (unlimited): Real-time view, comment, Messenger chat/report,
-     A4 PDF/JPEG save & share
+   MonthlyStatement v4.0 — Multi-Project Platform
+   - Every signed-in user can create Projects (creator = Project Admin)
+   - Project Admins can add 3+ Admins, approve/reject Member Join Requests,
+     map Member <-> Sheet ID & Name, upload/update Sheets, hide Comments
+   - Other users can search Projects by Name & send Member Join Requests
+   - Project-scoped Messenger Chat & Reports with real-time Notifications
    ========================================================================== */
 (() => {
   'use strict';
@@ -15,11 +16,8 @@
     appId: "1:258098056344:web:ef4ec9c79af9d1abfd14ed"
   };
 
-  // Embedded Google-standard Monthly Statement app logo (prevents html2canvas CORS taint)
   const DEFAULT_LOGO = "data:image/png;base64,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";
-
-  // Embedded Firestore Security Rules for 1-tap copy inside the app
-  const FIRESTORE_RULES_TEXT = "rules_version = '2';\nservice cloud.firestore {\n  match /databases/{database}/documents {\n\n    function isSignedIn() {\n      return request.auth != null;\n    }\n\n    function rolesPath() {\n      return /databases/$(database)/documents/app_config/roles;\n    }\n\n    function hasRolesDoc() {\n      return exists(rolesPath());\n    }\n\n    function isAdmin() {\n      return isSignedIn() && hasRolesDoc() && (\n        request.auth.uid == get(rolesPath()).data.ownerUid ||\n        (\n          request.auth.token.email != null &&\n          get(rolesPath()).data.admins is list &&\n          request.auth.token.email.lower() in get(rolesPath()).data.admins\n        )\n      );\n    }\n\n    // Legacy private user data (kept for backwards compatibility & migration)\n    match /users/{userId}/{document=**} {\n      allow read, write: if isSignedIn() && request.auth.uid == userId;\n    }\n\n    // Global Admin & Role configuration\n    match /app_config/roles {\n      allow read: if isSignedIn();\n      allow create: if isSignedIn() && !hasRolesDoc();\n      allow update: if isAdmin();\n      allow delete: if false;\n    }\n\n    // Registered member directory (for Messenger & Admin management)\n    match /members/{userId} {\n      allow read: if isSignedIn();\n      allow create, update: if isSignedIn() && (request.auth.uid == userId || isAdmin());\n      allow delete: if isAdmin();\n    }\n\n    // Shared Projects & Slip Sheets (Admins edit, all Users read)\n    match /shared_projects/{projectId} {\n      allow read: if isSignedIn();\n      allow create, update, delete: if isAdmin();\n\n      match /statements/{docId} {\n        allow read: if isSignedIn();\n        allow create, update, delete: if isAdmin();\n      }\n\n      // Sheet Comments (All Users can comment; Admins can hide/unhide/delete)\n      match /comments/{commentId} {\n        allow read: if isSignedIn();\n        allow create: if isSignedIn()\n          && request.resource.data.uid == request.auth.uid\n          && request.resource.data.hidden == false;\n        allow update: if isAdmin();\n        allow delete: if isAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);\n      }\n    }\n\n    // Messenger-style Chats & Reports\n    match /chats/{roomId} {\n      function canAccessRoom() {\n        return isSignedIn() && (\n          roomId == 'general' ||\n          (roomId == 'admins' && isAdmin()) ||\n          (roomId.matches('^dm_.*') && (\n            roomId.matches('^dm_' + request.auth.uid + '_.*') ||\n            roomId.matches('^dm_.*_' + request.auth.uid + '$') ||\n            isAdmin()\n          ))\n        );\n      }\n\n      allow read, create, update: if canAccessRoom();\n      allow delete: if isAdmin();\n\n      match /messages/{messageId} {\n        allow read: if canAccessRoom();\n        allow create: if canAccessRoom() && request.resource.data.uid == request.auth.uid;\n        allow update: if isAdmin();\n        allow delete: if isAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);\n      }\n    }\n  }\n}\n";
+  const FIRESTORE_RULES_TEXT = "rules_version = '2';\nservice cloud.firestore {\n  match /databases/{database}/documents {\n\n    function isSignedIn() {\n      return request.auth != null;\n    }\n\n    function userEmail() {\n      return request.auth.token.email != null ? request.auth.token.email.lower() : '';\n    }\n\n    function projData(projectId) {\n      return get(/databases/$(database)/documents/projects/$(projectId)).data;\n    }\n\n    function isProjAdmin(projectId) {\n      let p = projData(projectId);\n      return isSignedIn() && (\n        p.ownerUid == request.auth.uid ||\n        (p.adminUids is list && request.auth.uid in p.adminUids) ||\n        (userEmail() != '' && p.adminEmails is list && userEmail() in p.adminEmails)\n      );\n    }\n\n    function isProjMember(projectId) {\n      let p = projData(projectId);\n      return isSignedIn() && (\n        isProjAdmin(projectId) ||\n        (p.memberUids is list && request.auth.uid in p.memberUids)\n      );\n    }\n\n    // Legacy personal & v3 shared collections (kept readable for seamless 1-tap import)\n    match /users/{userId}/{document=**} {\n      allow read, write: if isSignedIn() && request.auth.uid == userId;\n    }\n    match /shared_projects/{projectId}/{document=**} {\n      allow read: if isSignedIn();\n      allow write: if false;\n    }\n    match /shared_projects/{projectId} {\n      allow read: if isSignedIn();\n      allow write: if false;\n    }\n\n    // Multi-Tenant Projects: Any signed-in user can create & search projects\n    match /projects/{projectId} {\n      allow read: if isSignedIn();\n      allow create: if isSignedIn()\n        && request.resource.data.ownerUid == request.auth.uid;\n      allow update, delete: if isProjAdmin(projectId);\n\n      // Slip Sheets & Settings (Approved members read; Project Admins edit)\n      match /statements/{docId} {\n        allow read: if isProjMember(projectId);\n        allow create, update, delete: if isProjAdmin(projectId);\n      }\n\n      // Project Member Roster (ID <-> Name mapping managed by Project Admins)\n      match /members/{memberUid} {\n        allow read: if isProjMember(projectId);\n        allow create, update, delete: if isProjAdmin(projectId)\n          || (isProjMember(projectId) && request.auth.uid == memberUid);\n      }\n\n      // Join Requests (Any signed-in user can request; Project Admins approve/reject)\n      match /requests/{reqUid} {\n        allow read: if isProjAdmin(projectId) || (isSignedIn() && request.auth.uid == reqUid);\n        allow create, update: if isSignedIn() && request.auth.uid == reqUid;\n        allow delete: if isProjAdmin(projectId) || (isSignedIn() && request.auth.uid == reqUid);\n      }\n\n      // Sheet Comments (Members comment; Project Admins hide/unhide/delete)\n      match /comments/{commentId} {\n        allow read: if isProjMember(projectId);\n        allow create: if isProjMember(projectId)\n          && request.resource.data.uid == request.auth.uid\n          && request.resource.data.hidden == false;\n        allow update: if isProjAdmin(projectId);\n        allow delete: if isProjAdmin(projectId)\n          || (isProjMember(projectId) && resource.data.uid == request.auth.uid);\n      }\n\n      // Project-Scoped Messenger Chats & Reports\n      match /chats/{roomId} {\n        function canAccessRoom() {\n          return isProjMember(projectId) && (\n            roomId == 'general' ||\n            (roomId == 'admins' && isProjAdmin(projectId)) ||\n            (roomId.matches('^dm_.*') && (\n              roomId.matches('^dm_' + request.auth.uid + '_.*') ||\n              roomId.matches('^dm_.*_' + request.auth.uid + '$') ||\n              isProjAdmin(projectId)\n            ))\n          );\n        }\n\n        allow read, create, update: if canAccessRoom();\n        allow delete: if isProjAdmin(projectId);\n\n        match /messages/{messageId} {\n          allow read: if canAccessRoom();\n          allow create: if canAccessRoom() && request.resource.data.uid == request.auth.uid;\n          allow update: if isProjAdmin(projectId);\n          allow delete: if isProjAdmin(projectId)\n            || (canAccessRoom() && resource.data.uid == request.auth.uid);\n        }\n      }\n    }\n  }\n}\n";
 
   const $ = (id) => document.getElementById(id);
   const M = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -57,32 +55,41 @@
 
   let currentUser = null;
   let db = null;
-  let rolesDoc = null; // { ownerUid, ownerEmail, admins: [] }
-  let isAdmin = false;
-  let legacyPersonalMode = false; // Fallback if Firestore rules haven't been published yet
-  let localPreviewTheme = null;   // For regular Members previewing export themes locally
+  let legacyPersonalMode = false;
+  let localPreviewTheme = null;
 
-  let membersMap = {};   // uid -> { uid, name, email, photo, role, lastSeen }
-  let allComments = [];  // Live comments for active shared project
+  // Multi-Project State
+  let allProjectsMap = {};     // projectId -> project doc data
+  let myProjectsMap = {};      // projectId -> project doc data (where I am admin or approved member)
+  let myPendingReqIds = new Set(); // projectIds where I currently have a pending join request
+  let currentProjId = '';
+  let currentProjData = null;
+  let isAdmin = false;         // Admin of the CURRENTLY SELECTED project!
+
+  let projectMembersMap = {};  // uid -> { uid, name, email, photo, role, sheetId, sheetName, defaultCur, defaultNote }
+  let pendingRequests = [];    // Join requests for current project (Admin only)
+  let allComments = [];        // Comments for current project
   let activeChatRoom = 'general';
   let pendingChatPhoto = '';
-  let pendingChatRecord = null; // { roomId, msgId } when Admin fills Sheet from Chat
-  let lastSeenGeneralTs = Number(localStorage.getItem('ms_seen_chat') || '0');
+  let pendingChatRecord = null; // { projectId, roomId, msgId }
+  let editingMemberUid = null;
+  let unreadChatCount = 0;
 
+  // Firestore Unsubscribers
+  let unsubAllProjects = null;
   let unsubStatements = null;
+  let unsubProjectMembers = null;
+  let unsubRequests = null;
   let unsubComments = null;
   let unsubChat = null;
-  let unsubGeneralWatch = null;
-  let unsubProjects = null;
-  let unsubRoles = null;
-  let unsubMembers = null;
+  let unsubGeneralNotify = null;
+  let unsubAdminNotify = null;
 
+  // Sheet State
   let edit = -1;
   let data = {};
   let set = { title: 'လစဉ်ငွေစာရင်း' };
   let col = null;
-  let currentProjId = '';
-  let projNames = {};
   let open = false;
   let view = '';
   let auto = false;
@@ -92,20 +99,34 @@
   const hideR = new Set();
   const hideC = new Set();
 
-  const canEdit = () => isAdmin || legacyPersonalMode;
+  const canEdit = () => (!!currentProjId && isAdmin) || legacyPersonalMode;
   const isNative = () => !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 
+  const myEmailOf = (u) => ((u && u.email) || '').trim().toLowerCase();
+  const myNameOf = (u) => (u && (u.displayName || (u.email || '').split('@')[0])) || 'User';
+
+  function isProjAdmin(p, u) {
+    if (!p || !u) return false;
+    const em = myEmailOf(u);
+    if (p.ownerUid === u.uid) return true;
+    if (Array.isArray(p.adminUids) && p.adminUids.includes(u.uid)) return true;
+    if (em && Array.isArray(p.adminEmails) && p.adminEmails.map((x) => String(x).toLowerCase()).includes(em)) return true;
+    return false;
+  }
+
+  function isProjMember(p, u) {
+    if (!p || !u) return false;
+    return isProjAdmin(p, u) || (Array.isArray(p.memberUids) && p.memberUids.includes(u.uid));
+  }
+
   // =========================================================================
-  // Utilities: Toast, Time Formatting, Image Compression, Copy
+  // Utilities: Toast, Notifications (In-App Banner + Chime + System), Images
   // =========================================================================
   let toastTimer = null;
   function say(text, kind = 'ok') {
     const el = $('toast');
     const msg = $('msg');
-    if (!text) {
-      el.classList.remove('show');
-      return;
-    }
+    if (!text) { el.classList.remove('show'); return; }
     msg.textContent = text;
     el.classList.remove('busy', 'err');
     if (kind === 'busy' || /နေပါတယ်/.test(text)) el.classList.add('busy');
@@ -130,8 +151,108 @@
     const d = new Date(ts);
     const sameDay = d.toDateString() === new Date().toDateString();
     const hm = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
-    if (sameDay) return hm;
-    return `${d.getDate()}/${d.getMonth() + 1} ${hm}`;
+    return sameDay ? hm : `${d.getDate()}/${d.getMonth() + 1} ${hm}`;
+  }
+
+  // Gentle 2-tone Web Audio Chime (no external audio files needed)
+  let notifSoundEnabled = localStorage.getItem('ms_notif_sound') !== '0';
+  $('notif-sound-toggle').checked = notifSoundEnabled;
+  $('notif-sound-toggle').onchange = () => {
+    notifSoundEnabled = $('notif-sound-toggle').checked;
+    try { localStorage.setItem('ms_notif_sound', notifSoundEnabled ? '1' : '0'); } catch (e) {}
+  };
+
+  function playChime() {
+    if (!notifSoundEnabled) return;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      const ctx = new AC();
+      const nowT = ctx.currentTime;
+      [880, 1174.66].forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, nowT + idx * 0.11);
+        gain.gain.setValueAtTime(0.001, nowT + idx * 0.11);
+        gain.gain.exponentialRampToValueAtTime(0.09, nowT + idx * 0.11 + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, nowT + idx * 0.11 + 0.22);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(nowT + idx * 0.11);
+        osc.stop(nowT + idx * 0.11 + 0.24);
+      });
+      setTimeout(() => ctx.close().catch(() => {}), 600);
+    } catch (e) {}
+    try { navigator.vibrate && navigator.vibrate([70, 40, 70]); } catch (e) {}
+  }
+
+  let notifTimer = null;
+  let notifClickAction = null;
+  function showNotification({ title, text, avatar, onClick }) {
+    if (!notifSoundEnabled) return;
+    playChime();
+    $('notif-avatar').src = avatar || DEFAULT_LOGO;
+    $('notif-title').textContent = title || 'MonthlyStatement';
+    $('notif-text').textContent = text || '';
+    notifClickAction = onClick || null;
+    $('notif-banner').hidden = false;
+    clearTimeout(notifTimer);
+    notifTimer = setTimeout(() => { $('notif-banner').hidden = true; }, 5500);
+
+    // Also fire Browser/OS notification if permission granted
+    try {
+      if ('Notification' in window && Notification.permission === 'granted' && document.hidden) {
+        const n = new Notification(title || 'MonthlyStatement', {
+          body: text || '',
+          icon: './icons/icon-192.png'
+        });
+        n.onclick = () => { window.focus(); if (onClick) onClick(); n.close(); };
+      }
+    } catch (e) {}
+  }
+
+  $('notif-banner').onclick = (e) => {
+    if (e.target === $('notif-close')) return;
+    $('notif-banner').hidden = true;
+    if (notifClickAction) notifClickAction();
+  };
+  $('notif-close').onclick = (e) => {
+    e.stopPropagation();
+    $('notif-banner').hidden = true;
+  };
+
+  function updateSysNotifButton() {
+    const btn = $('enable-sys-notif');
+    if (!('Notification' in window)) {
+      btn.hidden = true;
+      return;
+    }
+    if (Notification.permission === 'granted') {
+      btn.textContent = '✓ System Notification ဖွင့်ပြီးပါပြီ';
+      btn.disabled = true;
+    } else if (Notification.permission === 'denied') {
+      btn.textContent = 'Browser Setting မှ Notification ပြန်ဖွင့်ပေးပါ';
+    }
+  }
+  updateSysNotifButton();
+  $('enable-sys-notif').onclick = async () => {
+    if (!('Notification' in window)) return;
+    try {
+      const res = await Notification.requestPermission();
+      updateSysNotifButton();
+      if (res === 'granted') say('System Notification ဖွင့်ပြီးပါပြီ။', 'ok');
+    } catch (e) {}
+  };
+
+  function updateChatUnreadBadge() {
+    const el = $('chat-unread-badge');
+    if (unreadChatCount > 0 && activeTab !== 'chat') {
+      el.textContent = unreadChatCount > 99 ? '99+' : String(unreadChatCount);
+      el.hidden = false;
+    } else {
+      el.hidden = true;
+    }
   }
 
   function compressImageFile(file, maxDim = 760, quality = 0.72) {
@@ -174,20 +295,16 @@
     $('img-modal').hidden = false;
   }
   $('img-modal-close').onclick = () => { $('img-modal').hidden = true; };
-  $('img-modal').addEventListener('click', (e) => {
-    if (e.target === $('img-modal')) $('img-modal').hidden = true;
-  });
+  $('img-modal').addEventListener('click', (e) => { if (e.target === $('img-modal')) $('img-modal').hidden = true; });
 
   $('rules-code-box').textContent = FIRESTORE_RULES_TEXT;
   const openRulesModal = () => { $('rules-modal').hidden = false; };
   $('banner-open-rules').onclick = openRulesModal;
   $('open-rules-modal').onclick = openRulesModal;
   $('rules-close').onclick = () => { $('rules-modal').hidden = true; };
-  $('rules-modal').addEventListener('click', (e) => {
-    if (e.target === $('rules-modal')) $('rules-modal').hidden = true;
-  });
-  $('banner-copy-rules').onclick = () => copyText(FIRESTORE_RULES_TEXT, 'Firestore Rules Copy ကူးပြီးပါပြီ။ Firebase Console တွင် Paste ချပါ။');
-  $('rules-copy-btn').onclick = () => copyText(FIRESTORE_RULES_TEXT, 'Firestore Rules Copy ကူးပြီးပါပြီ။');
+  $('rules-modal').addEventListener('click', (e) => { if (e.target === $('rules-modal')) $('rules-modal').hidden = true; });
+  $('banner-copy-rules').onclick = () => copyText(FIRESTORE_RULES_TEXT, 'v4 Firestore Rules Copy ကူးပြီးပါပြီ။ Firebase Console တွင် Publish လုပ်ပါ။');
+  $('rules-copy-btn').onclick = () => copyText(FIRESTORE_RULES_TEXT, 'v4 Firestore Rules Copy ကူးပြီးပါပြီ။');
 
   // =========================================================================
   // Appearance & Theme Controller
@@ -222,28 +339,20 @@
     );
   }
 
-  document.querySelectorAll('#mode-seg button').forEach((b) => {
-    b.onclick = () => applyAppearance(b.dataset.mode, null);
-  });
-  document.querySelectorAll('#palette-grid .palette-btn').forEach((b) => {
-    b.onclick = () => applyAppearance(null, b.dataset.palette);
-  });
+  document.querySelectorAll('#mode-seg button').forEach((b) => { b.onclick = () => applyAppearance(b.dataset.mode, null); });
+  document.querySelectorAll('#palette-grid .palette-btn').forEach((b) => { b.onclick = () => applyAppearance(null, b.dataset.palette); });
   $('quick-mode').onclick = () => {
     const dark = isDarkActive(document.documentElement.dataset.mode);
     applyAppearance(dark ? 'light' : 'dark', null);
   };
-  applyAppearance(
-    localStorage.getItem('ms_mode') || 'auto',
-    localStorage.getItem('ms_palette') || 'navy'
-  );
+  applyAppearance(localStorage.getItem('ms_mode') || 'auto', localStorage.getItem('ms_palette') || 'navy');
 
   // =========================================================================
-  // Role UI Visibility Helper
+  // Per-Project Role UI Helper
   // =========================================================================
   function applyRoleUI() {
     const admin = canEdit();
     document.querySelectorAll('.admin-only').forEach((el) => {
-      // Keep specific buttons controlled by their own state too
       if (el.id === 'pdel') {
         el.hidden = !admin || !currentProjId;
       } else if (el.id === 'rtot') {
@@ -253,34 +362,32 @@
       } else if (el.id === 'settings-sheet-card') {
         el.hidden = !admin || !currentProjId;
       } else if (el.id === 'admin-panel') {
-        el.hidden = !isAdmin || legacyPersonalMode;
+        el.hidden = !isAdmin || !currentProjId || legacyPersonalMode;
+      } else if (el.id === 'pending-requests-card') {
+        el.hidden = !isAdmin || !currentProjId || legacyPersonalMode || !pendingRequests.length;
       } else {
         el.hidden = !admin;
       }
     });
 
     document.querySelectorAll('.member-only').forEach((el) => {
-      el.hidden = admin;
+      el.hidden = admin || !currentProjId;
     });
 
-    const roleLabel = isAdmin ? 'ADMIN' : (legacyPersonalMode ? 'OWNER' : 'MEMBER');
-    ['bar-role-badge', 'profile-role-badge'].forEach((id) => {
-      const b = $(id);
-      if (!b) return;
-      b.hidden = false;
-      b.textContent = roleLabel;
-      b.classList.toggle('admin', admin);
-      b.classList.toggle('member', !admin);
-    });
+    const roleBadge = $('profile-role-badge');
+    if (roleBadge) {
+      if (!currentProjId) {
+        roleBadge.textContent = 'USER';
+        roleBadge.className = 'role-badge';
+      } else {
+        roleBadge.textContent = admin ? 'PROJECT ADMIN' : 'MEMBER';
+        roleBadge.className = 'role-badge ' + (admin ? 'admin' : 'member');
+      }
+    }
 
     $('sheet-tip-text').textContent = admin
       ? 'အကွက်ကိုနှိပ်ပြီး တိုက်ရိုက်ပြင်နိုင် · ဖိထားပြီး အစီအစဉ်ရွှေ့/ဖျက်နိုင်'
-      : 'Admin တင်ထားသော လစဉ်စာရင်း (Save / Share နှင့် Comment ရေးနိုင်သည်)';
-
-    $('noproj-title').textContent = admin ? 'Project အသစ်ဆောက်ပါ' : 'Project မရှိသေးပါ';
-    $('noproj-desc').textContent = admin
-      ? 'အဖွဲ့ဝင်များအားလုံး မြင်နိုင်မည့် Shared Project တစ်ခု ဖန်တီးပါ။'
-      : 'Admin မှ Project အသစ်ဖန်တီးပြီးပါက ဤနေရာတွင် အလိုလို ပေါ်လာပါမည်။';
+      : 'Project Admin တင်ထားသော လစဉ်စာရင်း (Save / Share နှင့် Comment ရေးနိုင်သည်)';
 
     if (!admin && activeChatRoom === 'admins') {
       selectChatRoom('general');
@@ -303,9 +410,7 @@
 
   function updateSlideUI(idx) {
     slideIdx = Math.max(0, Math.min(2, idx));
-    document.querySelectorAll('#w-dots button').forEach((d, i) =>
-      d.classList.toggle('active', i === slideIdx)
-    );
+    document.querySelectorAll('#w-dots button').forEach((d, i) => d.classList.toggle('active', i === slideIdx));
     $('w-next').textContent = slideIdx === 2
       ? (welcomeReturnToApp ? 'App သို့ ပြန်သွားမည်' : 'စတင်အသုံးပြုမည်')
       : 'ရှေ့ဆက်မည်';
@@ -313,21 +418,16 @@
 
   function goToSlide(idx) {
     const track = $('w-track');
-    const w = track.clientWidth;
-    track.scrollTo({ left: idx * (w + 16), behavior: 'smooth' });
+    track.scrollTo({ left: idx * (track.clientWidth + 16), behavior: 'smooth' });
     updateSlideUI(idx);
   }
 
   $('w-track').addEventListener('scroll', () => {
     const track = $('w-track');
-    const w = track.clientWidth || 1;
-    const idx = Math.round(track.scrollLeft / (w + 16));
+    const idx = Math.round(track.scrollLeft / ((track.clientWidth || 1) + 16));
     if (idx !== slideIdx) updateSlideUI(idx);
   }, { passive: true });
-
-  document.querySelectorAll('#w-dots button').forEach((b) => {
-    b.onclick = () => goToSlide(+b.dataset.slide);
-  });
+  document.querySelectorAll('#w-dots button').forEach((b) => { b.onclick = () => goToSlide(+b.dataset.slide); });
 
   function finishWelcome() {
     try { localStorage.setItem('ms_welcomed', '1'); } catch (e) {}
@@ -341,30 +441,15 @@
   }
 
   $('w-skip').onclick = finishWelcome;
-  $('w-next').onclick = () => {
-    if (slideIdx < 2) goToSlide(slideIdx + 1);
-    else finishWelcome();
-  };
-  $('show-welcome').onclick = () => {
-    welcomeReturnToApp = false;
-    $('gate').hidden = true;
-    $('welcome').hidden = false;
-    goToSlide(0);
-  };
-  $('replay-welcome').onclick = () => {
-    welcomeReturnToApp = true;
-    $('app').hidden = true;
-    $('welcome').hidden = false;
-    goToSlide(0);
-  };
+  $('w-next').onclick = () => (slideIdx < 2 ? goToSlide(slideIdx + 1) : finishWelcome());
+  $('show-welcome').onclick = () => { welcomeReturnToApp = false; $('gate').hidden = true; $('welcome').hidden = false; goToSlide(0); };
+  $('replay-welcome').onclick = () => { welcomeReturnToApp = true; $('app').hidden = true; $('welcome').hidden = false; goToSlide(0); };
 
   let authMode = 'login';
   document.querySelectorAll('#auth-tabs button').forEach((b) => {
     b.onclick = () => {
       authMode = b.dataset.auth;
-      document.querySelectorAll('#auth-tabs button').forEach((x) =>
-        x.classList.toggle('active', x === b)
-      );
+      document.querySelectorAll('#auth-tabs button').forEach((x) => x.classList.toggle('active', x === b));
       $('login').hidden = authMode !== 'login';
       $('signup').hidden = authMode !== 'signup';
       $('reset').hidden = authMode !== 'login';
@@ -372,10 +457,7 @@
       showAuthAlert('');
     };
   });
-  $('pw-eye').onclick = () => {
-    const inp = $('pw');
-    inp.type = inp.type === 'password' ? 'text' : 'password';
-  };
+  $('pw-eye').onclick = () => { $('pw').type = $('pw').type === 'password' ? 'text' : 'password'; };
 
   // =========================================================================
   // Core Accounting Helpers & Cross-Year Carry-Forward
@@ -426,13 +508,10 @@
     const s = $('sheet').style;
     ['--sbg', '--th', '--acc', '--tot', '--hb', '--ht'].forEach((v, i) => s.setProperty(v, t[i + 2]));
     $('theme').value = idx;
-    document.querySelectorAll('#sheet-theme-grid .swatch-card').forEach((card, i) =>
-      card.classList.toggle('active', i === idx)
-    );
+    document.querySelectorAll('#sheet-theme-grid .swatch-card').forEach((card, i) => card.classList.toggle('active', i === idx));
     return t;
   }
 
-  // Build 10 visual sheet theme swatches
   const swatchGrid = $('sheet-theme-grid');
   TH.forEach((t, i) => {
     $('theme').add(new Option((i + 1) + '. ' + t[0], i));
@@ -446,19 +525,12 @@
       `</div>` +
       `<span class="swatch-name">${i + 1}. ${t[0]}</span>`;
     btn.onclick = () => {
-      if (canEdit()) {
-        localPreviewTheme = null;
-        setS({ theme: i });
-      } else {
-        localPreviewTheme = i;
-        theme();
-      }
+      if (canEdit()) { localPreviewTheme = null; setS({ theme: i }); }
+      else { localPreviewTheme = i; theme(); }
     };
     swatchGrid.append(btn);
   });
-  $('theme').onchange = () => {
-    if (canEdit()) setS({ theme: +$('theme').value });
-  };
+  $('theme').onchange = () => { if (canEdit()) setS({ theme: +$('theme').value }); };
 
   function carry() {
     if (!canEdit()) return;
@@ -548,6 +620,10 @@
   function known(id) {
     id = norm(id);
     if (!id) return '';
+    // Check mapped project members roster first!
+    for (const mb of Object.values(projectMembersMap)) {
+      if (mb.sheetId && norm(mb.sheetId) === id && mb.sheetName) return mb.sheetName;
+    }
     if (set.names && set.names['k' + id]) return set.names['k' + id];
     for (const k of Object.keys(data).sort().reverse()) {
       const r = rows(k).find((x) => norm(x.id) === id);
@@ -570,22 +646,15 @@
   function mountSheetTo(slotId) {
     const slot = $(slotId);
     const wrap = $('wrap');
-    if (slot && wrap && wrap.parentElement !== slot) {
-      slot.append(wrap);
-    }
+    if (slot && wrap && wrap.parentElement !== slot) slot.append(wrap);
   }
 
   function switchTab(tab) {
     activeTab = tab;
-    document.querySelectorAll('.nav-item').forEach((n) =>
-      n.classList.toggle('active', n.dataset.tab === tab)
-    );
-    ['statement', 'yearly', 'chat', 'export', 'settings'].forEach((t) => {
-      $('tab-' + t).hidden = t !== tab;
-    });
+    document.querySelectorAll('.nav-item').forEach((n) => n.classList.toggle('active', n.dataset.tab === tab));
+    ['statement', 'yearly', 'chat', 'export', 'settings'].forEach((t) => { $('tab-' + t).hidden = t !== tab; });
 
-    // Always allow viewing Chat & Settings even when no project exists yet
-    const needsProj = tab === 'statement' || tab === 'yearly' || tab === 'export';
+    const needsProj = tab === 'statement' || tab === 'yearly' || tab === 'export' || tab === 'chat';
     if (!currentProjId && needsProj) {
       $('workspace').hidden = true;
       $('noproj-view').hidden = false;
@@ -600,8 +669,9 @@
     } else if (tab === 'export') {
       mountSheetTo('export-sheet-slot');
     } else if (tab === 'chat') {
-      markChatRead();
-      if (!unsubChat && db && !legacyPersonalMode) selectChatRoom(activeChatRoom);
+      unreadChatCount = 0;
+      updateChatUnreadBadge();
+      if (currentProjId && !legacyPersonalMode && !unsubChat) selectChatRoom(activeChatRoom);
     }
 
     applyRoleUI();
@@ -609,16 +679,13 @@
     window.scrollTo({ top: 0, behavior: 'instant' });
   }
 
-  document.querySelectorAll('.nav-item').forEach((btn) => {
-    btn.onclick = () => switchTab(btn.dataset.tab);
-  });
+  document.querySelectorAll('.nav-item').forEach((btn) => { btn.onclick = () => switchTab(btn.dataset.tab); });
+  $('req-alert-go').onclick = () => switchTab('settings');
 
   document.querySelectorAll('#view-toggle button').forEach((btn) => {
     btn.onclick = () => {
       statementView = btn.dataset.view;
-      document.querySelectorAll('#view-toggle button').forEach((b) =>
-        b.classList.toggle('active', b === btn)
-      );
+      document.querySelectorAll('#view-toggle button').forEach((b) => b.classList.toggle('active', b === btn));
       $('sheet-view').hidden = statementView !== 'sheet';
       $('card-view').hidden = statementView !== 'cards';
     };
@@ -626,12 +693,8 @@
 
   document.querySelectorAll('#export-scope button').forEach((btn) => {
     btn.onclick = () => {
-      if (btn.dataset.scope === 'year') {
-        if (m >= 0) lastMonth = m;
-        m = -1;
-      } else {
-        m = lastMonth;
-      }
+      if (btn.dataset.scope === 'year') { if (m >= 0) lastMonth = m; m = -1; }
+      else m = lastMonth;
       render();
     };
   });
@@ -643,15 +706,13 @@
   document.querySelectorAll('#chart-cur-pills button').forEach((btn) => {
     btn.onclick = () => {
       chartCurIdx = +btn.dataset.cur;
-      document.querySelectorAll('#chart-cur-pills button').forEach((b) =>
-        b.classList.toggle('active', b === btn)
-      );
+      document.querySelectorAll('#chart-cur-pills button').forEach((b) => b.classList.toggle('active', b === btn));
       renderYearly();
     };
   });
 
   // =========================================================================
-  // Render Engine (Statement, Cards, Yearly, Comments, Settings)
+  // Render Engine
   // =========================================================================
   function fields() {
     for (const k of ['id', 'name', 'amt', 'cur', 'date', 'note']) {
@@ -695,9 +756,7 @@
       const metaBits = [];
       if (r.date) metaBits.push(r.date);
       if (r.note) metaBits.push(r.note);
-      (set.cols || []).forEach((c) => {
-        if (r.x && r.x[c.k]) metaBits.push(c.name + ': ' + r.x[c.k]);
-      });
+      (set.cols || []).forEach((c) => { if (r.x && r.x[c.k]) metaBits.push(c.name + ': ' + r.x[c.k]); });
 
       card.innerHTML =
         `<div class="entry-idx num">${i + 1}</div>` +
@@ -713,11 +772,7 @@
       if (r.id) card.querySelector('.entry-id').textContent = r.id;
       const metaEl = card.querySelector('.entry-meta');
       if (metaBits.length) {
-        metaBits.forEach((t) => {
-          const sp = document.createElement('span');
-          sp.textContent = t;
-          metaEl.append(sp);
-        });
+        metaBits.forEach((t) => { const sp = document.createElement('span'); sp.textContent = t; metaEl.append(sp); });
       } else {
         const sp = document.createElement('span');
         sp.textContent = r.c ? 'ရှေ့လမှ ကူးယူထားသည်' : (canEdit() ? 'ပြင်ဆင်ရန် နှိပ်ပါ' : '—');
@@ -794,7 +849,6 @@
         const xBtn = document.createElement('button');
         xBtn.type = 'button';
         xBtn.textContent = '×';
-        xBtn.title = 'ဖျက်မည်';
         xBtn.onclick = () => ask(`“${c.name}” column ကို ဖျက်မလား။`, () => {
           hideC.clear();
           setS({ cols: (set.cols || []).filter((cc) => cc.k !== c.k) });
@@ -813,12 +867,8 @@
     $('rtot').hidden = !canEdit() || !(set.noTot || []).length;
     $('addcol').hidden = !canEdit() || m < 0;
 
-    const v = (col && col.path || $('psel').value) + '|' + y + '|' + m;
-    if (v !== view) {
-      view = v;
-      hideR.clear();
-      hideC.clear();
-    }
+    const v = (col && col.path || currentProjId) + '|' + y + '|' + m;
+    if (v !== view) { view = v; hideR.clear(); hideC.clear(); }
 
     [...$('tabs').children].forEach((b, i) => {
       const isOn = i === (m < 0 ? 12 : m);
@@ -910,10 +960,7 @@
         const c = document.createElement('input');
         c.type = 'checkbox';
         c.checked = !set_.has(i);
-        c.onchange = () => {
-          c.checked ? set_.delete(i) : set_.add(i);
-          render();
-        };
+        c.onchange = () => { c.checked ? set_.delete(i) : set_.add(i); render(); };
         const sp = document.createElement('span');
         sp.textContent = label(x, i);
         l.append(c, sp);
@@ -943,21 +990,38 @@
   }
 
   // =========================================================================
-  // Sheet Comments (Real-Time + Admin Hide/Unhide Moderation)
+  // Project-Scoped Sheet Comments (Live + Notification + Admin Hide/Unhide)
   // =========================================================================
   function subscribeComments(projectId) {
     if (unsubComments) { unsubComments(); unsubComments = null; }
     allComments = [];
     if (!db || !projectId || legacyPersonalMode) {
-      $('comments-card').hidden = legacyPersonalMode;
+      $('comments-card').hidden = legacyPersonalMode || !projectId;
       renderComments();
       return;
     }
     $('comments-card').hidden = false;
-    unsubComments = db.collection('shared_projects').doc(projectId)
+    let ready = false;
+    unsubComments = db.collection('projects').doc(projectId)
       .collection('comments')
       .orderBy('createdAt', 'asc')
       .onSnapshot((snap) => {
+        if (ready) {
+          snap.docChanges().forEach((chg) => {
+            if (chg.type === 'added') {
+              const c = chg.doc.data();
+              if (currentUser && c.uid !== currentUser.uid && !c.hidden) {
+                showNotification({
+                  title: `${c.name || 'Member'} · Comment အသစ်`,
+                  text: c.text || '',
+                  avatar: c.photo,
+                  onClick: () => { switchTab('statement'); $('comments-card').scrollIntoView({ behavior: 'smooth' }); }
+                });
+              }
+            }
+          });
+        }
+        ready = true;
         allComments = snap.docs.map((d) => ({ _id: d.id, ...d.data() }));
         renderComments();
       }, () => {});
@@ -1019,15 +1083,13 @@
       const txt = document.createElement('p');
       txt.className = 'comment-text';
       txt.textContent = c.text || '';
-
       body.append(meta, txt);
 
-      const canMod = isAdmin;
       const isMine = currentUser && c.uid === currentUser.uid;
-      if (canMod || isMine) {
+      if (isAdmin || isMine) {
         const acts = document.createElement('div');
         acts.className = 'comment-actions';
-        if (canMod) {
+        if (isAdmin) {
           const hideBtn = document.createElement('button');
           hideBtn.type = 'button';
           hideBtn.className = 'comment-act-btn';
@@ -1052,24 +1114,19 @@
   async function toggleHideComment(commentId, hidden) {
     if (!isAdmin || !currentProjId) return;
     try {
-      await db.collection('shared_projects').doc(currentProjId)
+      await db.collection('projects').doc(currentProjId)
         .collection('comments').doc(commentId)
-        .update({ hidden, hiddenBy: hidden ? (currentUser.email || currentUser.uid) : '' });
+        .update({ hidden, hiddenBy: hidden ? myEmailOf(currentUser) : '' });
       say(hidden ? 'Comment ကို ဖျောက်ထားလိုက်ပါပြီ။' : 'Comment ကို ပြန်ပြလိုက်ပါပြီ။', 'ok');
-    } catch (e) {
-      say('Comment မပြောင်းနိုင်ပါ။', 'err');
-    }
+    } catch (e) { say('Comment မပြောင်းနိုင်ပါ။', 'err'); }
   }
 
   async function deleteComment(commentId) {
     if (!currentProjId) return;
     try {
-      await db.collection('shared_projects').doc(currentProjId)
-        .collection('comments').doc(commentId).delete();
+      await db.collection('projects').doc(currentProjId).collection('comments').doc(commentId).delete();
       say('Comment ဖျက်ပြီးပါပြီ။', 'ok');
-    } catch (e) {
-      say('Comment မဖျက်နိုင်ပါ။', 'err');
-    }
+    } catch (e) { say('Comment မဖျက်နိုင်ပါ။', 'err'); }
   }
 
   $('comment-form').onsubmit = async (e) => {
@@ -1078,12 +1135,13 @@
     const text = $('comment-input').value.trim();
     if (!text) return;
     $('comment-send').disabled = true;
+    const myMember = projectMembersMap[currentUser.uid] || {};
     try {
-      await db.collection('shared_projects').doc(currentProjId).collection('comments').add({
+      await db.collection('projects').doc(currentProjId).collection('comments').add({
         period: m < 0 ? `${y}-year` : key(),
         uid: currentUser.uid,
-        name: currentUser.displayName || (currentUser.email || '').split('@')[0] || 'Member',
-        email: (currentUser.email || '').toLowerCase(),
+        name: myMember.sheetName || myNameOf(currentUser),
+        email: myEmailOf(currentUser),
         photo: currentUser.photoURL || '',
         isAdmin: !!isAdmin,
         text,
@@ -1091,32 +1149,66 @@
         createdAt: Date.now()
       });
       $('comment-input').value = '';
-    } catch (err) {
-      say('Comment မပို့နိုင်ပါ။', 'err');
-    }
+    } catch (err) { say('Comment မပို့နိုင်ပါ။', 'err'); }
     $('comment-send').disabled = false;
   };
 
   // =========================================================================
-  // Messenger-Style Real-Time Chat & Payment Reports
+  // Project-Scoped Messenger Chat, Reports & Live Notification Listeners
   // =========================================================================
   function dmRoomId(uidA, uidB) {
     return 'dm_' + [uidA, uidB].sort().join('_');
   }
 
-  function markChatRead() {
-    lastSeenGeneralTs = Date.now();
-    try { localStorage.setItem('ms_seen_chat', String(lastSeenGeneralTs)); } catch (e) {}
-    $('chat-unread-dot').hidden = true;
+  function subscribeProjectChatNotifications(projectId) {
+    if (unsubGeneralNotify) { unsubGeneralNotify(); unsubGeneralNotify = null; }
+    if (unsubAdminNotify) { unsubAdminNotify(); unsubAdminNotify = null; }
+    if (!db || !projectId || legacyPersonalMode) return;
+
+    const watchRoom = (roomId, labelPrefix) => {
+      let ready = false;
+      return db.collection('projects').doc(projectId)
+        .collection('chats').doc(roomId)
+        .collection('messages')
+        .orderBy('createdAt', 'desc')
+        .limit(1)
+        .onSnapshot((snap) => {
+          if (!ready) { ready = true; return; }
+          snap.docChanges().forEach((chg) => {
+            if (chg.type === 'added') {
+              const msg = chg.doc.data();
+              if (!currentUser || msg.uid === currentUser.uid) return;
+              if (activeTab !== 'chat' || activeChatRoom !== roomId) {
+                unreadChatCount++;
+                updateChatUnreadBadge();
+              }
+              const preview = msg.report
+                ? `Payment Report: ${fmt(msg.report.amt || 0)} ${msg.report.cur || 'MMK'}${msg.report.note ? ' · ' + msg.report.note : ''}`
+                : (msg.text || '📷 Slip Photo ပို့ထားသည်');
+              showNotification({
+                title: `${msg.name || 'Member'} · ${labelPrefix}`,
+                text: preview,
+                avatar: msg.photo,
+                onClick: () => { switchTab('chat'); selectChatRoom(roomId); }
+              });
+            }
+          });
+        }, () => {});
+    };
+
+    unsubGeneralNotify = watchRoom('general', 'Report & Chat');
+    if (isAdmin) {
+      unsubAdminNotify = watchRoom('admins', 'Admin Chat');
+    }
   }
 
   function renderDmStrip() {
     const strip = $('dm-strip');
     strip.textContent = '';
     if (!currentUser) return;
-    const others = Object.values(membersMap)
+    const others = Object.values(projectMembersMap)
       .filter((u) => u.uid !== currentUser.uid)
-      .sort((a, b) => (b.role === 'admin') - (a.role === 'admin') || (b.lastSeen || 0) - (a.lastSeen || 0));
+      .sort((a, b) => (b.role === 'admin') - (a.role === 'admin') || (a.sheetName || a.name || '').localeCompare(b.sheetName || b.name || ''));
 
     others.forEach((u) => {
       const rid = dmRoomId(currentUser.uid, u.uid);
@@ -1129,7 +1221,7 @@
           (u.role === 'admin' ? `<span class="dm-admin-dot">A</span>` : '') +
         `</div>` +
         `<span></span>`;
-      btn.querySelector('span:last-child').textContent = u.name || (u.email || '').split('@')[0] || 'User';
+      btn.querySelector('span:last-child').textContent = u.sheetName || u.name || (u.email || '').split('@')[0] || 'User';
       btn.onclick = () => selectChatRoom(rid, u);
       strip.append(btn);
     });
@@ -1142,31 +1234,35 @@
     );
     renderDmStrip();
 
+    const pName = (currentProjData && currentProjData.name) || 'Project';
     if (roomId === 'general') {
-      $('chat-room-title').textContent = 'အများသုံး Report & Chat';
+      $('chat-room-title').textContent = `${pName} · Report & Chat`;
       $('chat-room-sub').textContent = 'Member များ ငွေလွှဲ Report ပို့ပြီး Admin များ Sheet ထဲဖြည့်နိုင်သည်';
     } else if (roomId === 'admins') {
-      $('chat-room-title').textContent = 'Admin အချင်းချင်း Chat';
-      $('chat-room-sub').textContent = 'Admin များသာ မြင်ရသော သီးသန့် စကားပြောခန်း';
+      $('chat-room-title').textContent = `${pName} · Admin Chat`;
+      $('chat-room-sub').textContent = 'ဒီ Project ၏ Admin များသာ မြင်ရသော သီးသန့်ခန်း';
     } else {
-      const target = dmTarget || Object.values(membersMap).find((u) => dmRoomId(currentUser.uid, u.uid) === roomId);
-      $('chat-room-title').textContent = target ? (target.name || target.email) : 'Direct Message';
-      $('chat-room-sub').textContent = target && target.role === 'admin' ? 'Admin နှင့် တိုက်ရိုက်စကားပြောခန်း' : '1-on-1 Messenger Chat';
+      const target = dmTarget || Object.values(projectMembersMap).find((u) => dmRoomId(currentUser.uid, u.uid) === roomId);
+      $('chat-room-title').textContent = target ? (target.sheetName || target.name || target.email) : 'Direct Message';
+      $('chat-room-sub').textContent = target && target.sheetId ? `ID: ${target.sheetId} · 1-on-1 Messenger` : '1-on-1 Messenger Chat';
     }
 
     if (unsubChat) { unsubChat(); unsubChat = null; }
-    if (!db || legacyPersonalMode) {
-      $('chat-messages').innerHTML = '<p class="muted-empty">Chat သုံးရန် Firestore Rules ကို Firebase Console တွင် အရင် Publish လုပ်ပေးပါ။</p>';
+    if (!db || !currentProjId || legacyPersonalMode) {
+      $('chat-messages').innerHTML = '<p class="muted-empty">Chat သုံးရန် Project တစ်ခုရွေးပြီး v4 Firestore Rules ကို Publish လုပ်ပေးပါ။</p>';
       return;
     }
 
     $('chat-messages').innerHTML = '<p class="muted-empty">စာများ ဖတ်နေပါတယ်…</p>';
-    unsubChat = db.collection('chats').doc(roomId)
+    const projId = currentProjId;
+    unsubChat = db.collection('projects').doc(projId)
+      .collection('chats').doc(roomId)
       .collection('messages')
       .orderBy('createdAt', 'asc')
       .limitToLast(100)
       .onSnapshot((snap) => {
-        renderChatMessages(roomId, snap.docs.map((d) => ({ _id: d.id, ...d.data() })));
+        if (currentProjId !== projId) return;
+        renderChatMessages(projId, roomId, snap.docs.map((d) => ({ _id: d.id, ...d.data() })));
       }, () => {
         $('chat-messages').innerHTML = '<p class="muted-empty">စကားပြောခန်း မဖွင့်နိုင်သေးပါ။</p>';
       });
@@ -1176,7 +1272,7 @@
     p.onclick = () => selectChatRoom(p.dataset.room);
   });
 
-  function renderChatMessages(roomId, msgs) {
+  function renderChatMessages(projId, roomId, msgs) {
     const box = $('chat-messages');
     box.textContent = '';
     if (!msgs.length) {
@@ -1186,6 +1282,8 @@
 
     msgs.forEach((msg) => {
       const mine = currentUser && msg.uid === currentUser.uid;
+      const mb = projectMembersMap[msg.uid] || {};
+      const displaySender = mb.sheetName || msg.name || 'Member';
       const row = document.createElement('div');
       row.className = 'msg-row' + (mine ? ' mine' : '');
 
@@ -1201,7 +1299,7 @@
         const sender = document.createElement('div');
         sender.className = 'msg-sender';
         const nm = document.createElement('span');
-        nm.textContent = msg.name || 'User';
+        nm.textContent = mb.sheetId ? `${displaySender} (ID: ${mb.sheetId})` : displaySender;
         sender.append(nm);
         if (msg.isAdmin) {
           const rb = document.createElement('span');
@@ -1225,8 +1323,10 @@
           `<div class="report-detail"></div>`;
         card.querySelector('.report-amt').textContent = `${fmt(rep.amt || 0)} ${rep.cur || 'MMK'}`;
         const bits = [];
-        if (rep.id) bits.push('ID: ' + rep.id);
-        if (rep.name) bits.push('အမည်: ' + rep.name);
+        const effId = rep.id || mb.sheetId || '';
+        const effName = rep.name || displaySender;
+        if (effId) bits.push('ID: ' + effId);
+        if (effName) bits.push('အမည်: ' + effName);
         if (rep.note) bits.push(rep.note);
         if (msg.recorded && msg.recordedPeriod) bits.push(`(${msg.recordedPeriod} တွင် ဖြည့်ပြီး)`);
         card.querySelector('.report-detail').textContent = bits.join(' · ');
@@ -1240,12 +1340,12 @@
           card.append(img);
         }
 
-        if (isAdmin && currentProjId && !msg.recorded) {
+        if (isAdmin && !msg.recorded) {
           const fillBtn = document.createElement('button');
           fillBtn.type = 'button';
           fillBtn.className = 'fill-sheet-btn';
-          fillBtn.textContent = '+ Sheet ထဲဖြည့်မည်';
-          fillBtn.onclick = () => prefillSheetFromChat(roomId, msg);
+          fillBtn.textContent = '+ Sheet ထဲဖြည့် / Update လုပ်မည်';
+          fillBtn.onclick = () => prefillSheetFromChat(projId, roomId, msg);
           card.append(fillBtn);
         }
         colEl.append(card);
@@ -1273,12 +1373,12 @@
         }
         colEl.append(bubble);
 
-        if (isAdmin && currentProjId && !msg.recorded && !mine) {
+        if (isAdmin && !msg.recorded && !mine) {
           const fillBtn = document.createElement('button');
           fillBtn.type = 'button';
           fillBtn.className = 'fill-sheet-btn';
-          fillBtn.textContent = '+ Sheet ထဲဖြည့်မည်';
-          fillBtn.onclick = () => prefillSheetFromChat(roomId, msg);
+          fillBtn.textContent = '+ Sheet ထဲဖြည့် / Update လုပ်မည်';
+          fillBtn.onclick = () => prefillSheetFromChat(projId, roomId, msg);
           colEl.append(fillBtn);
         }
       }
@@ -1294,7 +1394,7 @@
         del.type = 'button';
         del.className = 'comment-act-btn danger';
         del.textContent = 'ဖျက်';
-        del.onclick = () => db.collection('chats').doc(roomId).collection('messages').doc(msg._id).delete();
+        del.onclick = () => db.collection('projects').doc(projId).collection('chats').doc(roomId).collection('messages').doc(msg._id).delete();
         foot.append(del);
       }
       colEl.append(foot);
@@ -1306,34 +1406,64 @@
     box.scrollTop = box.scrollHeight;
   }
 
-  function prefillSheetFromChat(roomId, msg) {
+  function prefillSheetFromChat(projectId, roomId, msg) {
     if (!canEdit()) return;
-    pendingChatRecord = { roomId, msgId: msg._id };
     const rep = msg.report || {};
+    const mb = projectMembersMap[msg.uid] || {};
+    const mappedId = rep.id || mb.sheetId || '';
+    const mappedName = rep.name || mb.sheetName || msg.name || '';
     const d = new Date();
     const todayStr = `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
 
     switchTab('statement');
-    openNewForm();
-    $('fid').value = rep.id || '';
-    $('fname').value = rep.name || msg.name || '';
-    $('famt').value = rep.amt ? String(rep.amt) : '';
-    $('fnote').value = rep.note || msg.text || '';
-    const inferredCur = noteCur($('fnote').value);
-    $('fcur').value = inferredCur || rep.cur || 'MMK';
-    $('fcur').disabled = !!inferredCur;
-    $('fdate').value = todayStr;
-    $('fh').textContent = 'Chat Report မှ Sheet ထဲဖြည့်နေသည်';
+    if (m < 0) m = lastMonth;
+
+    // Smart check: if an unpaid carried-over row already exists for this member ID/Name, update it in place!
+    const curRows = rows(key());
+    const matchIdx = curRows.findIndex((r) => {
+      if (r.amt && r.amt > 0) return false;
+      if (mappedId && norm(r.id) === norm(mappedId)) return true;
+      if (mappedName && (r.name || '').trim().toLowerCase() === mappedName.trim().toLowerCase()) return true;
+      return false;
+    });
+
+    if (matchIdx >= 0) {
+      openEditForm(matchIdx);
+      pendingChatRecord = { projectId, roomId, msgId: msg._id };
+      if (mappedId) $('fid').value = mappedId;
+      if (mappedName) $('fname').value = mappedName;
+      if (rep.amt) $('famt').value = String(rep.amt);
+      if (rep.note || msg.text) $('fnote').value = rep.note || msg.text;
+      const inferredCur = noteCur($('fnote').value);
+      $('fcur').value = inferredCur || rep.cur || mb.defaultCur || curOf(curRows[matchIdx]);
+      $('fcur').disabled = !!inferredCur;
+      $('fdate').value = todayStr;
+      $('fh').textContent = `စဉ် ${matchIdx + 1} ကို Chat Report မှ Update လုပ်နေသည်`;
+    } else {
+      pendingChatRecord = { projectId, roomId, msgId: msg._id };
+      openNewForm();
+      $('fid').value = mappedId;
+      $('fname').value = mappedName;
+      $('famt').value = rep.amt ? String(rep.amt) : '';
+      $('fnote').value = rep.note || mb.defaultNote || msg.text || '';
+      const inferredCur = noteCur($('fnote').value);
+      $('fcur').value = inferredCur || rep.cur || mb.defaultCur || 'MMK';
+      $('fcur').disabled = !!inferredCur;
+      $('fdate').value = todayStr;
+      $('fh').textContent = 'Chat Report မှ Sheet ထဲဖြည့်နေသည်';
+    }
   }
 
   async function sendChatMessage({ text = '', image = '', report = null }) {
-    if (!currentUser || !db || legacyPersonalMode) return say('Chat ချိတ်ဆက်မှု မရသေးပါ။', 'err');
+    if (!currentUser || !db || !currentProjId || legacyPersonalMode) return say('Chat ချိတ်ဆက်မှု မရသေးပါ။', 'err');
     if (!text && !image && !report) return;
+    const projId = currentProjId;
     const roomId = activeChatRoom;
+    const myMember = projectMembersMap[currentUser.uid] || {};
     const payload = {
       uid: currentUser.uid,
-      name: currentUser.displayName || (currentUser.email || '').split('@')[0] || 'Member',
-      email: (currentUser.email || '').toLowerCase(),
+      name: myMember.sheetName || myNameOf(currentUser),
+      email: myEmailOf(currentUser),
       photo: currentUser.photoURL || '',
       isAdmin: !!isAdmin,
       text,
@@ -1344,11 +1474,11 @@
     if (report) payload.report = report;
 
     try {
-      await db.collection('chats').doc(roomId).set({
+      await db.collection('projects').doc(projId).collection('chats').doc(roomId).set({
         updatedAt: Date.now(),
         lastText: report ? `Report: ${fmt(report.amt || 0)} ${report.cur || 'MMK'}` : (text || '📷 Slip Photo')
       }, { merge: true });
-      await db.collection('chats').doc(roomId).collection('messages').add(payload);
+      await db.collection('projects').doc(projId).collection('chats').doc(roomId).collection('messages').add(payload);
     } catch (e) {
       say('မက်ဆေ့ချ် မပို့နိုင်ပါ။', 'err');
     }
@@ -1363,16 +1493,13 @@
       $('chat-attach-img').src = pendingChatPhoto;
       $('chat-attach-preview').hidden = false;
       say('');
-    } catch (e) {
-      say('ပုံဖတ်မရပါ။', 'err');
-    }
+    } catch (e) { say('ပုံဖတ်မရပါ။', 'err'); }
   };
   $('chat-attach-clear').onclick = () => {
     pendingChatPhoto = '';
     $('chat-photo').value = '';
     $('chat-attach-preview').hidden = true;
   };
-
   $('chat-form').onsubmit = async (e) => {
     e.preventDefault();
     const text = $('chat-input').value.trim();
@@ -1387,21 +1514,21 @@
     $('chat-send').disabled = false;
   };
 
-  // Structured Payment Report Modal
   function openReportModal() {
     if (legacyPersonalMode) return openRulesModal();
-    $('rep-name').value = (currentUser && (currentUser.displayName || (currentUser.email || '').split('@')[0])) || '';
-    $('rep-id').value = '';
+    if (!currentProjId) return say('Project တစ်ခု အရင်ရွေးပါ။', 'err');
+    const myMember = (currentUser && projectMembersMap[currentUser.uid]) || {};
+    $('rep-id').value = myMember.sheetId || '';
+    $('rep-name').value = myMember.sheetName || myNameOf(currentUser);
     $('rep-amt').value = '';
-    $('rep-note').value = '';
+    $('rep-cur').value = myMember.defaultCur || 'MMK';
+    $('rep-note').value = myMember.defaultNote || '';
     $('rep-photo').value = '';
     $('report-modal').hidden = false;
   }
   $('open-report-btn').onclick = openReportModal;
   $('rep-cancel').onclick = () => { $('report-modal').hidden = true; };
-  $('report-modal').addEventListener('click', (e) => {
-    if (e.target === $('report-modal')) $('report-modal').hidden = true;
-  });
+  $('report-modal').addEventListener('click', (e) => { if (e.target === $('report-modal')) $('report-modal').hidden = true; });
   $('rep-send').onclick = async () => {
     const amt = $('rep-amt').value.trim() ? num($('rep-amt').value) : 0;
     const name = $('rep-name').value.trim();
@@ -1409,9 +1536,7 @@
     $('rep-send').disabled = true;
     let image = '';
     const f = $('rep-photo').files[0];
-    if (f) {
-      try { image = await compressImageFile(f, 760, 0.72); } catch (e) {}
-    }
+    if (f) { try { image = await compressImageFile(f, 760, 0.72); } catch (e) {} }
     const note = $('rep-note').value.trim();
     const cur = noteCur(note) || $('rep-cur').value;
     await sendChatMessage({
@@ -1421,41 +1546,112 @@
     });
     $('rep-send').disabled = false;
     $('report-modal').hidden = true;
-    say('ငွေလွှဲ Report ပို့ပြီးပါပြီ။ Admin များ စစ်ဆေးပြီး Sheet ထဲဖြည့်ပေးပါမည်။', 'ok');
+    say('ငွေလွှဲ Report ပို့ပြီးပါပြီ။ Admin များထံ Notification ရောက်သွားပါပြီ။', 'ok');
   };
 
   // =========================================================================
-  // Admin Management & Member Directory Panel
+  // Project Admin Panel: Pending Requests, 3+ Admins, Member ID/Name Roster
   // =========================================================================
+  function renderPendingRequests() {
+    const cnt = pendingRequests.length;
+    const show = isAdmin && !!currentProjId && !legacyPersonalMode && cnt > 0;
+    $('pending-requests-card').hidden = !show;
+    $('req-alert-banner').hidden = !show || activeTab === 'settings';
+    $('req-nav-badge').hidden = !show;
+    $('req-nav-badge').textContent = cnt > 99 ? '99+' : String(cnt);
+    $('req-count-pill').textContent = String(cnt);
+    $('req-alert-title').textContent = `အဖွဲ့ဝင် Request အသစ် (${cnt} ဦး) စောင့်ဆိုင်းနေပါသည်`;
+
+    const box = $('request-list');
+    box.textContent = '';
+    pendingRequests.forEach((req) => {
+      const card = document.createElement('div');
+      card.className = 'request-card';
+      card.innerHTML =
+        `<div class="request-top">` +
+          `<img src="${req.photo || DEFAULT_LOGO}" alt="">` +
+          `<div><strong></strong><small></small></div>` +
+        `</div>` +
+        (req.note ? `<div class="request-note"></div>` : '') +
+        `<div class="row-8">` +
+          `<button type="button" class="btn btn-primary btn-sm req-approve">လက်ခံမည် (Approve)</button>` +
+          `<button type="button" class="btn btn-danger btn-sm req-reject">ငြင်းမည်</button>` +
+        `</div>`;
+      card.querySelector('strong').textContent = req.name || 'User';
+      card.querySelector('small').textContent = `${req.email || ''} · ${fmtTime(req.createdAt)}`;
+      if (req.note) card.querySelector('.request-note').textContent = req.note;
+      card.querySelector('.req-approve').onclick = () => approveJoinRequest(req);
+      card.querySelector('.req-reject').onclick = () => rejectJoinRequest(req);
+      box.append(card);
+    });
+  }
+
+  async function approveJoinRequest(req) {
+    if (!isAdmin || !currentProjId) return;
+    const pid_ = currentProjId;
+    say('Member လက်ခံနေပါတယ်…', 'busy');
+    try {
+      await db.collection('projects').doc(pid_).update({
+        memberUids: firebase.firestore.FieldValue.arrayUnion(req.uid)
+      });
+      await db.collection('projects').doc(pid_).collection('members').doc(req.uid).set({
+        uid: req.uid,
+        name: req.name || 'Member',
+        email: (req.email || '').toLowerCase(),
+        photo: req.photo || '',
+        role: 'member',
+        sheetId: req.requestedId || '',
+        sheetName: req.name || 'Member',
+        defaultCur: 'MMK',
+        defaultNote: '',
+        joinedAt: Date.now()
+      }, { merge: true });
+      await db.collection('projects').doc(pid_).collection('requests').doc(req.uid).delete();
+      say(`${req.name || 'Member'} ကို အဖွဲ့ဝင်အဖြစ် လက်ခံပြီးပါပြီ။ Sheet ID သတ်မှတ်နိုင်ပါပြီ။`, 'ok');
+    } catch (e) {
+      say('လက်ခံမရပါ။ ထပ်ကြိုးစားပါ။', 'err');
+    }
+  }
+
+  async function rejectJoinRequest(req) {
+    if (!isAdmin || !currentProjId) return;
+    try {
+      await db.collection('projects').doc(currentProjId).collection('requests').doc(req.uid).delete();
+      say('Request ကို ငြင်းပယ်ပြီးပါပြီ။', 'ok');
+    } catch (e) { say('မငြင်းပယ်နိုင်ပါ။', 'err'); }
+  }
+
   function renderAdminPanel() {
-    if (!rolesDoc) return;
-    const admins = Array.isArray(rolesDoc.admins) ? rolesDoc.admins : [];
+    if (!currentProjData || !isAdmin || legacyPersonalMode) return;
+    const admins = Array.isArray(currentProjData.adminEmails) ? currentProjData.adminEmails : [];
     $('admin-count-pill').textContent = `${admins.length} Admin${admins.length > 1 ? 's' : ''}`;
     $('admin-min-note').textContent = admins.length < 3
-      ? `လက်ရှိ Admin ${admins.length} ဦးသာ ရှိပါသေးသည်။ အနည်းဆုံး Admin ၃ ဦး ပြည့်အောင် Email ထပ်ထည့်ပါ။`
-      : `Admin ${admins.length} ဦး သတ်မှတ်ထားပြီး Member များ အကန့်အသတ်မရှိ ဝင်ရောက်သုံးစွဲနိုင်ပါသည်။`;
+      ? `ဒီ Project တွင် Admin ${admins.length} ဦး ရှိပါသည်။ Admin ၃ ဦးနှင့်အထက် ထပ်မံထည့်သွင်းနိုင်ပါသည်။`
+      : `ဒီ Project တွင် Admin ${admins.length} ဦး စီမံခန့်ခွဲနေပါသည်။`;
 
     const listEl = $('admin-list');
     listEl.textContent = '';
     admins.forEach((email) => {
-      const isOwner = email.toLowerCase() === (rolesDoc.ownerEmail || '').toLowerCase();
+      const isOwner = email.toLowerCase() === (currentProjData.ownerEmail || '').toLowerCase();
       const row = document.createElement('div');
       row.className = 'admin-row';
       const sp = document.createElement('span');
       sp.textContent = email + (isOwner ? ' (Owner)' : '');
       row.append(sp);
-      if (isAdmin && !isOwner && admins.length > 1) {
+      if (!isOwner && admins.length > 1) {
         const rm = document.createElement('button');
         rm.type = 'button';
         rm.className = 'btn btn-danger btn-sm';
         rm.textContent = 'ဖြုတ်';
-        rm.onclick = () => removeAdminEmail(email);
+        rm.onclick = () => removeProjectAdmin(email);
         row.append(rm);
       }
       listEl.append(row);
     });
 
-    const members = Object.values(membersMap).sort((a, b) => (b.lastSeen || 0) - (a.lastSeen || 0));
+    const members = Object.values(projectMembersMap).sort(
+      (a, b) => (b.role === 'admin') - (a.role === 'admin') || (a.sheetId || 'zzz').localeCompare(b.sheetId || 'zzz')
+    );
     $('member-count-num').textContent = String(members.length);
     const dirEl = $('member-dir-list');
     dirEl.textContent = '';
@@ -1463,70 +1659,347 @@
       dirEl.innerHTML = '<p class="muted-empty">Member မရှိသေးပါ။</p>';
       return;
     }
+
     members.forEach((mb) => {
       const mbEmail = (mb.email || '').toLowerCase();
-      const alreadyAdmin = admins.includes(mbEmail) || mb.uid === rolesDoc.ownerUid;
-      const row = document.createElement('div');
-      row.className = 'member-row';
-      row.innerHTML =
-        `<div class="member-row-info"><strong></strong><small></small></div>` +
-        `<div class="member-row-actions"></div>`;
-      row.querySelector('strong').textContent = mb.name || 'User';
-      row.querySelector('small').textContent = mb.email || '';
-      const acts = row.querySelector('.member-row-actions');
+      const isMbOwner = mb.uid === currentProjData.ownerUid;
+      const isMbAdmin = isMbOwner || admins.includes(mbEmail) || (currentProjData.adminUids || []).includes(mb.uid);
+
+      const card = document.createElement('div');
+      card.className = 'member-card';
+      card.innerHTML =
+        `<div class="member-card-top">` +
+          `<img src="${mb.photo || DEFAULT_LOGO}" alt="">` +
+          `<div class="member-card-meta">` +
+            `<strong><span></span><i class="role-badge ${isMbAdmin ? 'admin' : 'member'}">${isMbOwner ? 'OWNER' : (isMbAdmin ? 'ADMIN' : 'MEMBER')}</i></strong>` +
+            `<small></small>` +
+          `</div>` +
+        `</div>` +
+        `<div class="roster-tag"></div>` +
+        `<div class="member-card-btns"></div>`;
+
+      card.querySelector('.member-card-meta span').textContent = mb.name || 'User';
+      card.querySelector('.member-card-meta small').textContent = mb.email || '';
+      const tagText = (mb.sheetId || mb.sheetName)
+        ? `Sheet → ID: ${mb.sheetId || '—'} · အမည်: ${mb.sheetName || mb.name} (${mb.defaultCur || 'MMK'})`
+        : 'Sheet ID မသတ်မှတ်ရသေးပါ';
+      card.querySelector('.roster-tag').textContent = tagText;
+
+      const btns = card.querySelector('.member-card-btns');
+
+      const mapBtn = document.createElement('button');
+      mapBtn.type = 'button';
+      mapBtn.className = 'btn btn-primary btn-sm';
+      mapBtn.textContent = 'ID / အမည် သတ်မှတ်';
+      mapBtn.onclick = () => openMemberEditModal(mb);
+      btns.append(mapBtn);
+
+      if (!isMbAdmin && mbEmail) {
+        const prom = document.createElement('button');
+        prom.type = 'button';
+        prom.className = 'btn btn-secondary btn-sm';
+        prom.textContent = 'Admin ခန့်';
+        prom.onclick = () => addProjectAdmin(mbEmail, mb.uid);
+        btns.append(prom);
+      }
 
       if (currentUser && mb.uid !== currentUser.uid) {
         const chatBtn = document.createElement('button');
         chatBtn.type = 'button';
         chatBtn.className = 'btn btn-soft btn-sm';
         chatBtn.textContent = 'Chat';
-        chatBtn.onclick = () => {
-          switchTab('chat');
-          selectChatRoom(dmRoomId(currentUser.uid, mb.uid), mb);
-        };
-        acts.append(chatBtn);
+        chatBtn.onclick = () => { switchTab('chat'); selectChatRoom(dmRoomId(currentUser.uid, mb.uid), mb); };
+        btns.append(chatBtn);
+
+        if (!isMbOwner) {
+          const kickBtn = document.createElement('button');
+          kickBtn.type = 'button';
+          kickBtn.className = 'btn btn-danger btn-sm';
+          kickBtn.textContent = 'ဖြုတ်';
+          kickBtn.onclick = () => ask(`“${mb.sheetName || mb.name}” ကို ဒီ Project မှ ဖယ်ရှားမလား။`, () => removeProjectMember(mb));
+          btns.append(kickBtn);
+        }
       }
-      if (isAdmin && mbEmail && !alreadyAdmin) {
-        const prom = document.createElement('button');
-        prom.type = 'button';
-        prom.className = 'btn btn-primary btn-sm';
-        prom.textContent = 'Admin ခန့်';
-        prom.onclick = () => addAdminEmail(mbEmail);
-        acts.append(prom);
-      }
-      dirEl.append(row);
+      dirEl.append(card);
     });
   }
 
-  async function addAdminEmail(rawEmail) {
+  async function addProjectAdmin(rawEmail, knownUid = '') {
     const email = String(rawEmail || '').trim().toLowerCase();
     if (!email || !email.includes('@')) return say('Email ပုံစံ မှန်အောင် ရိုက်ထည့်ပါ။', 'err');
-    if (!isAdmin || !rolesDoc) return;
-    const admins = [...new Set([...(rolesDoc.admins || []), email])];
+    if (!isAdmin || !currentProjId || !currentProjData) return;
+    const updateObj = {
+      adminEmails: firebase.firestore.FieldValue.arrayUnion(email)
+    };
+    const foundMb = knownUid
+      ? projectMembersMap[knownUid]
+      : Object.values(projectMembersMap).find((x) => (x.email || '').toLowerCase() === email);
+    if (foundMb) {
+      updateObj.adminUids = firebase.firestore.FieldValue.arrayUnion(foundMb.uid);
+      updateObj.memberUids = firebase.firestore.FieldValue.arrayUnion(foundMb.uid);
+    }
     try {
-      await db.collection('app_config').doc('roles').update({ admins, updatedAt: Date.now() });
+      await db.collection('projects').doc(currentProjId).update(updateObj);
+      if (foundMb) {
+        await db.collection('projects').doc(currentProjId).collection('members').doc(foundMb.uid).update({ role: 'admin' });
+      }
       $('new-admin-email').value = '';
-      say(`${email} ကို Admin အဖြစ် ထည့်သွင်းပြီးပါပြီ။`, 'ok');
-    } catch (e) {
-      say('Admin မထည့်နိုင်ပါ။', 'err');
-    }
+      say(`${email} ကို ဒီ Project ၏ Admin အဖြစ် ခန့်အပ်ပြီးပါပြီ။`, 'ok');
+    } catch (e) { say('Admin မထည့်နိုင်ပါ။', 'err'); }
   }
 
-  async function removeAdminEmail(email) {
-    if (!isAdmin || !rolesDoc) return;
-    const admins = (rolesDoc.admins || []).filter((x) => x !== email);
+  async function removeProjectAdmin(email) {
+    if (!isAdmin || !currentProjId || !currentProjData) return;
+    const foundMb = Object.values(projectMembersMap).find((x) => (x.email || '').toLowerCase() === email.toLowerCase());
+    const updateObj = {
+      adminEmails: firebase.firestore.FieldValue.arrayRemove(email.toLowerCase())
+    };
+    if (foundMb) updateObj.adminUids = firebase.firestore.FieldValue.arrayRemove(foundMb.uid);
     try {
-      await db.collection('app_config').doc('roles').update({ admins, updatedAt: Date.now() });
+      await db.collection('projects').doc(currentProjId).update(updateObj);
+      if (foundMb) {
+        await db.collection('projects').doc(currentProjId).collection('members').doc(foundMb.uid).update({ role: 'member' });
+      }
       say(`${email} ကို Admin မှ ဖြုတ်ပြီးပါပြီ။`, 'ok');
-    } catch (e) {
-      say('Admin မဖြုတ်နိုင်ပါ။', 'err');
-    }
+    } catch (e) { say('Admin မဖြုတ်နိုင်ပါ။', 'err'); }
   }
 
-  $('add-admin-btn').onclick = () => addAdminEmail($('new-admin-email').value);
+  async function removeProjectMember(mb) {
+    if (!isAdmin || !currentProjId) return;
+    try {
+      const upd = {
+        memberUids: firebase.firestore.FieldValue.arrayRemove(mb.uid),
+        adminUids: firebase.firestore.FieldValue.arrayRemove(mb.uid)
+      };
+      if (mb.email) upd.adminEmails = firebase.firestore.FieldValue.arrayRemove(mb.email.toLowerCase());
+      await db.collection('projects').doc(currentProjId).update(upd);
+      await db.collection('projects').doc(currentProjId).collection('members').doc(mb.uid).delete();
+      say(`${mb.sheetName || mb.name} ကို ဖယ်ရှားပြီးပါပြီ။`, 'ok');
+    } catch (e) { say('မဖယ်ရှားနိုင်ပါ။', 'err'); }
+  }
+
+  $('add-admin-btn').onclick = () => addProjectAdmin($('new-admin-email').value);
+
+  // Member ID & Name Mapping Modal
+  function openMemberEditModal(mb) {
+    editingMemberUid = mb.uid;
+    $('me-account').textContent = `Account: ${mb.name || 'User'} (${mb.email || ''})`;
+    $('me-id').value = mb.sheetId || '';
+    $('me-name').value = mb.sheetName || mb.name || '';
+    $('me-cur').value = mb.defaultCur || 'MMK';
+    $('me-note').value = mb.defaultNote || '';
+    $('me-sync-sheet').checked = true;
+    $('member-edit-modal').hidden = false;
+  }
+  $('me-cancel').onclick = () => { $('member-edit-modal').hidden = true; editingMemberUid = null; };
+  $('member-edit-modal').addEventListener('click', (e) => {
+    if (e.target === $('member-edit-modal')) { $('member-edit-modal').hidden = true; editingMemberUid = null; }
+  });
+  $('me-save').onclick = async () => {
+    if (!isAdmin || !currentProjId || !editingMemberUid) return;
+    const sheetId = $('me-id').value.trim();
+    const sheetName = $('me-name').value.trim();
+    const defaultCur = $('me-cur').value;
+    const defaultNote = $('me-note').value.trim();
+    if (!sheetName) return say('Sheet အမည် ဖြည့်ပါ။', 'err');
+
+    $('me-save').disabled = true;
+    try {
+      await db.collection('projects').doc(currentProjId)
+        .collection('members').doc(editingMemberUid)
+        .set({ sheetId, sheetName, defaultCur, defaultNote }, { merge: true });
+
+      if (sheetId) learn(sheetId, sheetName);
+
+      // Optionally insert or update Member directly inside current month's Slip Sheet!
+      if ($('me-sync-sheet').checked && col) {
+        const targetM = m < 0 ? lastMonth : m;
+        const mk = y + '-' + String(targetM + 1).padStart(2, '0');
+        const list = [...rows(mk)];
+        const prevMb = projectMembersMap[editingMemberUid] || {};
+        const idx = list.findIndex((r) =>
+          (sheetId && norm(r.id) === norm(sheetId)) ||
+          (prevMb.sheetId && norm(r.id) === norm(prevMb.sheetId)) ||
+          (r.name || '').trim().toLowerCase() === (prevMb.sheetName || sheetName).trim().toLowerCase()
+        );
+        const effCur = noteCur(defaultNote) || defaultCur;
+        if (idx >= 0) {
+          list[idx] = { ...list[idx], id: sheetId, name: sheetName, cur: list[idx].amt ? list[idx].cur : effCur, note: defaultNote || list[idx].note || '' };
+        } else {
+          list.push({ id: sheetId, name: sheetName, amt: 0, date: '', cur: effCur, note: defaultNote, x: {} });
+        }
+        await put(mk, { rows: list });
+      }
+      $('member-edit-modal').hidden = true;
+      editingMemberUid = null;
+      say('Member ID နှင့် Sheet အမည် သိမ်းဆည်းပြီးပါပြီ။', 'ok');
+    } catch (e) {
+      say('မသိမ်းနိုင်ပါ။', 'err');
+    }
+    $('me-save').disabled = false;
+  };
 
   // =========================================================================
-  // Entry Add / Edit Bottom Sheet (Admin Only)
+  // Project Hub Modal: My Projects + Search Any Project & Send Join Request
+  // =========================================================================
+  let openProjectFn = null;
+  let createProjectFn = null;
+
+  function openProjectModal(tab = 'mine') {
+    document.querySelectorAll('#proj-modal-tabs button').forEach((b) =>
+      b.classList.toggle('active', b.dataset.pmtab === tab)
+    );
+    $('pm-mine-panel').hidden = tab !== 'mine';
+    $('pm-discover-panel').hidden = tab !== 'discover';
+    renderProjSheetList();
+    renderDiscoverList();
+    $('proj-modal').hidden = false;
+    if (tab === 'discover') {
+      refreshMyPendingRequests();
+      setTimeout(() => $('proj-search-input').focus(), 60);
+    }
+  }
+
+  document.querySelectorAll('#proj-modal-tabs button').forEach((b) => {
+    b.onclick = () => openProjectModal(b.dataset.pmtab);
+  });
+
+  function renderProjSheetList() {
+    const box = $('proj-sheet-list');
+    box.textContent = '';
+    const ids = Object.keys(myProjectsMap);
+    if (!ids.length) {
+      box.innerHTML = '<p style="color:var(--mute);font-size:13px;margin:4px 0">Project မရှိသေးပါ။ အောက်တွင် အသစ်ဖန်တီးပါ သို့မဟုတ် “Project ရှာ & ဝင်မည်” မှ ရှာဖွေပါ။</p>';
+      return;
+    }
+    ids.forEach((id) => {
+      const p = myProjectsMap[id];
+      const admin = isProjAdmin(p, currentUser) || legacyPersonalMode;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'proj-sheet-item' + (id === currentProjId ? ' active' : '');
+      const left = document.createElement('span');
+      left.style.display = 'flex';
+      left.style.alignItems = 'center';
+      left.style.gap = '8px';
+      const nm = document.createElement('span');
+      nm.textContent = p.name;
+      const rb = document.createElement('span');
+      rb.className = 'role-badge ' + (admin ? 'admin' : 'member');
+      rb.textContent = admin ? 'ADMIN' : 'MEMBER';
+      left.append(nm, rb);
+      const mark = document.createElement('span');
+      mark.textContent = id === currentProjId ? '✓' : '';
+      btn.append(left, mark);
+      btn.onclick = () => {
+        $('proj-modal').hidden = true;
+        if (openProjectFn) openProjectFn(id);
+      };
+      box.append(btn);
+    });
+  }
+
+  async function refreshMyPendingRequests() {
+    if (!db || !currentUser || legacyPersonalMode) return;
+    const otherIds = Object.keys(allProjectsMap).filter((id) => !myProjectsMap[id]);
+    await Promise.all(otherIds.map(async (id) => {
+      try {
+        const d = await db.collection('projects').doc(id).collection('requests').doc(currentUser.uid).get();
+        if (d.exists) myPendingReqIds.add(id);
+        else myPendingReqIds.delete(id);
+      } catch (e) {}
+    }));
+    renderDiscoverList();
+  }
+
+  function renderDiscoverList() {
+    const box = $('proj-discover-list');
+    box.textContent = '';
+    if (legacyPersonalMode) {
+      box.innerHTML = '<p class="muted-empty">Project ရှာဖွေရန် v4 Firestore Rules ကို အရင် Publish လုပ်ပေးပါ။</p>';
+      return;
+    }
+    const q = ($('proj-search-input').value || '').trim().toLowerCase();
+    const candidates = Object.entries(allProjectsMap)
+      .filter(([id]) => !myProjectsMap[id])
+      .filter(([, p]) => !q || (p.name || '').toLowerCase().includes(q) || (p.ownerName || '').toLowerCase().includes(q))
+      .sort((a, b) => (b[1].created || 0) - (a[1].created || 0));
+
+    if (!candidates.length) {
+      box.innerHTML = `<p class="muted-empty">${q ? `“${q}” နှင့် ကိုက်ညီသော Project မတွေ့ပါ။` : 'ဝင်ရောက်ရန် အခြား Project မရှိသေးပါ။'}</p>`;
+      return;
+    }
+
+    candidates.forEach(([id, p]) => {
+      const pending = myPendingReqIds.has(id);
+      const item = document.createElement('div');
+      item.className = 'discover-item';
+      const memCount = Array.isArray(p.memberUids) ? p.memberUids.length : 1;
+      item.innerHTML =
+        `<div class="discover-info"><strong></strong><small></small></div>` +
+        `<button type="button" class="btn ${pending ? 'btn-soft' : 'btn-primary'} btn-sm"></button>`;
+      item.querySelector('strong').textContent = p.name || 'Project';
+      item.querySelector('small').textContent = `Admin: ${p.ownerName || p.ownerEmail || 'Owner'} · ${memCount} ဦး`;
+      const btn = item.querySelector('button');
+      btn.textContent = pending ? 'Request ပို့ပြီး (ဖျက်)' : 'Member Request ပို့';
+      btn.onclick = () => (pending ? cancelJoinRequest(id) : sendJoinRequest(id, p.name));
+      box.append(item);
+    });
+  }
+
+  async function sendJoinRequest(projectId, projectName) {
+    if (!db || !currentUser) return;
+    const note = prompt(`“${projectName}” သို့ Member ဝင်ရန် မိတ်ဆက်စာ သို့မဟုတ် ID (မထည့်လည်းရ)`, '') ?? null;
+    if (note === null) return;
+    try {
+      await db.collection('projects').doc(projectId).collection('requests').doc(currentUser.uid).set({
+        uid: currentUser.uid,
+        name: myNameOf(currentUser),
+        email: myEmailOf(currentUser),
+        photo: currentUser.photoURL || '',
+        note: note.trim(),
+        createdAt: Date.now()
+      });
+      myPendingReqIds.add(projectId);
+      renderDiscoverList();
+      say(`“${projectName}” Admin ထံ Member Request ပို့ပြီးပါပြီ။`, 'ok');
+    } catch (e) {
+      say('Request မပို့နိုင်ပါ။', 'err');
+    }
+  }
+
+  async function cancelJoinRequest(projectId) {
+    if (!db || !currentUser) return;
+    try {
+      await db.collection('projects').doc(projectId).collection('requests').doc(currentUser.uid).delete();
+      myPendingReqIds.delete(projectId);
+      renderDiscoverList();
+      say('Member Request ကို ဖျက်လိုက်ပါပြီ။', 'ok');
+    } catch (e) { say('မဖျက်နိုင်ပါ။', 'err'); }
+  }
+
+  $('proj-search-input').oninput = renderDiscoverList;
+  $('open-proj-sheet').onclick = () => openProjectModal('mine');
+  $('noproj-search-btn').onclick = () => openProjectModal('discover');
+  $('settings-search-proj').onclick = () => openProjectModal('discover');
+  $('close-proj-sheet').onclick = () => { $('proj-modal').hidden = true; };
+  $('proj-modal').addEventListener('click', (e) => { if (e.target === $('proj-modal')) $('proj-modal').hidden = true; });
+  $('proj-sheet-new-btn').onclick = () => {
+    const name = $('proj-sheet-new-name').value.trim();
+    if (!name) return say('Project အမည် ရိုက်ထည့်ပါ။', 'err');
+    $('proj-sheet-new-name').value = '';
+    $('proj-modal').hidden = true;
+    if (createProjectFn) createProjectFn(name);
+  };
+  $('noproj-btn').onclick = () => {
+    const name = $('noproj-input').value.trim();
+    if (!name) return say('Project အမည် ရိုက်ထည့်ပါ။', 'err');
+    $('noproj-input').value = '';
+    if (createProjectFn) createProjectFn(name);
+  };
+
+  // =========================================================================
+  // Entry Add / Edit Bottom Sheet & Inline Sheet Editing (Project Admin Only)
   // =========================================================================
   function clearForm() {
     edit = -1;
@@ -1586,19 +2059,12 @@
   $('new').onclick = () => { pendingChatRecord = null; openNewForm(); };
   $('fab-add').onclick = () => { pendingChatRecord = null; openNewForm(); };
   $('cancel').onclick = closeForm;
-  $('form-modal').addEventListener('click', (e) => {
-    if (e.target === $('form-modal')) closeForm();
-  });
+  $('form-modal').addEventListener('click', (e) => { if (e.target === $('form-modal')) closeForm(); });
 
   $('fid').oninput = () => {
     const n = known($('fid').value);
-    if (n && (auto || !$('fname').value)) {
-      $('fname').value = n;
-      auto = true;
-    } else if (!n && auto) {
-      $('fname').value = '';
-      auto = false;
-    }
+    if (n && (auto || !$('fname').value)) { $('fname').value = n; auto = true; }
+    else if (!n && auto) { $('fname').value = ''; auto = false; }
   };
   $('fname').oninput = () => { auto = false; };
   $('fnote').addEventListener('input', () => {
@@ -1636,11 +2102,13 @@
     if (was >= 0 || chatRec) closeForm();
     const ok = await put(key(), { rows: a });
     if (ok && chatRec && db && !legacyPersonalMode) {
-      db.collection('chats').doc(chatRec.roomId).collection('messages').doc(chatRec.msgId).update({
-        recorded: true,
-        recordedBy: currentUser.displayName || currentUser.email || 'Admin',
-        recordedPeriod: `${M[m]} ${y}`
-      }).catch(() => {});
+      db.collection('projects').doc(chatRec.projectId)
+        .collection('chats').doc(chatRec.roomId)
+        .collection('messages').doc(chatRec.msgId).update({
+          recorded: true,
+          recordedBy: myNameOf(currentUser),
+          recordedPeriod: `${M[m]} ${y}`
+        }).catch(() => {});
     }
     render();
     if (open) $('fid').focus();
@@ -1648,10 +2116,7 @@
 
   $('del').onclick = async () => {
     if (!canEdit()) return;
-    if ($('del').textContent === 'ဖျက်မည်') {
-      $('del').textContent = 'သေချာရင် ထပ်နှိပ်ပါ';
-      return;
-    }
+    if ($('del').textContent === 'ဖျက်မည်') { $('del').textContent = 'သေချာရင် ထပ်နှိပ်ပါ'; return; }
     const a = rows(key()).filter((_, i) => i !== edit);
     hideR.clear();
     closeForm();
@@ -1659,18 +2124,16 @@
     render();
   };
 
-  // Autocomplete Suggestions
   const F = { fid: 'id', fname: 'name', famt: 'amt', fdate: 'date', fnote: 'note' };
   function suggest(el) {
     const f = F[el.id];
     const n = {};
-    for (const k in data) {
-      for (const r of rows(k)) {
-        const v = String(r[f] ?? '');
-        if (v && v !== '0') n[v] = (n[v] || 0) + 1;
-      }
-    }
+    for (const k in data) for (const r of rows(k)) { const v = String(r[f] ?? ''); if (v && v !== '0') n[v] = (n[v] || 0) + 1; }
     if (f === 'id' || f === 'name') {
+      for (const mb of Object.values(projectMembersMap)) {
+        const v = f === 'id' ? mb.sheetId : (mb.sheetName || mb.name);
+        if (v) n[v] = (n[v] || 0) + 2;
+      }
       for (const k in set.names || {}) {
         const v = f === 'id' ? k.slice(1) : set.names[k];
         n[v] = n[v] || 1;
@@ -1688,11 +2151,7 @@
         b.type = 'button';
         b.textContent = f === 'id' && known(v) ? v + ' ' + known(v) : v;
         b.onpointerdown = (e) => e.preventDefault();
-        b.onclick = () => {
-          el.value = v;
-          el.dispatchEvent(new Event('input'));
-          box.textContent = '';
-        };
+        b.onclick = () => { el.value = v; el.dispatchEvent(new Event('input')); box.textContent = ''; };
         box.append(b);
       });
     (el.id === 'fname' ? $('famt') : el).closest('.field').after(box);
@@ -1703,9 +2162,6 @@
     $(i).autocomplete = 'off';
   }
 
-  // =========================================================================
-  // Inline Sheet Cell Editing, Drag Reorder & Delete (Admin Only)
-  // =========================================================================
   $('tb').onclick = (e) => {
     if (!canEdit()) return;
     const th = e.target.closest('th');
@@ -1730,9 +2186,7 @@
     const f = keys()[col_];
     const own = !(f in LB);
     const old = own ? (r.x || {})[f] || '' : r[f];
-    if (f === 'cur' && noteCur(r.note)) {
-      return say('ဒီအတန်းက မှတ်ချက်ထဲက နိုင်ငံအလိုက် ငွေအမျိုးအစား သတ်မှတ်ထားပါတယ်။');
-    }
+    if (f === 'cur' && noteCur(r.note)) return say('ဒီအတန်းက မှတ်ချက်ထဲက နိုင်ငံအလိုက် ငွေအမျိုးအစား သတ်မှတ်ထားပါတယ်။');
     const inp = document.createElement(f === 'cur' ? 'select' : 'input');
     if (f === 'cur') CUR.forEach((c) => inp.add(new Option(c, c)));
     inp.value = f === 'cur' ? curOf(r) : old;
@@ -1763,18 +2217,11 @@
     };
     inp.onblur = () => finish(true);
     if (f === 'cur') inp.onchange = () => finish(true);
-    inp.onkeydown = (x) => {
-      if (x.key === 'Enter') finish(true);
-      if (x.key === 'Escape') finish(false);
-    };
+    inp.onkeydown = (x) => { if (x.key === 'Enter') finish(true); if (x.key === 'Escape') finish(false); };
   };
 
   let timer, held = null, moved = false, sx, sy, yes;
-  const ask = (t, fn) => {
-    $('atext').textContent = t;
-    yes = fn;
-    $('act').showModal();
-  };
+  const ask = (t, fn) => { $('atext').textContent = t; yes = fn; $('act').showModal(); };
   $('ayes').onclick = () => { $('act').close(); if (yes) yes(); };
   $('ano').onclick = () => $('act').close();
 
@@ -1785,19 +2232,13 @@
     if (el.dataset.i !== undefined) {
       const i = +el.dataset.i;
       ask(`စဉ် ${i + 1} “${rows(k)[i].name}” ကို ဖျက်မလား။`, () => {
-        hideR.clear();
-        closeForm();
-        put(k, { rows: rows(k).filter((_, j) => j !== i) });
-        render();
+        hideR.clear(); closeForm(); put(k, { rows: rows(k).filter((_, j) => j !== i) }); render();
       });
     } else if (el.dataset.c) {
-      ask(`${el.dataset.c} စုစုပေါင်း row ကို ဖျက်မလား။`, () =>
-        setS({ noTot: [...(set.noTot || []), el.dataset.c] })
-      );
+      ask(`${el.dataset.c} စုစုပေါင်း row ကို ဖျက်မလား။`, () => setS({ noTot: [...(set.noTot || []), el.dataset.c] }));
     } else if (!(el.dataset.k in LB)) {
       ask(`“${lab(el.dataset.k)}” column ကို ဖျက်မလား။`, () => {
-        hideC.clear();
-        setS({ cols: set.cols.filter((c) => c.k !== el.dataset.k) });
+        hideC.clear(); setS({ cols: set.cols.filter((c) => c.k !== el.dataset.k) });
       });
     }
   }
@@ -1809,16 +2250,9 @@
     clearTimeout(timer);
     const el = target(e.target);
     if (!el || e.target.closest('input,select') || e.touches.length > 1) return;
-    sx = e.touches[0].clientX;
-    sy = e.touches[0].clientY;
-    moved = false;
-    timer = setTimeout(() => {
-      held = el;
-      el.classList.add('held');
-      navigator.vibrate && navigator.vibrate(30);
-    }, 500);
+    sx = e.touches[0].clientX; sy = e.touches[0].clientY; moved = false;
+    timer = setTimeout(() => { held = el; el.classList.add('held'); navigator.vibrate && navigator.vibrate(30); }, 500);
   }, { passive: true });
-
   $('tb').addEventListener('touchmove', (e) => {
     if (!canEdit()) return;
     const p = e.touches[0];
@@ -1830,27 +2264,20 @@
     const o = document.elementFromPoint(p.clientX, p.clientY);
     const r = o && o.closest('#tb tbody tr[data-i]');
     if (r && r !== held) {
-      const b = held.parentNode;
-      const a = [...b.children];
+      const b = held.parentNode, a = [...b.children];
       a.indexOf(r) > a.indexOf(held) ? r.after(held) : r.before(held);
     }
   }, { passive: false });
-
   function release(e, cancel) {
     clearTimeout(timer);
     if (!held) return;
     if (e.cancelable) e.preventDefault();
-    const el = held;
-    held = null;
-    el.classList.remove('held');
+    const el = held; held = null; el.classList.remove('held');
     if (cancel) return render();
     if (!moved) return remove(el);
     if (el.dataset.i === undefined) return;
-    const k = key();
-    const old = rows(k);
-    const a = [...el.parentNode.children].map((t) => old[+t.dataset.i]);
-    hideR.clear();
-    closeForm();
+    const k = key(), old = rows(k), a = [...el.parentNode.children].map((t) => old[+t.dataset.i]);
+    hideR.clear(); closeForm();
     if (a.some((r, i) => r !== old[i])) put(k, { rows: a });
     render();
   }
@@ -1862,16 +2289,11 @@
     if (Date.now() - touched > 2000) remove(target(e.target));
   });
 
-  // =========================================================================
   // Columns, Undo, Title, Logo, Month Strip & Year Selector
-  // =========================================================================
   function promptAddCol() {
     if (!canEdit()) return;
     const n = prompt('Column အမည်');
-    if (n && n.trim()) {
-      hideC.clear();
-      setS({ cols: [...(set.cols || []), { k: 'c' + Date.now(), name: n.trim() }] });
-    }
+    if (n && n.trim()) { hideC.clear(); setS({ cols: [...(set.cols || []), { k: 'c' + Date.now(), name: n.trim() }] }); }
   }
   $('addcol').onclick = promptAddCol;
   $('addcol-set').onclick = promptAddCol;
@@ -1884,114 +2306,66 @@
     const h = hist.pop();
     $('undo').disabled = !hist.length;
     if (!h || !col || h.c.path !== col.path) return;
-    if (h.id === 'settings') {
-      set = h.prev;
-      $('title').value = set.title || '';
-    }
-    hideR.clear();
-    hideC.clear();
-    closeForm();
-    put(h.id, h.prev, true);
-    carry();
-    render();
+    if (h.id === 'settings') { set = h.prev; $('title').value = set.title || ''; }
+    hideR.clear(); hideC.clear(); closeForm(); put(h.id, h.prev, true); carry(); render();
   };
 
-  $('title').onchange = () => {
-    if (!canEdit()) return;
-    set = { ...set, title: $('title').value.trim() || 'လစဉ်ငွေစာရင်း' };
-    render();
-    put('settings', set);
-  };
-
+  $('title').onchange = () => { if (canEdit()) { set = { ...set, title: $('title').value.trim() || 'လစဉ်ငွေစာရင်း' }; render(); put('settings', set); } };
   $('logo').onchange = () => {
     if (!canEdit()) return;
     const f = $('logo').files[0];
     if (!f) return;
     const i = new Image();
     i.onload = () => {
-      const c = document.createElement('canvas');
-      const s = 240 / Math.max(i.width, i.height);
-      c.width = i.width * s;
-      c.height = i.height * s;
+      const c = document.createElement('canvas'), s = 240 / Math.max(i.width, i.height);
+      c.width = i.width * s; c.height = i.height * s;
       c.getContext('2d').drawImage(i, 0, 0, c.width, c.height);
       set = { ...set, logo: c.toDataURL('image/png') };
-      render();
-      put('settings', set);
+      render(); put('settings', set);
     };
     i.src = URL.createObjectURL(f);
   };
-
   $('logo-reset').onclick = () => {
     if (!canEdit()) return;
-    const next = { ...set };
-    delete next.logo;
-    set = next;
-    $('logo').value = '';
-    render();
-    put('settings', set);
+    const next = { ...set }; delete next.logo; set = next; $('logo').value = ''; render(); put('settings', set);
   };
 
   M.forEach((n, i) => {
     const b = document.createElement('button');
-    b.type = 'button';
-    b.textContent = n;
+    b.type = 'button'; b.textContent = n;
     b.onclick = () => { m = i; lastMonth = i; closeForm(); render(); };
     $('tabs').append(b);
   });
 
   for (let i = 2026; i <= Math.max(2030, y + 3); i++) $('year').add(new Option(i, i));
   $('year').value = y;
-  $('year').onchange = () => {
-    y = +$('year').value;
-    closeForm();
-    carry();
-    render();
-  };
+  $('year').onchange = () => { y = +$('year').value; closeForm(); carry(); render(); };
 
   // =========================================================================
-  // High-DPI A4 Export (PDF, JPEG, Web Share) — Available to Admin & Users
+  // High-DPI A4 Export (PDF, JPEG, Share)
   // =========================================================================
   async function buildExportBlob(fmtType) {
-    const s = $('sheet');
-    const tb = $('tb');
-    const wrap = $('wrap');
+    const s = $('sheet'), tb = $('tb'), wrap = $('wrap');
     const prevHidden = $('sheet-view').hidden;
     const prevSlot = wrap.parentElement;
     if (activeTab === 'statement' && prevHidden) $('sheet-view').hidden = false;
-
     try {
       await document.fonts.ready;
-      s.classList.add('exp');
-      s.style.width = '760px';
-      s.style.minHeight = '1075px';
-      wrap.style.overflow = 'visible';
-
-      let z = 13;
-      tb.style.fontSize = z + 'px';
-      while (tb.offsetWidth > s.clientWidth - 56 && z > 8) {
-        tb.style.fontSize = (z -= 0.5) + 'px';
-      }
+      s.classList.add('exp'); s.style.width = '760px'; s.style.minHeight = '1075px'; wrap.style.overflow = 'visible';
+      let z = 13; tb.style.fontSize = z + 'px';
+      while (tb.offsetWidth > s.clientWidth - 56 && z > 8) tb.style.fontSize = (z -= 0.5) + 'px';
       if (tb.offsetWidth > s.clientWidth - 56) s.classList.add('wrap');
-
       const c = await html2canvas(s, { scale: 2, backgroundColor: '#ffffff', windowWidth: 800, useCORS: true });
-      const a4 = document.createElement('canvas');
-      a4.width = 1588;
-      a4.height = 2246;
-      const g = a4.getContext('2d');
-      g.fillStyle = theme()[1];
-      g.fillRect(0, 0, 1588, 2246);
+      const a4 = document.createElement('canvas'); a4.width = 1588; a4.height = 2246;
+      const g = a4.getContext('2d'); g.fillStyle = theme()[1]; g.fillRect(0, 0, 1588, 2246);
       const k = Math.min(1588 / c.width, 2246 / c.height);
       g.drawImage(c, (1588 - c.width * k) / 2, 0, c.width * k, c.height * k);
-
-      if (fmtType === 'jpg') {
-        return await new Promise((r) => a4.toBlob(r, 'image/jpeg', 0.94));
-      }
+      if (fmtType === 'jpg') return await new Promise((r) => a4.toBlob(r, 'image/jpeg', 0.94));
       const p = new jspdf.jsPDF('p', 'pt', 'a4');
       p.addImage(a4.toDataURL('image/jpeg', 0.94), 'JPEG', 0, 0, 595.28, 841.89);
       return p.output('blob');
     } finally {
-      s.classList.remove('exp', 'wrap');
-      wrap.style.overflow = '';
+      s.classList.remove('exp', 'wrap'); wrap.style.overflow = '';
       s.style.width = s.style.minHeight = tb.style.fontSize = '';
       if (activeTab === 'statement' && prevHidden) $('sheet-view').hidden = true;
       if (prevSlot && wrap.parentElement !== prevSlot) prevSlot.append(wrap);
@@ -2013,9 +2387,7 @@
         }
       }
       const l = document.createElement('a');
-      l.href = URL.createObjectURL(blob);
-      l.download = filename;
-      l.click();
+      l.href = URL.createObjectURL(blob); l.download = filename; l.click();
       setTimeout(() => URL.revokeObjectURL(l.href), 4000);
       say(fmtType.toUpperCase() + ' file သိမ်းပြီးပါပြီ။', 'ok');
     } catch (e) {
@@ -2030,101 +2402,35 @@
   $('sshare').onclick = () => saveOrShare('jpg', true);
 
   // =========================================================================
-  // Project Switcher Bottom Sheet
-  // =========================================================================
-  let openProjectFn = null;
-  let createProjectFn = null;
-
-  function renderProjSheetList() {
-    const box = $('proj-sheet-list');
-    box.textContent = '';
-    const ids = Object.keys(projNames);
-    if (!ids.length) {
-      box.innerHTML = '<p style="color:var(--mute);font-size:13px;margin:4px 0">Project မရှိသေးပါ။</p>';
-      return;
-    }
-    ids.forEach((id) => {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'proj-sheet-item' + (id === currentProjId ? ' active' : '');
-      const nameSpan = document.createElement('span');
-      nameSpan.textContent = projNames[id];
-      const mark = document.createElement('span');
-      mark.textContent = id === currentProjId ? '✓' : '';
-      btn.append(nameSpan, mark);
-      btn.onclick = () => {
-        $('proj-modal').hidden = true;
-        if (openProjectFn) openProjectFn(id);
-      };
-      box.append(btn);
-    });
-  }
-
-  $('open-proj-sheet').onclick = () => { renderProjSheetList(); $('proj-modal').hidden = false; };
-  $('close-proj-sheet').onclick = () => { $('proj-modal').hidden = true; };
-  $('proj-modal').addEventListener('click', (e) => {
-    if (e.target === $('proj-modal')) $('proj-modal').hidden = true;
-  });
-  $('proj-sheet-new-btn').onclick = () => {
-    if (!canEdit()) return;
-    const name = $('proj-sheet-new-name').value.trim();
-    if (!name) return say('Project အမည် ရိုက်ထည့်ပါ။', 'err');
-    $('proj-sheet-new-name').value = '';
-    $('proj-modal').hidden = true;
-    if (createProjectFn) createProjectFn(name);
-  };
-  $('noproj-btn').onclick = () => {
-    if (!canEdit()) return;
-    const name = $('noproj-input').value.trim();
-    if (!name) return say('Project အမည် ရိုက်ထည့်ပါ။', 'err');
-    $('noproj-input').value = '';
-    if (createProjectFn) createProjectFn(name);
-  };
-
-  // =========================================================================
-  // PWA Install Prompt & Service Worker
+  // PWA & iOS Install Helpers + Service Worker
   // =========================================================================
   let deferredInstall = null;
-  window.addEventListener('beforeinstallprompt', (e) => {
-    e.preventDefault();
-    deferredInstall = e;
-    $('pwa-install').hidden = false;
-  });
+  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredInstall = e; $('pwa-install').hidden = false; });
   $('pwa-install').onclick = async () => {
     if (!deferredInstall) return;
-    deferredInstall.prompt();
-    await deferredInstall.userChoice;
-    deferredInstall = null;
-    $('pwa-install').hidden = true;
+    deferredInstall.prompt(); await deferredInstall.userChoice;
+    deferredInstall = null; $('pwa-install').hidden = true;
   };
 
-  // Show iOS Home Screen install guide button on iPhone/iPad Safari when not standalone
   const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-  if (isIOS && !isStandalone) {
-    $('ios-install-btn').hidden = false;
-  }
+  if (isIOS && !isStandalone) $('ios-install-btn').hidden = false;
   $('ios-install-btn').onclick = () => { $('ios-modal').hidden = false; };
   $('ios-modal-close').onclick = () => { $('ios-modal').hidden = true; };
   $('ios-modal-ok').onclick = () => { $('ios-modal').hidden = true; };
-  $('ios-modal').addEventListener('click', (e) => {
-    if (e.target === $('ios-modal')) $('ios-modal').hidden = true;
-  });
+  $('ios-modal').addEventListener('click', (e) => { if (e.target === $('ios-modal')) $('ios-modal').hidden = true; });
 
   if ('serviceWorker' in navigator && !isNative() && /^https?:/.test(location.protocol)) {
-    window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js').catch(() => {});
-    });
+    window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => {}); });
   }
 
   // =========================================================================
-  // Firebase Auth & Shared Multi-Role Firestore Bootstrap
+  // Firebase Auth & Multi-Tenant Project Bootstrap
   // =========================================================================
   const splashGuard = setTimeout(hideSplash, 4500);
 
   if (typeof firebase === 'undefined') {
-    hideSplash();
-    $('gate').hidden = false;
+    hideSplash(); $('gate').hidden = false;
     showAuthAlert('အင်တာနက် ချိတ်ဆက်မှုကို စစ်ဆေးပြီး ပြန်ဖွင့်ပါ။');
     return;
   }
@@ -2143,40 +2449,28 @@
       'auth/popup-blocked': 'Popup ပိတ်ထားပါတယ်။ Chrome / Safari ဖြင့် ဖွင့်ပါ သို့မဟုတ် Email ဖြင့် ဝင်ပါ။'
     };
     const msg = map[e.code] || `ဝင်လို့မရပါ (${e.code})`;
-    showAuthAlert(msg);
-    say(msg, 'err');
+    showAuthAlert(msg); say(msg, 'err');
   };
 
   auth.getRedirectResult().catch(fail);
 
   const socialLogin = (provider) => {
-    showAuthAlert('');
-    say('အကောင့်ချိတ်ဆက်နေပါတယ်…', 'busy');
+    showAuthAlert(''); say('အကောင့်ချိတ်ဆက်နေပါတယ်…', 'busy');
     auth.signInWithPopup(provider).catch((e) => {
       if (e && e.code === 'auth/popup-blocked') auth.signInWithRedirect(provider).catch(fail);
       else if (e && e.code === 'auth/popup-closed-by-user') say('');
       else fail(e);
     });
   };
-
   $('google').onclick = () => {
-    const provider = new firebase.auth.GoogleAuthProvider();
-    provider.setCustomParameters({ prompt: 'select_account' });
-    socialLogin(provider);
+    const p = new firebase.auth.GoogleAuthProvider();
+    p.setCustomParameters({ prompt: 'select_account' });
+    socialLogin(p);
   };
   $('facebook').onclick = () => socialLogin(new firebase.auth.FacebookAuthProvider());
-  $('auth-form').onsubmit = (e) => {
-    e.preventDefault();
-    (authMode === 'login' ? $('login') : $('signup')).click();
-  };
-  $('login').onclick = () => {
-    showAuthAlert('');
-    auth.signInWithEmailAndPassword($('em').value.trim(), $('pw').value).catch(fail);
-  };
-  $('signup').onclick = () => {
-    showAuthAlert('');
-    auth.createUserWithEmailAndPassword($('em').value.trim(), $('pw').value).catch(fail);
-  };
+  $('auth-form').onsubmit = (e) => { e.preventDefault(); (authMode === 'login' ? $('login') : $('signup')).click(); };
+  $('login').onclick = () => { showAuthAlert(''); auth.signInWithEmailAndPassword($('em').value.trim(), $('pw').value).catch(fail); };
+  $('signup').onclick = () => { showAuthAlert(''); auth.createUserWithEmailAndPassword($('em').value.trim(), $('pw').value).catch(fail); };
   $('reset').onclick = () => {
     const email = $('em').value.trim();
     if (!email) return showAuthAlert('Password ပြန်ယူရန် Email လိပ်စာကို အရင်ရိုက်ထည့်ပါ။');
@@ -2208,18 +2502,23 @@
     say('စာရင်း ဖတ်နေပါတယ်…', 'busy');
 
     $('wimg').src = u.photoURL || DEFAULT_LOGO;
-    $('wname').textContent = u.displayName || u.email || 'အသုံးပြုသူ';
+    $('wname').textContent = myNameOf(u);
     $('wemail').textContent = u.email || 'Connected Account';
 
     const userRoot = db.collection('users').doc(u.uid);
-    const myEmail = (u.email || '').toLowerCase();
+    const myEmail = myEmailOf(u);
+    const myName = myNameOf(u);
 
     const syncProjectSelect = () => {
       $('psel').textContent = '';
       $('psel').add(new Option('— Project မရွေးရသေးပါ —', ''));
-      for (const p in projNames) $('psel').add(new Option(projNames[p], p));
+      for (const id in myProjectsMap) {
+        const p = myProjectsMap[id];
+        const tag = (isProjAdmin(p, u) || legacyPersonalMode) ? ' [Admin]' : ' [Member]';
+        $('psel').add(new Option(p.name + tag, id));
+      }
       $('psel').value = currentProjId;
-      $('bar-proj-name').textContent = projNames[currentProjId] || 'Project ရွေးရန်';
+      $('bar-proj-name').textContent = (myProjectsMap[currentProjId] && myProjectsMap[currentProjId].name) || 'Project ရွေး / ရှာရန်';
     };
 
     const getStatementsCol = (p) => {
@@ -2228,27 +2527,41 @@
           ? userRoot.collection('statements')
           : userRoot.collection('projects').doc(p).collection('statements');
       }
-      return db.collection('shared_projects').doc(p).collection('statements');
+      return db.collection('projects').doc(p).collection('statements');
     };
 
+    function clearProjectListeners() {
+      [unsubStatements, unsubProjectMembers, unsubRequests, unsubComments, unsubChat, unsubGeneralNotify, unsubAdminNotify].forEach((fn) => {
+        if (fn) try { fn(); } catch (e) {}
+      });
+      unsubStatements = unsubProjectMembers = unsubRequests = unsubComments = unsubChat = unsubGeneralNotify = unsubAdminNotify = null;
+      projectMembersMap = {};
+      pendingRequests = [];
+      allComments = [];
+      unreadChatCount = 0;
+      updateChatUnreadBadge();
+      renderPendingRequests();
+    }
+
     async function open_(p) {
-      if (unsubStatements) { unsubStatements(); unsubStatements = null; }
+      clearProjectListeners();
       currentProjId = p || '';
+      currentProjData = (p && myProjectsMap[p]) || null;
+      isAdmin = !!currentProjData && (isProjAdmin(currentProjData, u) || legacyPersonalMode);
       localPreviewTheme = null;
       $('psel').value = currentProjId;
-      $('bar-proj-name').textContent = projNames[currentProjId] || 'Project ရွေးရန်';
+      $('bar-proj-name').textContent = (currentProjData && currentProjData.name) || 'Project ရွေး / ရှာရန်';
       $('pdel').dataset.sure = '';
       $('pdel').textContent = 'ဒီ Project ကို ဖျက်မည်';
       view = '';
 
-      if (!p) {
+      if (!p || !currentProjData) {
         col = null;
-        subscribeComments('');
-        const needsProj = activeTab === 'statement' || activeTab === 'yearly' || activeTab === 'export';
+        const needsProj = activeTab !== 'settings';
         $('workspace').hidden = needsProj;
         $('noproj-view').hidden = !needsProj;
         applyRoleUI();
-        return say(canEdit() ? 'Project အသစ်ဆောက်ပါ သို့မဟုတ် ရွေးပါ။' : '');
+        return say('');
       }
 
       $('noproj-view').hidden = true;
@@ -2259,14 +2572,64 @@
       $('undo').disabled = true;
       try { localStorage.setItem('proj-' + u.uid, p); } catch (e) {}
 
-      subscribeComments(p);
+      if (!legacyPersonalMode) {
+        // Ensure my own member profile exists inside this project (e.g., if added as Admin by email)
+        db.collection('projects').doc(p).collection('members').doc(u.uid).set({
+          uid: u.uid,
+          name: myName,
+          email: myEmail,
+          photo: u.photoURL || '',
+          role: isAdmin ? 'admin' : 'member'
+        }, { merge: true }).catch(() => {});
+
+        // Live Project Members Roster
+        unsubProjectMembers = db.collection('projects').doc(p).collection('members').onSnapshot((snap) => {
+          projectMembersMap = {};
+          snap.docs.forEach((d) => { projectMembersMap[d.id] = d.data(); });
+          renderDmStrip();
+          renderAdminPanel();
+        }, () => {});
+
+        // Live Pending Join Requests (Admin Only) + Real-time Notification!
+        if (isAdmin) {
+          let reqReady = false;
+          unsubRequests = db.collection('projects').doc(p).collection('requests')
+            .orderBy('createdAt', 'desc')
+            .onSnapshot((snap) => {
+              if (reqReady) {
+                snap.docChanges().forEach((chg) => {
+                  if (chg.type === 'added') {
+                    const r = chg.doc.data();
+                    showNotification({
+                      title: `အဖွဲ့ဝင် Request အသစ်: ${r.name || 'User'}`,
+                      text: r.note || r.email || 'Member အဖြစ် ဝင်ခွင့်တောင်းထားသည်',
+                      avatar: r.photo,
+                      onClick: () => switchTab('settings')
+                    });
+                  }
+                });
+              }
+              reqReady = true;
+              pendingRequests = snap.docs.map((d) => d.data());
+              renderPendingRequests();
+              applyRoleUI();
+            }, () => {});
+        }
+
+        // Live Comments & Chat Notifications
+        subscribeComments(p);
+        subscribeProjectChatNotifications(p);
+        if (activeTab === 'chat') selectChatRoom('general');
+      } else {
+        $('comments-card').hidden = true;
+      }
 
       let firstLoad = true;
       unsubStatements = col.onSnapshot((snap) => {
         if (currentProjId !== p) return;
         data = {};
         snap.docs.forEach((d) => { data[d.id] = d.data(); });
-        set = data.settings || { title: p === 'old' ? 'လစဉ်ငွေစာရင်း' : (projNames[p] || 'လစဉ်ငွေစာရင်း') };
+        set = data.settings || { title: p === 'old' ? 'လစဉ်ငွေစာရင်း' : (currentProjData.name || 'လစဉ်ငွေစာရင်း') };
         data.settings = set;
         $('title').value = set.title || '';
         $('logo').value = '';
@@ -2280,27 +2643,62 @@
       }, (e) => {
         say(`Project ကို ဖတ်မရပါ (${e.code})။`, 'err');
       });
+
+      applyRoleUI();
+      renderAdminPanel();
     }
 
+    // ANY signed-in user can create a new Project (creator automatically becomes Admin!)
     async function create_(name) {
-      if (!canEdit()) return;
       $('pnew').disabled = true;
+      $('noproj-btn').disabled = true;
       say('Project ဆောက်နေပါတယ်…', 'busy');
       try {
-        const targetCol = legacyPersonalMode
-          ? userRoot.collection('projects')
-          : db.collection('shared_projects');
-        const d = targetCol.doc();
-        await d.set({ name, created: Date.now(), createdBy: myEmail || u.uid });
-        projNames[d.id] = name;
-        $('pname').value = '';
-        syncProjectSelect();
-        await open_(d.id);
-        say('Project အသစ် ဖန်တီးပြီးပါပြီ။', 'ok');
+        if (legacyPersonalMode) {
+          const d = userRoot.collection('projects').doc();
+          await d.set({ name, created: Date.now() });
+          myProjectsMap[d.id] = { name, ownerUid: u.uid, created: Date.now() };
+          $('pname').value = '';
+          syncProjectSelect();
+          await open_(d.id);
+        } else {
+          const d = db.collection('projects').doc();
+          const projObj = {
+            name,
+            nameLower: name.toLowerCase(),
+            ownerUid: u.uid,
+            ownerEmail: myEmail,
+            ownerName: myName,
+            adminEmails: myEmail ? [myEmail] : [],
+            adminUids: [u.uid],
+            memberUids: [u.uid],
+            created: Date.now()
+          };
+          await d.set(projObj);
+          await d.collection('members').doc(u.uid).set({
+            uid: u.uid,
+            name: myName,
+            email: myEmail,
+            photo: u.photoURL || '',
+            role: 'admin',
+            sheetId: '',
+            sheetName: myName,
+            defaultCur: 'MMK',
+            defaultNote: '',
+            joinedAt: Date.now()
+          });
+          myProjectsMap[d.id] = projObj;
+          allProjectsMap[d.id] = projObj;
+          $('pname').value = '';
+          syncProjectSelect();
+          await open_(d.id);
+        }
+        say('Project အသစ် ဖန်တီးပြီးပါပြီ။ သင်သည် ဤ Project ၏ Admin ဖြစ်ပါသည်။', 'ok');
       } catch (e) {
         say(`Project မဆောက်နိုင်ပါ (${e.code})။`, 'err');
       }
       $('pnew').disabled = false;
+      $('noproj-btn').disabled = false;
     }
 
     openProjectFn = open_;
@@ -2318,9 +2716,10 @@
       const p = currentProjId;
       const b = $('pdel');
       if (!p) return;
+      const pName = (myProjectsMap[p] && myProjectsMap[p].name) || 'Project';
       if (b.dataset.sure !== p) {
         b.dataset.sure = p;
-        b.textContent = `“${projNames[p]}” နဲ့ စာရင်းအားလုံး ဖျက်ဖို့ ထပ်နှိပ်ပါ`;
+        b.textContent = `“${pName}” နဲ့ စာရင်းအားလုံး ဖျက်ဖို့ ထပ်နှိပ်ပါ`;
         return;
       }
       b.disabled = true;
@@ -2333,9 +2732,10 @@
         if (legacyPersonalMode) {
           if (p !== 'old') await userRoot.collection('projects').doc(p).delete();
         } else {
-          await db.collection('shared_projects').doc(p).delete();
+          await db.collection('projects').doc(p).delete();
         }
-        delete projNames[p];
+        delete myProjectsMap[p];
+        delete allProjectsMap[p];
         currentProjId = '';
         syncProjectSelect();
         await open_('');
@@ -2346,175 +2746,158 @@
       b.disabled = false;
     };
 
-    // Legacy Private -> Shared Workspace Migration Helper
-    let legacyProjects = [];
-    async function detectLegacyProjects() {
+    // Detect & Import Legacy Projects (from users/{uid}/projects, users/{uid}/statements, or v3 shared_projects)
+    let legacyImportList = [];
+    async function detectLegacyImports() {
+      if (legacyPersonalMode) return;
+      const list = [];
       try {
         const [ps, old] = await Promise.all([
           userRoot.collection('projects').get(),
           userRoot.collection('statements').get()
         ]);
-        const list = [];
-        if (!old.empty) list.push({ id: 'old', name: 'ယခင်စာရင်း', ref: userRoot.collection('statements') });
-        ps.docs.forEach((d) => list.push({
-          id: d.id,
-          name: d.data().name || 'Project',
-          ref: userRoot.collection('projects').doc(d.id).collection('statements')
-        }));
-        legacyProjects = list;
-        const showMig = isAdmin && !legacyPersonalMode && list.length > 0;
-        $('legacy-count').textContent = String(list.length);
-        $('migrate-card').hidden = !showMig;
-        $('noproj-migrate-box').hidden = !showMig;
+        if (!old.empty) list.push({ name: 'ယခင်စာရင်း', ref: userRoot.collection('statements') });
+        ps.docs.forEach((d) => list.push({ name: d.data().name || 'Project', ref: userRoot.collection('projects').doc(d.id).collection('statements') }));
       } catch (e) {}
+      try {
+        const sp = await db.collection('shared_projects').get();
+        sp.docs.forEach((d) => {
+          const nm = d.data().name || 'Shared Project';
+          if (!list.some((x) => x.name === nm)) {
+            list.push({ name: nm, ref: db.collection('shared_projects').doc(d.id).collection('statements') });
+          }
+        });
+      } catch (e) {}
+
+      const existingNames = new Set(Object.values(myProjectsMap).map((x) => x.name));
+      legacyImportList = list.filter((x) => !existingNames.has(x.name));
+      const show = legacyImportList.length > 0;
+      $('legacy-count').textContent = String(legacyImportList.length);
+      $('migrate-card').hidden = !show;
+      $('noproj-migrate-box').hidden = !show;
     }
 
-    async function migrateLegacyToShared() {
-      if (!isAdmin || !legacyProjects.length) return;
+    async function runLegacyImport() {
+      if (!legacyImportList.length) return;
       $('migrate-btn').disabled = true;
       $('noproj-migrate-btn').disabled = true;
-      say('ယခင် Project များကို Shared သို့ ကူးယူနေပါတယ်…', 'busy');
+      say('ယခင် Project များကို ယူသုံးနေပါတယ်…', 'busy');
       try {
         let firstNewId = '';
-        for (const lp of legacyProjects) {
-          if (Object.values(projNames).includes(lp.name)) continue;
-          const newDoc = db.collection('shared_projects').doc();
-          await newDoc.set({ name: lp.name, created: Date.now(), createdBy: myEmail || u.uid });
+        for (const lp of legacyImportList) {
+          const newDoc = db.collection('projects').doc();
+          const projObj = {
+            name: lp.name,
+            nameLower: lp.name.toLowerCase(),
+            ownerUid: u.uid,
+            ownerEmail: myEmail,
+            ownerName: myName,
+            adminEmails: myEmail ? [myEmail] : [],
+            adminUids: [u.uid],
+            memberUids: [u.uid],
+            created: Date.now()
+          };
+          await newDoc.set(projObj);
+          await newDoc.collection('members').doc(u.uid).set({
+            uid: u.uid, name: myName, email: myEmail, photo: u.photoURL || '',
+            role: 'admin', sheetId: '', sheetName: myName, defaultCur: 'MMK', defaultNote: '', joinedAt: Date.now()
+          });
           const stDocs = (await lp.ref.get()).docs;
           for (const sd of stDocs) {
             await newDoc.collection('statements').doc(sd.id).set(sd.data());
           }
           if (!firstNewId) firstNewId = newDoc.id;
         }
-        say('ယခင် Project များ အားလုံး Shared Workspace သို့ ကူးယူပြီးပါပြီ။', 'ok');
         $('migrate-card').hidden = true;
         $('noproj-migrate-box').hidden = true;
+        say('ယခင် Project များ အားလုံး ယူသုံးပြီးပါပြီ။', 'ok');
         if (firstNewId) await open_(firstNewId);
       } catch (e) {
-        say('ကူးယူရာတွင် အမှားဖြစ်သွားပါသည်။ ထပ်ကြိုးစားပါ။', 'err');
+        say('Import မရပါ။ ထပ်ကြိုးစားပါ။', 'err');
       }
       $('migrate-btn').disabled = false;
       $('noproj-migrate-btn').disabled = false;
     }
-    $('migrate-btn').onclick = migrateLegacyToShared;
-    $('noproj-migrate-btn').onclick = migrateLegacyToShared;
+    $('migrate-btn').onclick = runLegacyImport;
+    $('noproj-migrate-btn').onclick = runLegacyImport;
 
-    // Step 1: Try Shared Team Mode (app_config/roles)
-    const registerMyProfile = (role) => {
-      db.collection('members').doc(u.uid).set({
-        uid: u.uid,
-        name: u.displayName || myEmail.split('@')[0] || 'Member',
-        email: myEmail,
-        photo: u.photoURL || '',
-        role,
-        lastSeen: Date.now()
-      }, { merge: true }).catch(() => {});
-    };
-
-    const startSharedListeners = () => {
-      // Live Members Directory
-      if (unsubMembers) unsubMembers();
-      unsubMembers = db.collection('members').onSnapshot((snap) => {
-        membersMap = {};
-        snap.docs.forEach((d) => { membersMap[d.id] = d.data(); });
-        renderDmStrip();
-        renderAdminPanel();
-      }, () => {});
-
-      // Watch General Chat for unread dot
-      if (unsubGeneralWatch) unsubGeneralWatch();
-      unsubGeneralWatch = db.collection('chats').doc('general').onSnapshot((doc) => {
-        const d = doc.data();
-        if (d && d.updatedAt && d.updatedAt > lastSeenGeneralTs && activeTab !== 'chat') {
-          $('chat-unread-dot').hidden = false;
-        }
-      }, () => {});
-
-      // Live Shared Projects list
-      if (unsubProjects) unsubProjects();
-      unsubProjects = db.collection('shared_projects').onSnapshot(async (snap) => {
-        projNames = {};
-        snap.docs
-          .sort((a, b) => (a.data().created || 0) - (b.data().created || 0))
-          .forEach((d) => { projNames[d.id] = d.data().name; });
-        syncProjectSelect();
-        renderProjSheetList();
-
-        if (!currentProjId || !projNames[currentProjId]) {
-          let last = '';
-          try { last = localStorage.getItem('proj-' + u.uid) || ''; } catch (e) {}
-          const initial = projNames[last] ? last : (Object.keys(projNames)[0] || '');
-          await open_(initial);
-        }
-      }, (e) => {
-        say(`Shared Project ဖတ်မရပါ (${e.code})။`, 'err');
-      });
-    };
-
-    // Bootstrap Claim First Admin Button
-    $('claim-admin-btn').onclick = async () => {
-      $('claim-admin-btn').disabled = true;
-      try {
-        await db.collection('app_config').doc('roles').set({
-          ownerUid: u.uid,
-          ownerEmail: myEmail,
-          admins: myEmail ? [myEmail] : [],
-          updatedAt: Date.now()
-        });
-        $('claim-banner').hidden = true;
-        say('ပင်မ Admin အဖြစ် သတ်မှတ်ပြီးပါပြီ။ Settings မှ အခြား Admin များ ထပ်ထည့်နိုင်ပါပြီ။', 'ok');
-      } catch (e) {
-        say('Admin သတ်မှတ်မရပါ။ Firestore Rules ကို စစ်ပါ။', 'err');
-      }
-      $('claim-admin-btn').disabled = false;
-    };
-
+    // Probe v4 Multi-Tenant `projects` Collection
     try {
-      // Probe app_config/roles to check if new Firestore Rules are active
-      await db.collection('app_config').doc('roles').get();
+      await db.collection('projects').limit(1).get();
       legacyPersonalMode = false;
       $('rules-banner').hidden = true;
 
-      unsubRoles = db.collection('app_config').doc('roles').onSnapshot((doc) => {
-        if (!doc.exists) {
-          rolesDoc = null;
-          isAdmin = false;
-          $('claim-banner').hidden = false;
-          registerMyProfile('user');
-          applyRoleUI();
-          return;
-        }
-        $('claim-banner').hidden = true;
-        rolesDoc = doc.data();
-        const admins = (rolesDoc.admins || []).map((x) => String(x).toLowerCase());
-        isAdmin = u.uid === rolesDoc.ownerUid || (!!myEmail && admins.includes(myEmail));
-        registerMyProfile(isAdmin ? 'admin' : 'user');
-        applyRoleUI();
-        renderAdminPanel();
-        if (isAdmin) detectLegacyProjects();
-      }, () => {});
+      let projInit = false;
+      if (unsubAllProjects) unsubAllProjects();
+      unsubAllProjects = db.collection('projects').onSnapshot(async (snap) => {
+        const prevMyIds = new Set(Object.keys(myProjectsMap));
+        allProjectsMap = {};
+        myProjectsMap = {};
+        snap.docs
+          .sort((a, b) => (a.data().created || 0) - (b.data().created || 0))
+          .forEach((d) => {
+            const pd = d.data();
+            allProjectsMap[d.id] = pd;
+            if (isProjMember(pd, u)) myProjectsMap[d.id] = pd;
+          });
 
-      startSharedListeners();
+        // Notify user if an Admin just approved their Member Join Request!
+        if (projInit) {
+          for (const id of Object.keys(myProjectsMap)) {
+            if (!prevMyIds.has(id) && myPendingReqIds.has(id)) {
+              myPendingReqIds.delete(id);
+              const pn = myProjectsMap[id].name;
+              showNotification({
+                title: 'Member Request လက်ခံပြီးပါပြီ!',
+                text: `“${pn}” Project ထဲ ဝင်ရောက်ကြည့်ရှုနိုင်ပါပြီ။`,
+                onClick: () => open_(id)
+              });
+            }
+          }
+        }
+        projInit = true;
+
+        syncProjectSelect();
+        renderProjSheetList();
+        renderDiscoverList();
+        detectLegacyImports();
+
+        if (currentProjId && myProjectsMap[currentProjId]) {
+          // Live update current project metadata & role (e.g., if promoted to Admin!)
+          const wasAdm = isAdmin;
+          currentProjData = myProjectsMap[currentProjId];
+          isAdmin = isProjAdmin(currentProjData, u);
+          applyRoleUI();
+          renderAdminPanel();
+          if (wasAdm !== isAdmin) await open_(currentProjId);
+        } else {
+          let last = '';
+          try { last = localStorage.getItem('proj-' + u.uid) || ''; } catch (e) {}
+          const initial = myProjectsMap[last] ? last : (Object.keys(myProjectsMap)[0] || '');
+          await open_(initial);
+        }
+      }, (e) => {
+        say(`Project များ ဖတ်မရပါ (${e.code})။`, 'err');
+      });
     } catch (e) {
-      // Fallback seamlessly to Legacy Personal Mode if Firestore Rules not updated yet
+      // Seamless fallback to legacy personal mode until v4 rules are published
       legacyPersonalMode = true;
-      isAdmin = false;
+      isAdmin = true;
       $('rules-banner').hidden = false;
-      applyRoleUI();
       try {
         const [ps, old] = await Promise.all([
           userRoot.collection('projects').get(),
           userRoot.collection('statements').get()
         ]);
-        projNames = {};
-        if (!old.empty) projNames.old = 'ယခင်စာရင်း';
+        myProjectsMap = {};
+        if (!old.empty) myProjectsMap.old = { name: 'ယခင်စာရင်း', ownerUid: u.uid };
         ps.docs
           .sort((x, z) => (x.data().created || 0) - (z.data().created || 0))
-          .forEach((d) => { projNames[d.id] = d.data().name; });
+          .forEach((d) => { myProjectsMap[d.id] = { name: d.data().name, ownerUid: u.uid }; });
         syncProjectSelect();
         let last = '';
         try { last = localStorage.getItem('proj-' + u.uid) || ''; } catch (err) {}
-        const initialProj = projNames[last] ? last : (Object.keys(projNames)[0] || '');
+        const initialProj = myProjectsMap[last] ? last : (Object.keys(myProjectsMap)[0] || '');
         await open_(initialProj);
       } catch (err) {
         say(`စာရင်းကို ဖတ်မရပါ (${err.code})။ Firestore setup ကို စစ်ပါ။`, 'err');

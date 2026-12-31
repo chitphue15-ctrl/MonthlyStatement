@@ -6,88 +6,106 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    function rolesPath() {
-      return /databases/$(database)/documents/app_config/roles;
+    function userEmail() {
+      return request.auth.token.email != null ? request.auth.token.email.lower() : '';
     }
 
-    function hasRolesDoc() {
-      return exists(rolesPath());
+    function projData(projectId) {
+      return get(/databases/$(database)/documents/projects/$(projectId)).data;
     }
 
-    function isAdmin() {
-      return isSignedIn() && hasRolesDoc() && (
-        request.auth.uid == get(rolesPath()).data.ownerUid ||
-        (
-          request.auth.token.email != null &&
-          get(rolesPath()).data.admins is list &&
-          request.auth.token.email.lower() in get(rolesPath()).data.admins
-        )
+    function isProjAdmin(projectId) {
+      let p = projData(projectId);
+      return isSignedIn() && (
+        p.ownerUid == request.auth.uid ||
+        (p.adminUids is list && request.auth.uid in p.adminUids) ||
+        (userEmail() != '' && p.adminEmails is list && userEmail() in p.adminEmails)
       );
     }
 
-    // Legacy private user data (kept for backwards compatibility & migration)
+    function isProjMember(projectId) {
+      let p = projData(projectId);
+      return isSignedIn() && (
+        isProjAdmin(projectId) ||
+        (p.memberUids is list && request.auth.uid in p.memberUids)
+      );
+    }
+
+    // Legacy personal & v3 shared collections (kept readable for seamless 1-tap import)
     match /users/{userId}/{document=**} {
       allow read, write: if isSignedIn() && request.auth.uid == userId;
     }
-
-    // Global Admin & Role configuration
-    match /app_config/roles {
+    match /shared_projects/{projectId}/{document=**} {
       allow read: if isSignedIn();
-      allow create: if isSignedIn() && !hasRolesDoc();
-      allow update: if isAdmin();
-      allow delete: if false;
+      allow write: if false;
     }
-
-    // Registered member directory (for Messenger & Admin management)
-    match /members/{userId} {
-      allow read: if isSignedIn();
-      allow create, update: if isSignedIn() && (request.auth.uid == userId || isAdmin());
-      allow delete: if isAdmin();
-    }
-
-    // Shared Projects & Slip Sheets (Admins edit, all Users read)
     match /shared_projects/{projectId} {
       allow read: if isSignedIn();
-      allow create, update, delete: if isAdmin();
-
-      match /statements/{docId} {
-        allow read: if isSignedIn();
-        allow create, update, delete: if isAdmin();
-      }
-
-      // Sheet Comments (All Users can comment; Admins can hide/unhide/delete)
-      match /comments/{commentId} {
-        allow read: if isSignedIn();
-        allow create: if isSignedIn()
-          && request.resource.data.uid == request.auth.uid
-          && request.resource.data.hidden == false;
-        allow update: if isAdmin();
-        allow delete: if isAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);
-      }
+      allow write: if false;
     }
 
-    // Messenger-style Chats & Reports
-    match /chats/{roomId} {
-      function canAccessRoom() {
-        return isSignedIn() && (
-          roomId == 'general' ||
-          (roomId == 'admins' && isAdmin()) ||
-          (roomId.matches('^dm_.*') && (
-            roomId.matches('^dm_' + request.auth.uid + '_.*') ||
-            roomId.matches('^dm_.*_' + request.auth.uid + '$') ||
-            isAdmin()
-          ))
-        );
+    // Multi-Tenant Projects: Any signed-in user can create & search projects
+    match /projects/{projectId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn()
+        && request.resource.data.ownerUid == request.auth.uid;
+      allow update, delete: if isProjAdmin(projectId);
+
+      // Slip Sheets & Settings (Approved members read; Project Admins edit)
+      match /statements/{docId} {
+        allow read: if isProjMember(projectId);
+        allow create, update, delete: if isProjAdmin(projectId);
       }
 
-      allow read, create, update: if canAccessRoom();
-      allow delete: if isAdmin();
+      // Project Member Roster (ID <-> Name mapping managed by Project Admins)
+      match /members/{memberUid} {
+        allow read: if isProjMember(projectId);
+        allow create, update, delete: if isProjAdmin(projectId)
+          || (isProjMember(projectId) && request.auth.uid == memberUid);
+      }
 
-      match /messages/{messageId} {
-        allow read: if canAccessRoom();
-        allow create: if canAccessRoom() && request.resource.data.uid == request.auth.uid;
-        allow update: if isAdmin();
-        allow delete: if isAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);
+      // Join Requests (Any signed-in user can request; Project Admins approve/reject)
+      match /requests/{reqUid} {
+        allow read: if isProjAdmin(projectId) || (isSignedIn() && request.auth.uid == reqUid);
+        allow create, update: if isSignedIn() && request.auth.uid == reqUid;
+        allow delete: if isProjAdmin(projectId) || (isSignedIn() && request.auth.uid == reqUid);
+      }
+
+      // Sheet Comments (Members comment; Project Admins hide/unhide/delete)
+      match /comments/{commentId} {
+        allow read: if isProjMember(projectId);
+        allow create: if isProjMember(projectId)
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.hidden == false;
+        allow update: if isProjAdmin(projectId);
+        allow delete: if isProjAdmin(projectId)
+          || (isProjMember(projectId) && resource.data.uid == request.auth.uid);
+      }
+
+      // Project-Scoped Messenger Chats & Reports
+      match /chats/{roomId} {
+        function canAccessRoom() {
+          return isProjMember(projectId) && (
+            roomId == 'general' ||
+            (roomId == 'admins' && isProjAdmin(projectId)) ||
+            (roomId.matches('^dm_.*') && (
+              roomId.matches('^dm_' + request.auth.uid + '_.*') ||
+              roomId.matches('^dm_.*_' + request.auth.uid + '$') ||
+              isProjAdmin(projectId)
+            ))
+          );
+        }
+
+        allow read, create, update: if canAccessRoom();
+        allow delete: if isProjAdmin(projectId);
+
+        match /messages/{messageId} {
+          allow read: if canAccessRoom();
+          allow create: if canAccessRoom() && request.resource.data.uid == request.auth.uid;
+          allow update: if isProjAdmin(projectId);
+          allow delete: if isProjAdmin(projectId)
+            || (canAccessRoom() && resource.data.uid == request.auth.uid);
+        }
       }
     }
   }
