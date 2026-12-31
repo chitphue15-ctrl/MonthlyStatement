@@ -1,322 +1,602 @@
 <!doctype html>
-<html lang="my">
-<meta charset="utf-8">
-<title>MonthlyStatement</title>
-<meta name="claude:search" content="Burmese monthly statement and slip sheet app. Add entries with ID, name, amount and date for each month, see a yearly summary, and save the sheet as PDF or JPG.">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Myanmar:wght@400;600;700&display=swap" rel="stylesheet">
-<style>
-:root{--bg:#f4f2f7;--card:#fff;--ink:#261a38;--mute:#6d6280;--line:#d8d0e3;--accent:#f59a23;--deep:#4a2a6a;color-scheme:light;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#17111f;--card:#231a30;--ink:#f1ecf7;--mute:#aca0bd;--line:#433553;--deep:#c4a4ea;color-scheme:dark}}
-:root[data-theme=dark]{--bg:#17111f;--card:#231a30;--ink:#f1ecf7;--mute:#aca0bd;--line:#433553;--deep:#c4a4ea;color-scheme:dark}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.8 'Noto Sans Myanmar',sans-serif}
-main{max-width:720px;margin:auto;padding:12px}
-input,select,button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px 10px;min-width:0;width:100%}
-button{cursor:pointer;font-weight:600}.go{background:var(--accent);border-color:var(--accent);color:#261a38}
-.row{display:flex;gap:8px;margin:8px 0}.row>button{flex:1}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}label{font-size:13px;color:var(--mute);display:block}
-#tabs{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin:8px 0}#tabs button{padding:4px 0}#tabs button.on{background:var(--deep);color:var(--card)}#tabs #yr{grid-column:1/-1}
-h2{font-size:16px;margin:16px 0 4px;color:var(--deep)}
-#wrap{overflow-x:auto;margin:12px 0}
-#sheet{background:#fff;color:#261a38;padding:18px;min-width:340px;border-top:8px solid #f59a23}
-.head{display:flex;justify-content:space-between;align-items:center;gap:10px}.head h1{font-size:20px;margin:0;line-height:1.7}.head img{width:76px;height:76px;object-fit:contain;flex:none}
-table{width:100%;border-collapse:collapse;font-size:12px;margin-top:10px}th,td{border:1px solid #cfc4dc;padding:4px 5px;text-align:left;vertical-align:top;overflow-wrap:anywhere}th{background:#4a2a6a;color:#fff}td.n,th.n{text-align:right}tfoot td{font-weight:700;background:#fdebd0}
-tbody tr[data-i]{cursor:pointer}
-#gate{text-align:center;background:var(--card);border-radius:16px;padding:28px 16px;margin-top:24px;border-top:8px solid var(--accent)}#gate img{width:96px;height:96px;border-radius:50%;object-fit:cover}#gate h2{margin:8px 0 0}#gate p{margin:0 0 12px}
-#who{display:flex;align-items:center;gap:8px;margin-bottom:8px}#who img{width:40px;height:40px;border-radius:50%}#who span{flex:1;overflow-wrap:anywhere}#who button{width:auto}
-tbody td input{padding:2px 4px;min-width:60px}.full{grid-column:1/-1}
-#app.noproj>:not(#who):not(#proj){display:none}#proj{margin-bottom:12px}#proj .row>button{flex:none;width:auto}
-#sug{display:flex;flex-wrap:wrap;gap:6px;grid-column:1/-1}#sug button{width:auto;padding:2px 10px;border-radius:99px;font-weight:400;max-width:100%}td:first-child,td:nth-child(2),td.n{white-space:nowrap;overflow-wrap:normal}
-#sheet table{font-size:11px}#sheet th,#sheet td{padding:3px}#sheet.exp{padding:16px}#sheet.exp th,#sheet.exp td{padding:3px 6px;line-height:1.7;white-space:nowrap;overflow-wrap:normal}#sheet.exp.wrap td{white-space:normal;overflow-wrap:anywhere}td select{min-width:44px;padding:2px}
-#hp{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin:8px 0}#hp summary{cursor:pointer;font-weight:600}#hp label{display:flex;gap:8px;align-items:center;color:var(--ink)}#hp input{width:auto}#hc{display:grid;grid-template-columns:1fr 1fr}#hp h2{font-size:14px;margin:8px 0 0}
-#tb{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}#tb tr.held td{background:#ffd9a0}#extra{display:contents}
-#sheet{background:var(--sbg,#fff);border-top-color:var(--acc,#f59a23)}#sheet th{background:var(--th,#4a2a6a)}#sheet td{background:rgba(255,255,255,.86)}#sheet tfoot td{background:var(--tot,#fdebd0)}#sheet .head{background:var(--hb,transparent);color:var(--ht,#261a38);padding:10px;border-radius:8px;margin-bottom:6px}#sheet.exp{padding:28px}
-#msg{color:var(--mute);min-height:1.8em;margin:4px 0}
-dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;width:min(300px,90vw)}
-[hidden]{display:none!important}
-</style>
-<main>
-<div id="msg" role="status">အကောင့်ချိတ်ဆက်နေပါတယ်…</div>
-<div id="gate" hidden><h2>MonthlyStatement</h2><p>အကောင့်ဝင်ပါ သို့မဟုတ် အသစ်ဖွင့်ပါ</p>
-<div class="row"><button class="go" id="google">Google (Gmail) ဖြင့် ဝင်မည်</button></div>
-<div class="row"><button id="facebook">Facebook ဖြင့် ဝင်မည်</button></div>
-<label>Email<input id="em" type="email" autocomplete="email"></label><label>Password (အနည်းဆုံး ၆ လုံး)<input id="pw" type="password" autocomplete="current-password"></label>
-<div class="row"><button class="go" id="login">Login</button><button id="signup">Sign up</button></div><button id="reset">Password မေ့နေပါသလား</button></div>
-<div id="app" hidden>
-<div id="who"><img id="wimg" alt=""><span id="wname"></span><button id="out">ထွက်မည်</button></div>
-<div id="proj"><label>Project ရွေးရန်<select id="psel"></select></label>
-<div class="row"><button id="pdel" hidden>ဒီ Project ကို ဖျက်မည်</button></div>
-<div class="row"><input id="pname" placeholder="Project အသစ်အမည်"><button class="go" id="pnew">Create a New Project</button></div></div>
-<label>ခေါင်းစဉ်<input id="title"></label>
-<div class="grid"><label>Logo ပြောင်းရန်<input type="file" id="logo" accept="image/*"></label><label>ခုနှစ်<select id="year"></select></label></div>
-<div id="tabs"></div>
-<label>Theme (နောက်ခံ ဒီဇိုင်း)<select id="theme"></select></label>
-<div id="wrap"><div id="sheet"><div class="head"><h1 id="st"></h1><img id="img" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAPAAAADkCAMAAACRzFktAAAAwFBMVEUAAAD3t1fax5v3jDJpXlf2dyT7wlepj2Wei2ySc1ytpI3RomGpoIquj2FfZY7KupiSdFnHnGNoWVRkWDHEtJZhTHigmIdfNG0gHVxNMk6ZeFZWMS2wl2mpqJCabmFhm6SaaDXRbjTCsJVpXWCqZDVnWjonUVc5i7DLdkpKOFDGd0XDlGVSNF3HbTYAAP+ScjmkhjcpUCVaWZ8AAKp7h286dqGwhT2mwZbJeUM8pMF7mZVOpcGKb4Sajzj/AAAxFT1kL/pdAAAAQHRSTlMA+v7+F/3+Wioim6Nfnf7gYGhZFKb7LvwKGZMP3er2/yKkbpNXVAn//01nOJlrAacyBwcDIP/H/5L/Fv//SwFTagTXSAAAG4hJREFUeNrtXQl72zbSFmWYAAjCBA8rEiXZilO7bdI2vbbbvf//v/pmAN4EKZCi89mp59l9mvhQ+HLuA4PV6o3e6I3e6I3e6I3+YkTIXwAj5zXKREmgD0oA0a8PK2Ox/Ox5XgF4vyOrHeFMHTzP9z1P8K8LbqIojelngFbyGvgLnFUegEXyReOHye7VAt1WwrzilEpAVikwQf4i3pjFCLlmMQFZp6+R4zwWsvjjI2AQMq8A75LqC6i+tPhvweA0pfC9mL0u+0QFCGqBb5+me8KQw7XkpobB+gukBrwFaUcG6++9Gjv+K9NoK3x7ghor/yhVdZskVBoN1jh5DXiXgCWnAnnvo5iTV8BnNL3aFolSE1FhOU9rDoP+cjDbpdVmDR1GDY75N16h16DfMXnZoixF/oexvfvyi8BhkGd5KAFvwWqD3FZGLK6EH+w5S5mQ5o1xEHbff8mSjUh4qnIvpkYiS8Agp4SI2vsQrqiSvuEwSnRcqvA38MaUMs6KIYO9l2ywt2RFQiHTFXlsGt5VihZLylqHwS+Dm/L1z3BRvZwdMpjTgsEeJ20P/RIlOskp24PNymuuAYcfE8o4EX7x9BBjIV6tqEJ49bshWiUofgPlnceazS+YdhAx6rCKc9HkDQeAQtZf2hGw0yYS8YFqE63oidMcGQza66kXy2DGasOyJ+kJ0MnaEGEgCfBqDqMtVhT8EtWSK0omkj1BY4YaTH8zavwiNRi46TUsKVE5BV8KgEkVWIIMS7DSnbToV/hdxipIyGBG/qMDztW2F2O/GKKe33yuPSS6RB7yBnd2xkidz4BRg+Vnbcu2L5bB1GsDXu24kpQ9er43J81lCpUBXLhmcPzyxDlBAaSkVcogwKm72fL4E9d5g3ZNL47B9IDOtSOqOr9Lhe9dxB+w6SMM/v8pEHEpU+F1JRfifwwecsHSi1x6LAbrILstSb488yHI4FzZ5A7g0k/P+08Tnn/xQtguAYOV9wHvkoTvz/3yZmP7apARN7hEMi6/eFYBjOTE8+YYYxJFtqcNIgcMuxUB0ZKUS/VlxRqipT3mtIUx5lM0loThbFME6gtwTzqn+pKB9pbsQar4qmAx/0KZOklSLhmRcqVzKvZljdaG6EKcqTy6Z+qEsIomviS0VpyAPOvMY5Y6zaYkgSg6JrKoLPvn3/aebcIw6FMYbtyAg/oqLc9SCfPPpl9ClMs/7JXk+E/7pmI3jpfR0GDrgCNkA28BvlcqNQszoIeQDckzWCtalES+CIOFSEv3Q1a0Eq4xBQbGIla7K2rZKxJm65KyjS3UAXckK6kS2+fHG1elx+2OQAbEhFxRNSKRzIB109Vw3aSsz2WG8lzgrRn867Pi9eRPFYt3wGIyHAKuuEbr7i5J1kIc9Z3Xzweli96yZnAsnk+0Ea9Im654B7ngUFy1QbROrK1+iEU12iyL1n3Ee+lj5kmN1djqmr//XC4xNs2Rsru3A8VLhsKdPRoiJzdJQOpZ+ZObCnCIKm15YQiRrXQSzmKhu63NmvDi/N1CjBGfjY1Iw+6eDVEjA69Q45LHRkxt1oFy3X8TRUPHe67aJnavgcH8fC0jBbgTHiGq4GkeF3ocIPrQ7mi5RuqXcJ8njaDeo65uCP+c/5sCdxNqhE3zRApbDdIMRi8cBAzqpVvL3vMUgrg80Tvj/nS/YNgPTeJuiFDDICVtV5Yh16MgpNR8Wld1sFIqGNFC/Ux4c0IPj3np/ugQk5m77uqPzdbr0O6+tUcDLmsmb46sa+mI5rP/TPkD1hiQxUU6SIfsYujoh6oMeL0eQNx6h4REQf/rWn15K9ZeLoLeQtZND0wXKTkdcAR8kjQjaQN1Lu1/AreVRRaj4nfGf3YLGq8d1lVSelBlGMut7J36Ho19YiOVAm5CmGNkYb0netnjcixekQ9EHUrDZeEvuN6p6lT63GAkuA4K2TkSW7rYSUC4XDAASfY8Bxan2lJwizgfpiandapQBVpYxm/r76YSn7Ov89cPKZVkUcPFJKefrXjp4TD13+JRI08o4YRROOjdWfEO+GA1RO6rUakl1HhPJPgmoqx4Z4R3rWRwU8ZZdsAkyI4RM781UMwFnaMSpHBJw5VyMFyynx2FEOZNwQteNltnq0YyGLFzdc5oHR2p8WQ2nX9KAG56oNJb1HCBbxK9R3sKRvtAQ95oHVB3wPiWOAsoJJA0s3huEL98JanKL46sWRxXEpw+7ix2kASdhqlLeGVQNkTayaOxgAQRIZnJNRjklQYcSUnym6TMeM2LAMc6vS5zXNCT1Ip3ikDTaG2hB6ff/UWHXE8hlgSjKDLCTUj6IVUqFdSkNxfx12Sc5WdsH4kdb+yuvdnaSk4cJpxGFDILpCwLA8Np3VtbSZx2uzR32gr/zOgBCQ44h+Pq71m0HqBzIkLI5iFbH+XxAFhDekDeZkVQCu5IUn5Iled5l02F6MFeOlYADg6TGBwO4T3bRmPHdRQFNApMZIL+mlUZBdhnjys976RoHMdz562LMdd4eHohkIjX3QVng4DPSrOOMsOIVnkWrf9CDkrlwqto7vQPfoQyfBYxs1S9aSBxssz946PZgPFl0UqIEXF0qOPrU17Wt3y0svMGalbpQRss4g01NsJAIV7fvd0/yOHMpWgd0UZaDM6pEUYaYyPikmYBlkp6DTHpAQavKPToYHo5YOpk8aJDo//S6qrrkdwLUyXIPPK84C1O9ItelYtSf5pEk0GRdos7WoMDgYwaOSOjlwbRBDIjudeWz9tir7P7/iDO07OhE6JKNojXrUEho+yXGn24iYIly9CKSyLpY69yVCmwnjqcYqMHvZLjc4dHWv9oCOF3uCBikgBkJlOptP6yfljL0VL4U9ocA3gj1zcGNjqshB+wEohjQrIkZJBqwT9rxN3CMAg0L4wZuZC/D64KgfzMTIWAQIwJIeZ6fVwO8CNJVAopv9hZBjiCwPhn0266yEQ/bJxfGNUDQGEGUA8AOAsZ2yzZZklIociiK7YM87IitHE20g/z7XMh0ZAkmcThgR4DkMDFCT4zV0ycuuUqEtDVdMDhrKyhmXgA1CBkMsC/0N+Pz9B02BtFlmnPQsP3vGkiPeCEJ/TdHja6uoTeKIxS8xTdnAqS9v2lUp1K3rfQq8JmuVcY7AzezHio0MSY7BhaRDKB9HiPFevtnJEXst2he+qGHPof+tmb1I22MziaZXPCSCdKYdCLrhRXiqhdkiZY4XYOvuJGpW5Lug0MZipJEwGH6wttVscjY3bT7+1QyuVK4vyaQm47IsZDQ3Uk3mvYBCbSrwA7hZYkm1nqsH/aprAl3WfjAhQQUAPuneSu87ZUxxPxgA5sgvqn3M30ZiiM3lxiYvoshoyGMkQtmea2Wxitz4x5wv7yCwbXgL2nCxLDh9XmIXtYPQSzcjvWY7FSSm4lEZRK5LaT/PBDqgsIvjVpYKWlqAGPf2oQZA+boepdxIpwJJhlvdKeoeZ6vieWCit7hDoVAqg8HXb5kH6WDG4AHlfioFtzX06VMV3qvihTkzAHOSXN3SodVNLD/k7LdZd9tRDFdTWEnwV8lrJ5OhxJajFA1UizU1kemzRYzZDkYDkdFtJVH3A8qzS7gEMOItULt7helCHc65fgd9UeEuHiiC/rpIWkWdN0CbYe3ADPkmmILi2N8lTnrDjU5JS87rG1rAjoPItVLtvOKZStIu6VA4szJ8DrWXVGiKaopeghiqE17DS5zRabxBC9mRowWQj4rgR8dcUvBryOwnAOl0nQn6umZaHVdcqWfK8hM8kPp7bJauRNwq8Aj6VMLFo706wKVdCLT1Nq4E7ZabQFyFsFiWE3VG3JDSAGGhXqcD2BZgXWm2PQHgzhon3y3JF2Cab/7XeUNi1EbACjIiNqfolTKoR6VrRFAt4+94XbPybDLSHvO0543wTsHwyLDZf5xYDn+eJ+QB3P7C1te0OsrUgNAHt3JWL4jzhNShqWA8y6qs9mnwjoFg1aPi/GaPu2ZDFgFql7YceKd2biRILnOpHHW4GrjrQOt1cNxLZqkjvgcO4xpOCisY4nbKGzobimAxiE+tYYLSuPN2yKDuua5Kwa1yUNFzZi08PWm2QmlLm987yax23LFWV0PZGCWUo8vxpPyjEWL/6pLzrMAti7ubuqEbdtdbSeTJXhmoKhr8R712nx2B9OgUjzRYaBKQTB/27uvIYif5wRVfaDj6GZS0fHhAU8M5mbrhrLCC2EAs0Ip7YRh5b5D9e0Gg24vbtqULy/CPCakw0Lp8k2JBCkB3iPFWpNIz0ZXnY/ieinki0vnG5IdUzKu7ltIi4UmWzmAY4irI9kE1xNQoJVu3pFZJoTxXW1Vo0BZtWSJN5v/HYLRBVgP7pp+ONSrB/WQbCeSdEUgYaMJuDtLBHzPE4V5D+UU5KPF2iF2TQjel3wbgmwsm+ox7ffeW0mb6L1bJoWVOsqAGtXEAQXuPCIQsIniRzuNsXFwsJPvyIcOmyz2oBRj9uKfPUjuQDwtKwpCFaUsfb0g1RSr6HDDJeMnIRQpvSF+3Fbcw4MAgISrAYBww8fWsYamOx9IcAkwqk21i4SUSEkQuY5lm74SMHy88F2ZhPn/noxesOFIR1vbr5rMdmbC/lhUrhlhpnC9mtqMEOMnOg+HbhUeS6LEmdj7gs4zGhP/pschv/9u8PkeZCnlvPAWAQ0iNqOLC6K076GMhhrF2WsXCnZ3ynQzBX1n5nXpeNNR5PnQJ58+smWXTLRLKoOA84RcnpQEqdTBztRBM98Mgtg8Mg3d99dADnKHiaXecKBAdUt4cwERz4dLkljfVY7MUl7ffBWXS4CK+b7Hbjw9wNA9q6vrw3aa/yT57ka7GxOEsCGavk/fRKm/zBc7sEwjHwg+R5810kOv5fIuMoeYP3xxxutytcFYPy/DXJ0LOjSIl7l/9oc5rggwCzOGY/SkMspJbLnvci2bmGZ8oSwIDZyfau5fG1YXLC5BRcEoaD744UFjyqAbeowKSyqODtiuyU445Cg/0q7/r0WGVMmHADsG8jflfy1YfZuajKIo9md8dCSSj+VK58Z47ufHDoY2GDqRJ19FSttvx0y5MnXHapF2z+0EK8eNmQ24PIQY0shWs/jcHZrt+vmGEHfqFB/CDHo8uH+5ubf310PYW4hvnCmLrQE4KJ+NH/Wmg+TC7StCveHEZfm6+7aghlk218QsRmYaQeCn2JRueJZgANLFES8EcBluAmO2YoZo++lELOBgAVdMcMjENMBk6OtVi78c4i9wzCbL+YxaZb7lxyObxiGvqKchewd7y1s1i24499qxB8mP9ImoNXw8CbYLAt4Y40NYifAGH/1MetvHG/mI0YlOz7b4sHQWjdmnhNibcEO9/e3Tcy1kpe0IpMfKRhtjS0COOtbLTfARqHvKn2+6iO+mbz0ZKQCTy5DbE9JftLHPKbR4XAwjPYuRExYMLKkO33cXnSvz8aeg8VT4VbMBsDFYcHDTW26bpN5Vtpi0lSKs9M7MnNenOtSMeSF2arbbplDflE5Mzy/v8B0NXjamgOglFCIjpNdQuaJdrY2laNgEcAdaiGeZXhxGvzYtNm6gqeI+iXZJ7s5a4kQKgHJpsN1rdnUdk+3s6oAoW7Oduu0kPTlew15hkxbyt2Ngw8X0vHbm5mK3MxXGxyH9FbX4jmATvM5Uh0Eq5CynqePF0LcUuTpiEPa7Rl5QuHYdIwXLuRztIQFJAxJr+yTekvRPTL59naeInfny00LRahUUhwanWW2aMICi9+jC+H1DWJnRWbNyxZ6baDyqYQuSc6cASH20QJRDyBeCPlomOymyEEzrGey96xx0R3wBM0fnazUp94R6ZV1PogvBNg3Yn2LUo2gP4xbmk3z7VtH/akoA53h0zwU79UkerN3bNtyQO0tR28xscZUsgB8O8FadwFzIdzGuSme6N/qOULb9g5m1f698Jajo2ayMV7OiEnXZjGz3qJ8jeMTAFvTGjZ/XI23iBeNt0omf/s3lGst2R92rh5kTOhGjHSqC156azax1b4GZt5ibynDZZh8b5iM5MTknt/RgBXjhkYsPm4bwt2+KM3C0makA80QsSRgPzp+W8AFcmFyz7ZsY9erMfVpAVHe3haflZ2FI8y6qN2AfJbJPLCFB277J+JmAte1WumAY9JqfLUoZu/+Xhtqw+QzrOrZUibiJ+a2qNdUqcygh+97+47NCgfPtqEaL4r5WPhkByaHttkEoZxOvurDWfDTB3En/5Cfu0fhIyl3g4iXBawDr9t3pVx/P+aUehlNXV44e9AjV0olkuTpQR/W6r7LaLjJJ8wBCDvNlOt/uBiv3rTNitXb1M+2WSC5kD9DKsklk7S/pYmFw21yMYR2LmK/kOt370aZbPOVRSjtgJhK3QvHk6j2A8eSdRupNeKrcZqlyv+4v3mnCYB/72qjW2weN3kc5x1yPadIFMkt9t5SBajTCCfI/iSnfP8vUOWCftidL3Y0ONC853qI/qtIkiYJUTzROyL6nyLp4CTVyTsLeRqffWO8IPIahDx+xIPH3rnsPyEpSbHu9bhKUluhmx6GR8ecEE+XbVTldwOQbYct967V6+Indub4zta+/IMcR1pYXDghnojZXw9CfrIwOLloV4vFKo4JiTPiArPvCvn+X7VcNyBbgl2VLLkef8Qsunin+YwGyPc1k9/98P2QTwIfs/TFl+F4Uezj1TTyHG23//cW5O8Ng/d9x7pX6X5265DwwXx70B8o72oyVSmL7wr5BzuDmccpTR9ngd3i/T62QMVADQZHBU+rqznkkjj+vUL8g91E45xoqvhushoD2OLyJlu4zvSM46B/eoqvZtP5nKIwXlYfjEExTgRPu/KBf4rFaM0PT/vRiAbDHpl7VxdRu5vc5nIB2XroEBKlnAvK1Wrn7pxoS5tslRLIjPGm0Z1Z88Tx2ruu5JM/rxagflfZcBnlemu7AQG+KbmXgqWe0KCiehGPqfIMJJSbQC8vhzjzQS/0XkepxSVfLUe9GZnbd/+zpElbfY2donKVE3cOEzN3qzd/iIGq/RONJF7jpneXs9Buv370rpYns0jD8+7ywJ6WgxJio3SbuG+r1VeJcDwZos89kN63w4fgCICDMGT6oGM2cLQq/Xj1TPQ+Vgc2ANj3FJFMqWkBl8GrrXW7+heiAEeH8mCUPuETDR7f5z9eF9Pxi9H19Xt1si0PK+qn8NwS0/rTJEtt9v9Tc2qgdb6FZOuAkeby8jAcWyzD1fX1omD51jgKq8QWc0W4Jy7NyVS85bmfdvuNR+CNGsvLszUdXzuwV++vr66urufTlTlO8P7j6VRFe7/37YoQ+q4vNFzKm9YWpn7tBwVV7V9l64g0hJhna3VWQT42T0DMoT//VKdmAmNB86ks6ejl9mzKZhrM5I3Tl7hkjhx4F7FsVC+TyOU0Gf/4fi7Y9x/5qfVZv9gUuLqVQmAgISf2/YX+HUUpePED79bfaWteKzhEbvu/vpkHNrVGevYOeB2a5dNyRJ4nuaICz2bS/2BZr62VUQMxhCB0nTm4ADUV6/tv7FIZDmXkTzrdMfeZTr3rAUTigDdKKQ5RS5ok3YJ81LhulPVG9Gy514/TsJ4G44bx68S4GXWYfM6ByZVkVKU51vKSfRswxNH1rUdZtCK/n11efnrvjPXHE/9ttP199mIXwDx9VAl5u/8AeVaabDsVcIyjSYaWirBQRQEuL4/Gt4e4qC/ETz+ezs8rOa3embF7mOSrD7iIVz9B+3CXDjT48RhgMC0jeswezqwuP4cXI2RQk3+6jDfYrW9yeeHuMSXf28fKg7U0u8vxUuXgePaT9u/HBPibE5fOpy03A3hVsl22VNkOtfAqoBDiS7wGOjp7JTofAApI9fv8Z1RsNj2/vIMN3J4JfjN5tgMfKxIWM2tgm5/C6PdwXH3TXAPU9A3Q6XTqLGKDpCtyOm85xN9Y/gLJEVm4HG25gChYB1mGN0qH4WX3D5DIZbXlkD+CSBBS/mTJawHMmfr+Uevi/mA8UTy0XcWpKq7PYJOZeJnEKx6pWsJwVa1WPfnRn5kgRdYURjIcupMy+MXhn4jOrtYmweAIkS/xqoLleiyxV5/W6a1gCkvtYoPPmZ53rKHLvctDj4cZPzdSvYjhMpOFMeN6mxobtCdhhXCyDcRbZs6Jcziau0NUKE9qEanWtbxicaIYiclpEWuR4/SDnsGZ9R1k9O5qzRElf6ZyB4ZruwCDK5R46n/I+IMam6ea0bsLxiV6M6wWn+Lfivl3Tg98ERazWo73WPPJ6RBgSoN51zYA4BETzcPhPY54mCMmXKeDegm4UherMa/uh0Ph9uXQan3MKFgwb6lmOMLgMBiOa6qtbboUxYHL8nS50SpMFTGLLHM6dFO3LkOgcSEhZBVZFvYTxqEnD6NhWzj2CgltDqdLzrwlLhHnzZaWOnmMDEx7poX7YJuNuQ89ai0jISCbzPL0m7B9gKHti8IzHRMDmenbGamkq9VCiM0xYdy8xiQfD+KAyaQ6gPtQI9F7BAJrn4NY78Zg5pMcwgRRTDAvFVySYp0pvEEmmcrTM29dL1zNehtngknrdhCuk4AawHqd32LZA8GGXIp33kLump6J0pOwgtfaOaPXbbj66A2m2o6lGYwT4v4CsIuICiIk94DB5GzEyoMjPGu9BLBETAZVtR97BYH7/X7kgvUkI4jxsjiEq7bnXbsuh8zd2ohop/lzas6gLYoXB6lPkqt8n7ikJGF7f5b7dmAWhu6y3BJqb+mt2mlC+IeV6yDBJpu+149sNG/nPDiP4+ULPICVTAjNN1m53CWr1HHwofgm1GA3z7X8/IsQcAyJtW0RfIExsxWYcAxRNFQES1ZfHRG2KeA1KAS+foVYuxYhJSRdvdHXQtyqn5uMfq2A7eluOPOWx1dA9vVeZEPehP+N3uiNXhxtJy+02nEWv9qgWtfYxITnL27H8V5pxCHKac3ycl/GKNPUSNdxuyhuGtGtSeE/Q/nii5Ho3XVT7/wQcesWVCyKpvX6BPEqAZudR3HcaLRSz69PZRWCHpd177h6IfHq1TIYS6isHgVkrYsSWOO9eMVGHG/O3OAL0eCSjbx5HMiclGEtXHEl94UKv07AhnNpA3kFuGQ1bwP2eCnxrxJwXPoXZgGcNicoWH3U0tcH4rz9awXs14BJC7C5v7gGLOJCs/UA8Ov0SqwErJGXjZAW4LjUdt8re736gmjvVUZaBgI3vZDybu6tTaTxLZDCWBtNiF9lYS82AYZohk4lYNqKp4Q+m6G9WHGb7qvkcSpqr1vwUs9jgFuiTe9D8FSYoNp0xfTcFTovHHGxaDhuuaryLbBGvAnaju+H/lzo8iut8BVDmpXRjRu7+SqpLQDvOfKeizimjHwt9S5qSR40YIF/J3z1tRE2lDQ1Ofhf9la/fKM3eqM3eqO/Jv0f17qmw/PyGT0AAAAASUVORK5CYII=" alt="Logo"></div><div id="sub"></div><table id="tb"></table></div></div>
-<div class="row"><button class="go" id="new">+ အတန်းသစ် ထည့်ရန်</button></div>
-<div id="form">
-<h2 id="fh"></h2>
-<div class="grid">
-<div id="sug"></div>
-<label class="full">ID<input id="fid"></label>
-<label>အမည်<input id="fname"></label><label>ပမာဏ<input id="famt" inputmode="decimal"></label>
-<label class="full">ငွေအမျိုးအစား<select id="fcur"><option value="MMK">MMK (မြန်မာကျပ်)</option><option value="¥">¥ (Japan Yen)</option><option value="₩">₩ (Korea Won)</option></select></label>
-<label class="full">ရက်စွဲ (စိတ်ကြိုက်ရိုက်ပါ)<input id="fdate"></label>
-<div id="extra"></div>
-<label class="full">မှတ်ချက်<input id="fnote"></label>
-</div>
-<div class="row"><button class="go" id="add"></button><button id="cancel">ပိတ်မည်</button><button id="del" hidden>ဖျက်မည်</button></div>
-</div>
-<div class="row"><button id="addcol">+ Column ထည့်ရန်</button><button id="undo" disabled>↶ ပြန်ယူမည်</button></div>
-<div class="row"><button id="rtot" hidden>ဖျက်ထားသော စုစုပေါင်း row ပြန်ပြမည်</button></div>
-<dialog id="act"><div id="atext"></div><div class="row"><button class="go" id="ayes">ဖျက်မည်</button><button id="ano">မဖျက်ပါ</button></div></dialog>
-<h2>Sheet ကို သိမ်းရန်</h2>
-<details id="hp"><summary>Save မလုပ်ခင် row / column ဖျောက်ရန်</summary>
-<h2>Column (အမှန်ခြစ်ဖြုတ်ရင် ဖျောက်ပါမယ်)</h2><div id="hc"></div>
-<h2>Row</h2><div id="hr"></div>
-<label><input type="checkbox" id="hinc">ဖျောက်ထားတဲ့ row ကိုလည်း စုစုပေါင်းမှာ ထည့်တွက်မည်</label>
-<button id="hall">အားလုံး ပြန်ပြမည်</button></details>
-<div class="row"><button class="go" id="spdf">PDF</button><button class="go" id="sjpg">JPEG</button><button id="sboth">နှစ်ခုလုံး</button></div>
-</div>
-</main>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-<script>
-// ▼▼▼ Firebase console ကရတဲ့ config ကို ဒီနေရာမှာ အစားထိုးပါ ▼▼▼
-const FIREBASE_CONFIG={
-  apiKey:"AIzaSyCVXCyr39RgVCcim6R-au6V02UB96Csuy8",
-  authDomain:"monthlystatement-mm.firebaseapp.com",
-  projectId:"monthlystatement-mm",
-  appId:"1:258098056344:web:ef4ec9c79af9d1abfd14ed"
-};
-// ▲▲▲
-const $=id=>document.getElementById(id),M=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-const now=new Date();let y=Math.max(2026,now.getFullYear()),m=now.getFullYear()<2026?0:now.getMonth(),edit=-1,data={},set={title:'လစဉ်ငွေစာရင်း'},col;
-let open=false,view='';const hideR=new Set(),hideC=new Set(),shown=(x,i)=>$('hinc').checked||!hideR.has(i);
-const say=t=>$('msg').textContent=t,key=()=>y+'-'+String(m+1).padStart(2,'0'),rows=k=>(data[k]&&data[k].rows)||[];
-const CUR=['MMK','¥','₩'],noteCur=n=>/japan|ဂျပန်/i.test(n)?'¥':/korea|ကိုရီး/i.test(n)?'₩':/myanmar|မြန်မာ/i.test(n)?'MMK':'',curOf=r=>noteCur(r.note||'')||(r.cur==='K'?'MMK':r.cur)||'MMK';
-const tot=a=>CUR.map(c=>a.reduce((s,r)=>s+(curOf(r)===c?r.amt:0),0)),fmt=n=>n.toLocaleString('en-US');
-function tr(cells,tag,nums){const t=document.createElement('tr');cells.forEach((c,i)=>{const d=document.createElement(tag||'td');d.textContent=c;if(nums.includes(i))d.className='n';t.append(d)});return t}
-const TH=[
-['မူလ အဖြူ','#ffffff','#ffffff','#4a2a6a','#f59a23','#fdebd0','transparent','#261a38'],
-['အနက်ခေါင်းစီး','#f4f4f4','#f4f4f4','#111111','#1f9d55','#e2f2e8','#000000','#ffffff'],
-['ညပြာ','#eef2fa','linear-gradient(180deg,#eef2fa,#dbe4f5)','#14284b','#d4af37','#f7ecc4','#0f1f3d','#ffffff'],
-['ရွှေရောင်','#fffaf0','linear-gradient(135deg,#fffaf0,#f8e7bd)','#8a6414','#c9972b','#f6e2ad','transparent','#5c420c'],
-['ကောင်းကင်ပြာ','#f0f9ff','linear-gradient(180deg,#d9efff,#ffffff 45%,#e6f5ff)','#1569a8','#38a3e0','#d3ecfb','transparent','#0d3f66'],
-['စိမ်းလန်း','#f2fbf4','linear-gradient(135deg,#e1f5e5,#ffffff 50%,#e9f7d9)','#23693c','#6cbf4b','#dcf0cf','transparent','#174526'],
-['ပန်းရောင်','#fff3f7','linear-gradient(135deg,#ffe3ee,#ffffff 50%,#ffeef4)','#a8325e','#ee7aa3','#fbd9e6','transparent','#701b3c'],
-['ခရမ်းနု','#f6f2ff','linear-gradient(180deg,#ebe2ff,#ffffff 50%,#efe8ff)','#53389e','#9b7ae8','#e4d9fc','transparent','#35216b'],
-['နေဝင်ချိန်','#fff6ee','linear-gradient(160deg,#ffe0c7,#fff8f0 45%,#ffe3e3)','#b4461f','#ff8a3d','#ffdfc2','transparent','#7a2b0e'],
-['ကော်ဖီ','#faf6f0','linear-gradient(135deg,#efe3d3,#fdfaf6 55%,#eadbc6)','#5a3e2b','#a9744f','#ecd9c0','#3b281c','#fff3e4']];
-function theme(){const t=TH[set.theme]||TH[0],s=$('sheet').style;['--sbg','--th','--acc','--tot','--hb','--ht'].forEach((v,i)=>s.setProperty(v,t[i+2]));$('theme').value=TH[set.theme]?set.theme:0;return t}
-const LB={no:'စဉ်',id:'ID',name:'အမည်',amt:'ပမာဏ',cur:'¤',date:'ရက်စွဲ',note:'မှတ်ချက်'};
-const lab=k=>(set.labels||{})[k]||LB[k]||((set.cols||[]).find(c=>c.k===k)||{}).name||k;
-const keys=()=>['no','id','name','amt','cur','date',...(set.cols||[]).map(c=>c.k),'note'];
-const val=(r,k)=>k==='amt'?fmt(r.amt):k==='cur'?curOf(r):k in LB?r[k]:(r.x||{})[k]||'';
-let extraSig='';
-function fields(){for(const k of ['id','name','amt','cur','date','note']){const l=$('f'+k).parentElement.firstChild;l.textContent=k==='cur'?'ငွေအမျိုးအစား':lab(k)}
- const sig=JSON.stringify(set.cols||[]);if(sig===extraSig)return;extraSig=sig;$('extra').textContent='';
- (set.cols||[]).forEach(c=>{const l=document.createElement('label'),i=document.createElement('input');l.className='full';i.id='x_'+c.k;l.append(c.name,i);$('extra').append(l)})}
-function render(){
- theme();fields();$('rtot').hidden=!(set.noTot||[]).length;$('addcol').hidden=m<0;
- const v=(col&&col.path||$('psel').value)+'|'+y+'|'+m;if(v!==view){view=v;hideR.clear();hideC.clear()}
- [...$('tabs').children].forEach((b,i)=>b.classList.toggle('on',i===(m<0?12:m)));
- $('form').hidden=m<0||!open;$('new').hidden=m<0||open;$('st').textContent=set.title;if(set.logo)$('img').src=set.logo;
- $('sub').textContent=m<0?y+' တစ်နှစ်တာ အနှစ်ချုပ်':M[m]+' '+y+' Slip Sheet';
- const tb=$('tb');tb.textContent='';const h=tb.createTHead(),b=tb.createTBody(),f=tb.createTFoot();
- if(m<0){h.append(tr(['လ','အရေအတွက်',...CUR],'th',[1,2,3,4]));let all=[];
-  M.forEach((n,i)=>{const r=rows(y+'-'+String(i+1).padStart(2,'0'));if(shown(n,i))all=all.concat(r);b.append(tr([n+' '+y,r.filter(x=>x.amt||!x.c).length,...tot(r).map(fmt)],'td',[1,2,3,4]))});
-  f.append(tr(['စုစုပေါင်း',all.filter(x=>x.amt||!x.c).length,...tot(all).map(fmt)],'td',[1,2,3,4]))}
- else{const K=keys(),n=K.indexOf('amt');h.append(tr(K.map(lab),'th',[n]));[...h.rows[0].cells].forEach((c,i)=>c.dataset.k=K[i]);
-  rows(key()).forEach((r,i)=>{const e=tr(K.map(k=>k==='no'?i+1:val(r,k)),'td',[n]);e.dataset.i=i;b.append(e)});
-  if(!rows(key()).length){const e=tr(['စာရင်း မရှိသေးပါ။'],'td',[]);e.firstChild.colSpan=K.length;b.append(e)}
-  tot(rows(key()).filter(shown)).forEach((v,i)=>{if((set.noTot||[]).includes(CUR[i]))return;const e=tr(['စုစုပေါင်း',fmt(v),CUR[i],''],'td',[1]);e.dataset.c=CUR[i];e.firstChild.colSpan=3;e.lastChild.colSpan=K.length-5;f.append(e)})}
- applyHide(h,b,f);
-}
-function applyHide(h,b,f){
- const heads=[...h.rows[0].cells],data_=[...b.rows].filter(r=>r.cells.length>1);
- const box=(el,list,set_,label)=>{el.textContent='';list.forEach((x,i)=>{const l=document.createElement('label'),c=document.createElement('input');c.type='checkbox';c.checked=!set_.has(i);
-  c.onchange=()=>{c.checked?set_.delete(i):set_.add(i);render()};l.append(c,label(x,i));el.append(l)})};
- box($('hc'),heads,hideC,x=>x.textContent==='¤'?'ငွေအမျိုးအစား':x.textContent);
- box($('hr'),data_,hideR,(r,i)=>m<0?r.cells[0].textContent:(i+1)+'. '+r.cells[2].textContent);
- let n=0;data_.forEach((r,i)=>{r.hidden=hideR.has(i);if(m>=0&&!r.hidden)r.cells[0].textContent=++n});
- [h.rows[0],...data_].forEach(r=>[...r.cells].forEach((c,i)=>c.hidden=hideC.has(i)));
- [...f.rows].forEach(r=>{const c=[...r.cells];
-  if(m<0)return c.forEach((x,i)=>x.hidden=hideC.has(i));
-  const span=a=>a.filter(i=>!hideC.has(i)).length,put_=(x,k)=>{x.hidden=!k;if(k)x.colSpan=k};
-  put_(c[0],span([0,1,2]));put_(c[3],span([...Array(h.rows[0].cells.length).keys()].slice(5)));c[1].hidden=hideC.has(3);c[2].hidden=hideC.has(4);
-  if(hideC.has(4))c[1].textContent+=' '+c[2].textContent;r.hidden=hideC.has(3)});
-}
-function clear(){edit=-1;auto=false;['fid','fname','famt','fnote'].forEach(i=>$(i).value='');$('fdate').value='';$('extra').querySelectorAll('input').forEach(i=>i.value='');$('fcur').value='MMK';$('fcur').disabled=false;
- $('fh').textContent='စာရင်းအသစ်';$('add').textContent='ထည့်ပြီး သိမ်းမည်';$('del').hidden=true;$('sug').textContent='';$('del').textContent='ဖျက်မည်'}
-// ရှေ့လက လူစာရင်းကို နောက်လတွေဆီ အလိုလို ဖြည့်ခြင်း (ပမာဏနဲ့ ရက်စွဲ မပါ)
-const isM=k=>/^\d{4}-\d\d$/.test(k),pid=r=>norm(r.id||'')||'n:'+(r.name||'').trim();
-const prevK=k=>+k.slice(5)>1?k.slice(0,5)+String(+k.slice(5)-1).padStart(2,'0'):'';
-const xs=x=>JSON.stringify(Object.entries(x||{}).filter(e=>e[1]).sort());
-function carry(){
- for(const yr of new Set(Object.keys(data).filter(isM).map(k=>k.slice(0,4))))
-  for(let i=2;i<=12;i++){const k=yr+'-'+String(i).padStart(2,'0'),src=new Map(),doc=data[k]||{rows:[]},skip=doc.skip||[];
-   for(const r of rows(prevK(k)))if(!src.has(pid(r)))src.set(pid(r),r);
-   let changed=false;const a=[];
-   for(const r of rows(k)){const o=src.get(pid(r));
-    if(r.c&&!o&&!r.amt&&!r.date){changed=true;continue}
-    if(r.c&&o){const n={...r,id:o.id||'',name:o.name,note:o.note||'',x:o.x||{},cur:r.amt?r.cur||'MMK':curOf(o)};
-     if(n.id!==r.id||n.name!==r.name||n.note!==r.note||n.cur!==r.cur||xs(n.x)!==xs(r.x)){changed=true;a.push(n);continue}}
-    a.push(r)}
-   const have=new Set(a.map(pid));
-   for(const [p,o] of src)if(!have.has(p)&&!skip.includes(p)){changed=true;a.push({id:o.id||'',name:o.name,amt:0,date:'',note:o.note||'',cur:curOf(o),x:o.x||{},c:1})}
-   if(changed)put(k,{...doc,rows:a},true)}}
-// ဖျက်ထားတဲ့ လူကို ပြန်မဖြည့်ဖို့ မှတ်ထားခြင်း
-function keepSkip(k,val){const now_=new Set(val.rows.map(pid)),before=new Set(rows(prevK(k)).map(pid)),skip=new Set((data[k]&&data[k].skip)||[]);
- for(const r of rows(k))if(!now_.has(pid(r))&&before.has(pid(r)))skip.add(pid(r));
- now_.forEach(p=>skip.delete(p));return {...val,skip:[...skip]}}
-let queue=Promise.resolve();
-const hist=[];
-function put(id,val,quiet){const c=col;if(!quiet&&isM(id))val=keepSkip(id,val);if(!quiet){hist.push({c,id,prev:data[id]||{rows:[]}});if(hist.length>50)hist.shift();$('undo').disabled=false}data[id]=val;say('သိမ်းနေပါတယ်…');if(!quiet&&isM(id))carry();
- return queue=queue.then(async()=>{try{await c.doc(id).set(val);say('အကောင့်ထဲ သိမ်းပြီးပါပြီ။');return true}
- catch(e){say('မသိမ်းနိုင်ပါ။ အင်တာနက်ကို စစ်ပြီး ထပ်သိမ်းပါ။');return false}}).then(ok=>{if(!$('tb').querySelector('input'))render();return ok})}
-const norm=v=>v.replace(/[၀-၉]/g,d=>d.charCodeAt(0)-4160).trim();
-function known(id){id=norm(id);if(!id)return '';if(set.names&&set.names['k'+id])return set.names['k'+id];
- for(const k of Object.keys(data).sort().reverse()){const r=rows(k).find(r=>norm(r.id)===id);if(r)return r.name}return ''}
-function learn(id,name){id=norm(id);if(!id||!name||(set.names&&set.names['k'+id]===name))return;set={...set,names:{...set.names,['k'+id]:name}};put('settings',set,true)}
-let auto=false;
-$('fid').oninput=()=>{const n=known($('fid').value);if(n&&(auto||!$('fname').value)){$('fname').value=n;auto=true}else if(!n&&auto){$('fname').value='';auto=false}};
-$('fname').oninput=()=>auto=false;
-const num=v=>{const t=v.replace(/[၀-၉]/g,d=>d.charCodeAt(0)-4160).replace(/,/g,'').trim();return t&&isFinite(t)?Number(t):NaN};
-$('add').onclick=async()=>{
- const amt=$('famt').value.trim()?num($('famt').value):0,name=$('fname').value.trim();
- if(!name||isNaN(amt))return say('အမည်နဲ့ ပမာဏ (ဂဏန်း) ဖြည့်ပါ။');
- const r={id:$('fid').value.trim(),name,amt,date:$('fdate').value.trim(),note:$('fnote').value.trim()};r.cur=noteCur(r.note)||$('fcur').value;r.x={};(set.cols||[]).forEach(c=>r.x[c.k]=$('x_'+c.k).value.trim());const a=[...rows(key())];
- if(edit>=0){const o=a[edit];if(o.c&&o.id===r.id&&o.name===r.name&&o.note===r.note&&xs(o.x)===xs(r.x))r.c=1}
- edit<0?a.push(r):a[edit]=r;learn(r.id,r.name);const was=edit;clear();if(was>=0)open=false;put(key(),{rows:a});render();if(open)$('fid').focus()};
-$('fnote').addEventListener('input',()=>{const c=noteCur($('fnote').value);if(c)$('fcur').value=c;$('fcur').disabled=!!c});
-$('hinc').onchange=()=>render();
-$('hall').onclick=()=>{hideR.clear();hideC.clear();render()};
-$('cancel').onclick=()=>{open=false;clear();render()};
-$('new').onclick=()=>{open=true;clear();render();$('fid').focus()};
-// suggestions from this project, most used first
-const F={fid:'id',fname:'name',famt:'amt',fdate:'date',fnote:'note'};
-function suggest(el){const f=F[el.id],n={};
- for(const k in data)for(const r of rows(k)){const v=String(r[f]??'');if(v&&v!=='0')n[v]=(n[v]||0)+1}
- if(f==='id'||f==='name')for(const k in set.names||{}){const v=f==='id'?k.slice(1):set.names[k];n[v]=n[v]||1}
- const q=el.value.trim().toLowerCase(),box=$('sug');box.textContent='';
- Object.keys(n).filter(v=>v.toLowerCase().includes(q)&&v.toLowerCase()!==q).sort((a,b)=>n[b]-n[a]||a.localeCompare(b)).slice(0,8).forEach(v=>{
-  const b=document.createElement('button');b.type='button';b.textContent=f==='id'&&known(v)?v+' '+known(v):v;
-  b.onpointerdown=e=>e.preventDefault();b.onclick=()=>{el.value=v;el.dispatchEvent(new Event('input'));box.textContent=''};box.append(b)});
- (el.id==="fname"?$("famt"):el).parentElement.after(box)}
-for(const i in F){$(i).addEventListener('focus',()=>suggest($(i)));$(i).addEventListener('input',()=>suggest($(i)));$(i).autocomplete='off'}
-$('del').onclick=async()=>{if($('del').textContent==='ဖျက်မည်')return $('del').textContent='သေချာရင် ထပ်နှိပ်ပါ';
- const a=rows(key()).filter((_,i)=>i!==edit);hideR.clear();open=false;clear();put(key(),{rows:a});render()};
-const setS=o=>{set={...set,...o};put('settings',set);render()};
-$('tb').onclick=e=>{const th=e.target.closest('th');
- if(th&&th.dataset.k){const k=th.dataset.k,n=prompt('ခေါင်းစဉ်အသစ်',lab(k));if(n&&n.trim()){k in LB?setS({labels:{...set.labels,[k]:n.trim()}}):setS({cols:set.cols.map(c=>c.k===k?{k,name:n.trim()}:c)})}return}
- const td=e.target.closest('td'),t=td&&td.closest('tr[data-i]');if(!t||td.querySelector('input,select'))return;
- const i=+t.dataset.i,k=key(),col_=td.cellIndex,r=rows(k)[i];
- if(!col_){edit=i;['id','name','amt','date','note'].forEach(f=>$('f'+f).value=r[f]);$('fcur').value=curOf(r);$('fcur').disabled=!!noteCur(r.note);fields();(set.cols||[]).forEach(c=>$('x_'+c.k).value=(r.x||{})[c.k]||'');$('fh').textContent='စဉ် '+(i+1)+' ကို ပြင်နေပါတယ်';$('add').textContent='ပြင်ဆင်ချက် သိမ်းမည်';$('del').hidden=false;open=true;render();$('form').scrollIntoView();return}
- const f=keys()[col_],own=!(f in LB),old=own?(r.x||{})[f]||'':r[f];
- if(f==='cur'&&noteCur(r.note))return say('ဒီအတန်းက မှတ်ချက်ထဲက နိုင်ငံအလိုက် ငွေအမျိုးအစား သတ်မှတ်ထားပါတယ်။');
- const inp=document.createElement(f==='cur'?'select':'input');if(f==='cur')CUR.forEach(c=>inp.add(new Option(c,c)));inp.value=f==='cur'?curOf(r):old;if(f==='amt')inp.inputMode='decimal';
- td.textContent='';td.append(inp);inp.focus();let done=false;
- const finish=save=>{if(done)return;done=true;let v=inp.value.trim();inp.remove();
-  if(f==='amt')v=v?num(v):0;
-  if(!save||v===old)return render();
-  if((f==='amt'&&isNaN(v))||(f==='name'&&!v)){say('အမည်နဲ့ ပမာဏ (ဂဏန်း) မှန်အောင် ဖြည့်ပါ။');return render()}
-  const a=[...rows(k)];a[i]=own?{...a[i],x:{...a[i].x,[f]:v}}:{...a[i],[f]:v};if(f==='id'&&known(v))a[i].name=known(v);if(!['amt','date','cur'].includes(f))delete a[i].c;put(k,{rows:a});if(f==='id'||f==='name')learn(a[i].id,a[i].name);clear();render()};
- inp.onblur=()=>finish(true);if(f==='cur')inp.onchange=()=>finish(true);inp.onkeydown=x=>{if(x.key==='Enter')finish(true);if(x.key==='Escape')finish(false)}};
-let timer,held=null,moved=false,sx,sy,yes;
-const ask=(t,fn)=>{$('atext').textContent=t;yes=fn;$('act').showModal()};
-$('ayes').onclick=()=>{$('act').close();yes()};$('ano').onclick=()=>$('act').close();
-const target=el=>el.closest('tbody tr[data-i],tfoot tr[data-c],th[data-k]');
-function remove(el){if(!el||m<0)return;const k=key();
- if(el.dataset.i!==undefined){const i=+el.dataset.i;ask('စဉ် '+(i+1)+' “'+rows(k)[i].name+'” ကို ဖျက်မလား။',()=>{hideR.clear();open=false;clear();put(k,{rows:rows(k).filter((_,j)=>j!==i)});render()})}
- else if(el.dataset.c)ask(el.dataset.c+' စုစုပေါင်း row ကို ဖျက်မလား။',()=>setS({noTot:[...(set.noTot||[]),el.dataset.c]}));
- else if(!(el.dataset.k in LB))ask('“'+lab(el.dataset.k)+'” column ကို ဖျက်မလား။',()=>{hideC.clear();setS({cols:set.cols.filter(c=>c.k!==el.dataset.k)})})}
-let touched=0;
-$('tb').addEventListener('touchstart',e=>{touched=Date.now();clearTimeout(timer);const el=target(e.target);if(!el||e.target.closest('input,select')||e.touches.length>1)return;
- sx=e.touches[0].clientX;sy=e.touches[0].clientY;moved=false;timer=setTimeout(()=>{held=el;el.classList.add('held');navigator.vibrate&&navigator.vibrate(30)},500)},{passive:true});
-$('tb').addEventListener('touchmove',e=>{const p=e.touches[0],far=Math.hypot(p.clientX-sx,p.clientY-sy)>10;if(!held){if(far)clearTimeout(timer);return}
- e.preventDefault();if(far)moved=true;if(!moved||held.dataset.i===undefined)return;
- const o=document.elementFromPoint(p.clientX,p.clientY),r=o&&o.closest('#tb tbody tr[data-i]');if(r&&r!==held){const b=held.parentNode,a=[...b.children];a.indexOf(r)>a.indexOf(held)?r.after(held):r.before(held)}},{passive:false});
-function release(e,cancel){clearTimeout(timer);if(!held)return;if(e.cancelable)e.preventDefault();const el=held;held=null;el.classList.remove('held');
- if(cancel)return render();if(!moved)return remove(el);if(el.dataset.i===undefined)return;
- const k=key(),old=rows(k),a=[...el.parentNode.children].map(t=>old[+t.dataset.i]);hideR.clear();open=false;clear();
- if(a.some((r,i)=>r!==old[i]))put(k,{rows:a});render()}
-$('tb').addEventListener('touchend',e=>release(e));$('tb').addEventListener('touchcancel',e=>release(e,true));
-$('tb').addEventListener('contextmenu',e=>{e.preventDefault();if(Date.now()-touched>2000)remove(target(e.target))});
-TH.forEach((t,i)=>$('theme').add(new Option((i+1)+'. '+t[0],i)));
-$('theme').onchange=()=>setS({theme:+$('theme').value});
-$('addcol').onclick=()=>{const n=prompt('Column အမည်');if(n&&n.trim()){hideC.clear();setS({cols:[...(set.cols||[]),{k:'c'+Date.now(),name:n.trim()}]})}};
-$('rtot').onclick=()=>setS({noTot:[]});
-$('undo').onclick=()=>{const h=hist.pop();$('undo').disabled=!hist.length;if(!h||h.c.path!==col.path)return;
- if(h.id==='settings'){set=h.prev;$('title').value=set.title||'';$('img').src=set.logo||$('img').dataset.d}
- hideR.clear();hideC.clear();open=false;clear();put(h.id,h.prev,true);carry();render()};
-$('img').dataset.d=$('img').getAttribute('src');
-$('title').onchange=()=>{set={...set,title:$('title').value.trim()||'လစဉ်ငွေစာရင်း'};render();put('settings',set)};
-$('logo').onchange=()=>{const f=$('logo').files[0];if(!f)return;const i=new Image();i.onload=()=>{const c=document.createElement('canvas'),s=240/Math.max(i.width,i.height);c.width=i.width*s;c.height=i.height*s;c.getContext('2d').drawImage(i,0,0,c.width,c.height);set={...set,logo:c.toDataURL('image/png')};render();put('settings',set)};i.src=URL.createObjectURL(f)};
-[...M,'တစ်နှစ်စာ အနှစ်ချုပ်'].forEach((n,i)=>{const b=document.createElement('button');b.textContent=n;if(i===12)b.id='yr';b.onclick=()=>{m=i===12?-1:i;open=false;clear();render()};$('tabs').append(b)});
-for(let i=2026;i<=Math.max(2030,y+3);i++)$('year').add(new Option(i,i));$('year').value=y;
-$('year').onchange=()=>{y=+$('year').value;open=false;clear();render()};
-const out=async f=>{say('File ပြင်ဆင်နေပါတယ်…');
- const s=$('sheet'),tb=$('tb');
- try{await document.fonts.ready;s.classList.add('exp');s.style.width='760px';s.style.minHeight='1075px';$('wrap').style.overflow='visible';
-  let z=13;tb.style.fontSize=z+'px';while(tb.offsetWidth>s.clientWidth-56&&z>8)tb.style.fontSize=(z-=.5)+'px';if(tb.offsetWidth>s.clientWidth-56)s.classList.add('wrap');
-  const c=await html2canvas(s,{scale:2,backgroundColor:'#fff',windowWidth:800});
-  const a4=document.createElement('canvas');a4.width=1588;a4.height=2246;const g=a4.getContext('2d');g.fillStyle=theme()[1];g.fillRect(0,0,1588,2246);
-  const k=Math.min(1588/c.width,2246/c.height);g.drawImage(c,(1588-c.width*k)/2,0,c.width*k,c.height*k);
-  let blob;if(f==='jpg')blob=await new Promise(r=>a4.toBlob(r,'image/jpeg',.94));
-  else{const p=new jspdf.jsPDF('p','pt','a4');p.addImage(a4.toDataURL('image/jpeg',.94),'JPEG',0,0,595.28,841.89);blob=p.output('blob')}
-  const l=document.createElement('a');l.href=URL.createObjectURL(blob);l.download='statement-'+(m<0?y+'-summary':key())+'.'+f;l.click();say(f.toUpperCase()+' file သိမ်းပြီးပါပြီ။')}
- catch(e){say('File မသိမ်းရသေးပါ။ ထပ်ကြိုးစားပါ။')}
- finally{s.classList.remove('exp','wrap');$('wrap').style.overflow='';s.style.width=s.style.minHeight=tb.style.fontSize=''}};
-$('spdf').onclick=()=>out('pdf');$('sjpg').onclick=()=>out('jpg');$('sboth').onclick=async()=>{await out('jpg');await out('pdf')};
-(()=>{
- if(FIREBASE_CONFIG.apiKey.startsWith('PASTE'))return say('Setup မပြီးသေးပါ။ HTML file ထဲမှာ Firebase config ထည့်ပါ။');
- firebase.initializeApp(FIREBASE_CONFIG);const auth=firebase.auth();
- const fail=e=>say(({'auth/invalid-credential':'Email သို့မဟုတ် password မှားနေပါတယ်။','auth/email-already-in-use':'ဒီ email နဲ့ အကောင့်ရှိပြီးသားပါ။ Login ဝင်ပါ။','auth/weak-password':'Password အနည်းဆုံး ၆ လုံး ထားပါ။','auth/invalid-email':'Email ပုံစံ မမှန်ပါ။','auth/account-exists-with-different-credential':'ဒီ email ကို အခြားနည်းနဲ့ ဖွင့်ထားပါတယ်။ အဲ့ဒီနည်းနဲ့ ဝင်ပါ။','auth/popup-blocked':'Popup ပိတ်ထားပါတယ်။ Chrome သို့မဟုတ် Safari နဲ့ ဖွင့်ပါ။'})[e.code]||'ဝင်လို့မရပါ ('+e.code+')');
- $('google').onclick=()=>auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(fail);
- $('facebook').onclick=()=>auth.signInWithPopup(new firebase.auth.FacebookAuthProvider()).catch(fail);
- $('login').onclick=()=>auth.signInWithEmailAndPassword($('em').value.trim(),$('pw').value).catch(fail);
- $('signup').onclick=()=>auth.createUserWithEmailAndPassword($('em').value.trim(),$('pw').value).catch(fail);
- $('reset').onclick=()=>auth.sendPasswordResetEmail($('em').value.trim()).then(()=>say('အကောင့်ရှိရင် password ပြောင်းဖို့ email ရောက်ပါမယ်။')).catch(fail);
- $('out').onclick=()=>auth.signOut();
- let was=false;
- auth.onAuthStateChanged(async u=>{
-  if(!u){if(was)return location.reload();$('gate').hidden=false;return say('')}
-  was=true;$('gate').hidden=true;say('စာရင်း ဖတ်နေပါတယ်…');
-  const root=firebase.firestore().collection('users').doc(u.uid),logo0=$('img').src,names={};
-  const ref=p=>p==='old'?root.collection('statements'):root.collection('projects').doc(p).collection('statements');
-  const list=()=>{$('psel').textContent='';$('psel').add(new Option('— Project မရွေးရသေးပါ —',''));for(const p in names)$('psel').add(new Option(names[p],p))};
-  async function open_(p){
-   $('app').classList.add('noproj');$('psel').value=p;$('pdel').hidden=!p;$('pdel').dataset.sure='';$('pdel').textContent='ဒီ Project ကို ဖျက်မည်';view='';if(!p)return say('Project အသစ်ဆောက်ပါ သို့မဟုတ် ရွေးပါ။');
-   say('စာရင်း ဖတ်နေပါတယ်…');
-   try{await queue;const docs=(await ref(p).get()).docs;if($('psel').value!==p)return;
-    col=ref(p);data={};docs.forEach(d=>data[d.id]=d.data());set=data.settings||{title:p==='old'?'လစဉ်ငွေစာရင်း':names[p]};data.settings=set;hist.length=0;$('undo').disabled=true;
-    $('title').value=set.title;$('img').src=set.logo||logo0;$('logo').value='';
-    try{localStorage.setItem('proj-'+u.uid,p)}catch(e){}
-    $('app').classList.remove('noproj');say('');open=false;clear();carry();render()}
-   catch(e){say('Project ကို ဖတ်မရပါ ('+e.code+')။')}}
-  $('psel').onchange=()=>open_($('psel').value);
-  $('pdel').onclick=async()=>{const p=$('psel').value,b=$('pdel');if(!p)return;
-   if(b.dataset.sure!==p){b.dataset.sure=p;b.textContent='“'+names[p]+'” နဲ့ စာရင်းအားလုံး ဖျက်ဖို့ ထပ်နှိပ်ပါ';return}
-   b.disabled=true;say('ဖျက်နေပါတယ်…');
-   try{await queue;const docs=(await ref(p).get()).docs;await Promise.all(docs.map(d=>ref(p).doc(d.id).delete()));
-    if(p!=='old')await root.collection('projects').doc(p).delete();delete names[p];list();await open_('');say('Project ဖျက်ပြီးပါပြီ။')}
-   catch(e){say('မဖျက်နိုင်ပါ ('+e.code+')။')}b.disabled=false};
-  $('pnew').onclick=async()=>{const n=$('pname').value.trim();if(!n)return say('Project အမည် ရိုက်ထည့်ပါ။');
-   $('pnew').disabled=true;say('Project ဆောက်နေပါတယ်…');
-   try{const d=root.collection('projects').doc();await d.set({name:n,created:Date.now()});names[d.id]=n;$('pname').value='';list();await open_(d.id)}
-   catch(e){say('Project မဆောက်နိုင်ပါ ('+e.code+')။')}$('pnew').disabled=false};
-  try{const [ps,old]=await Promise.all([root.collection('projects').get(),root.collection('statements').get()]);
-   if(!old.empty)names.old='ယခင်စာရင်း';
-   ps.docs.sort((x,z)=>x.data().created-z.data().created).forEach(d=>names[d.id]=d.data().name);
-   $('wimg').src=u.photoURL||logo0;$('wname').textContent=u.displayName||u.email||'အသုံးပြုသူ';
-   list();$('app').classList.add('noproj');$('app').hidden=false;
-   let last='';try{last=localStorage.getItem('proj-'+u.uid)}catch(e){}
-   await open_(names[last]?last:'');
-  }catch(e){say('စာရင်းကို ဖတ်မရပါ ('+e.code+')။ Firestore setup ကို စစ်ပါ။')}
- });
-})();
-</script>
+<html lang="my" data-mode="auto" data-palette="navy">
+<head>
+  <meta charset="utf-8">
+  <title>MonthlyStatement — လစဉ်ငွေစာရင်း</title>
+  <meta name="description" content="Burmese monthly statement and slip sheet mobile app. Manage MMK, ¥, ₩ entries, yearly summaries, and export crisp A4 PDF or JPEG slip sheets.">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <meta name="theme-color" id="meta-theme-color" content="#0F2942">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="MonthlyStatement">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/png" href="./icons/favicon.png">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Myanmar:wght@400;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css">
+  <script>
+    // Apply saved appearance immediately before first paint to avoid flicker
+    try {
+      const m = localStorage.getItem('ms_mode') || 'auto';
+      const p = localStorage.getItem('ms_palette') || 'navy';
+      document.documentElement.dataset.mode = m;
+      document.documentElement.dataset.palette = p;
+    } catch (e) {}
+  </script>
+</head>
+<body>
+
+  <!-- ===================== SPLASH SCREEN ===================== -->
+  <div id="splash" aria-label="Loading MonthlyStatement">
+    <div class="splash-emblem">
+      <img src="./icons/logo-odm.png" alt="MonthlyStatement Logo">
+    </div>
+    <h2 class="splash-title">MonthlyStatement</h2>
+    <p class="splash-sub">လစဉ်ငွေစာရင်း စီမံခန့်ခွဲမှု</p>
+    <div class="splash-bar" role="progressbar" aria-label="Loading"></div>
+  </div>
+
+  <!-- ===================== TOAST STATUS ===================== -->
+  <div id="toast" role="status" aria-live="polite">
+    <span class="dot"></span>
+    <span id="msg"></span>
+  </div>
+
+  <!-- ===================== WELCOME / ONBOARDING SCREEN ===================== -->
+  <section id="welcome" hidden>
+    <header class="welcome-top">
+      <div class="brand-lockup">
+        <div class="brand-badge"><img src="./icons/logo-odm.png" alt="ODM"></div>
+        <div>
+          <span class="brand-name">MonthlyStatement</span>
+          <span class="brand-tag">Smart Slip Sheet &amp; Ledger</span>
+        </div>
+      </div>
+      <button type="button" class="btn-ghost-sm" id="w-skip">ကျော်မည်</button>
+    </header>
+
+    <div class="welcome-stage">
+      <div class="welcome-track" id="w-track">
+        <!-- Slide 1 -->
+        <article class="welcome-slide">
+          <div class="onboard-visual">
+            <div class="ov-top">
+              <span class="ov-label">Monthly Overview</span>
+              <span class="ov-pill">Cloud Sync</span>
+            </div>
+            <div>
+              <div class="ov-balance num">2,450,000 MMK</div>
+              <div class="ov-cur-row">
+                <span class="ov-cur-chip num">¥ 85,000</span>
+                <span class="ov-cur-chip num">₩ 420,000</span>
+              </div>
+            </div>
+            <div class="ov-mini-list">
+              <div class="ov-mini-row">
+                <div><strong>Aung Kyaw</strong><small>ID 001 · Japan</small></div>
+                <strong class="num">¥ 45,000</strong>
+              </div>
+            </div>
+          </div>
+          <h1>လစဉ်ငွေစာရင်းကို<br>သပ်ရပ်စွာ စီမံခန့်ခွဲပါ</h1>
+          <p>MMK၊ ဂျပန်ယန်း (¥) နှင့် ကိုရီးယားဝမ် (₩) စာရင်းများကို Project အလိုက် တစ်နေရာတည်းတွင် လွယ်ကူစွာ မှတ်တမ်းတင်နိုင်ပါသည်။</p>
+        </article>
+
+        <!-- Slide 2 -->
+        <article class="welcome-slide">
+          <div class="onboard-visual">
+            <div class="ov-top">
+              <span class="ov-label">Smart Carry-Forward</span>
+              <span class="ov-pill">Auto Roster</span>
+            </div>
+            <div class="ov-mini-list">
+              <div class="ov-mini-row">
+                <div><strong>May 2026 → Jun 2026</strong><small>လူစာရင်း အလိုလို ကူးပြောင်းပေး</small></div>
+                <span class="ov-pill">Auto</span>
+              </div>
+              <div class="ov-mini-row">
+                <div><strong>ID ဖြည့်ရုံဖြင့် အမည်ပေါ်</strong><small>မှတ်ချက်အလိုက် ငွေကြေးရွေးပေး</small></div>
+                <span class="ov-pill">Smart</span>
+              </div>
+              <div class="ov-mini-row">
+                <div><strong>တစ်နှစ်တာ အနှစ်ချုပ်</strong><small>၁၂ လစာ နှိုင်းယှဉ်ဇယား</small></div>
+                <span class="ov-pill">Yearly</span>
+              </div>
+            </div>
+          </div>
+          <h1>လတိုင်း ပြန်ရိုက်စရာမလို<br>အလိုလို ရှေ့ဆက်ဖြည့်ပေး</h1>
+          <p>ရှေ့လက စာရင်းဝင်များကို နောက်လဆီ အလိုလို ဖြည့်သွင်းပေးပြီး ID ရိုက်ရုံဖြင့် အမည်မှတ်မိစေသော စနစ် ပါဝင်ပါသည်။</p>
+        </article>
+
+        <!-- Slide 3 -->
+        <article class="welcome-slide">
+          <div class="onboard-visual">
+            <div class="ov-top">
+              <span class="ov-label">A4 Slip Sheet Export</span>
+              <span class="ov-pill">10 Themes</span>
+            </div>
+            <div class="ov-sheet-mock">
+              <div class="ov-sheet-head">
+                <span>လစဉ်ငွေစာရင်း</span>
+                <span style="color:#d97706">A4 HD</span>
+              </div>
+              <div class="ov-sheet-bars">
+                <div></div>
+                <div></div>
+                <div></div>
+                <div></div>
+              </div>
+            </div>
+            <div class="ov-export-badges">
+              <span>PDF Save</span>
+              <span>JPEG Save</span>
+              <span>Quick Share</span>
+            </div>
+          </div>
+          <h1>လှပသော A4 Slip Sheet<br>PDF &amp; JPEG တစ်ချက်နှိပ် ထုတ်</h1>
+          <p>Sheet ဒီဇိုင်း ၁၀ မျိုး ရွေးချယ်နိုင်ပြီး မလိုအပ်သော Row / Column များကို ဖျောက်ကာ ကြည်လင်သော A4 ဖိုင်အဖြစ် မျှဝေနိုင်ပါသည်။</p>
+        </article>
+      </div>
+
+      <div class="welcome-dots" id="w-dots" role="tablist" aria-label="Onboarding slides">
+        <button type="button" class="active" data-slide="0" aria-label="Slide 1"></button>
+        <button type="button" data-slide="1" aria-label="Slide 2"></button>
+        <button type="button" data-slide="2" aria-label="Slide 3"></button>
+      </div>
+    </div>
+
+    <footer class="welcome-footer">
+      <button type="button" class="btn btn-primary btn-full" id="w-next">ရှေ့ဆက်မည်</button>
+    </footer>
+  </section>
+
+  <!-- ===================== AUTH GATE SCREEN ===================== -->
+  <section id="gate" hidden>
+    <div class="auth-header">
+      <div class="auth-logo"><img src="./icons/logo-odm.png" alt="MonthlyStatement"></div>
+      <h1>MonthlyStatement</h1>
+      <p>သင့်စာရင်းများကို Cloud တွင် လုံခြုံစွာ သိမ်းဆည်းပါ</p>
+    </div>
+
+    <div class="auth-card">
+      <div class="seg-control" id="auth-tabs" role="tablist">
+        <button type="button" class="active" data-auth="login">အကောင့်ဝင်မည်</button>
+        <button type="button" data-auth="signup">အကောင့်အသစ်</button>
+      </div>
+
+      <div id="auth-alert" class="auth-alert" hidden></div>
+
+      <form class="auth-form" id="auth-form" onsubmit="return false">
+        <label class="field">
+          <span>Email လိပ်စာ</span>
+          <input class="input" id="em" type="email" autocomplete="email" placeholder="name@example.com">
+        </label>
+        <label class="field">
+          <span>Password (အနည်းဆုံး ၆ လုံး)</span>
+          <div class="pw-wrap">
+            <input class="input" id="pw" type="password" autocomplete="current-password" placeholder="••••••••">
+            <button type="button" class="pw-toggle" id="pw-eye" aria-label="Toggle password visibility">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+        </label>
+        <button type="submit" class="btn btn-primary btn-full" id="login">အကောင့်ဝင်မည်</button>
+        <button type="button" class="btn btn-primary btn-full" id="signup" hidden>အကောင့်အသစ် ဖွင့်မည်</button>
+      </form>
+
+      <div class="auth-divider"><span>သို့မဟုတ်</span></div>
+
+      <div class="social-stack">
+        <button type="button" class="btn btn-social btn-full" id="google">
+          <svg width="18" height="18" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.745 12.27c0-.79-.07-1.54-.19-2.27h-11.3v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/><path fill="#34A853" d="M12.255 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96h-3.98v3.09C3.515 21.3 7.565 24 12.255 24z"/><path fill="#FBBC05" d="M5.525 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62h-3.98a11.86 11.86 0 0 0 0 10.76l3.98-3.09z"/><path fill="#EA4335" d="M12.255 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C18.205 1.19 15.495 0 12.255 0c-4.69 0-8.74 2.7-10.71 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/></svg>
+          Google (Gmail) ဖြင့် ဝင်မည်
+        </button>
+        <button type="button" class="btn btn-social btn-full" id="facebook">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="#1877F2"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
+          Facebook ဖြင့် ဝင်မည်
+        </button>
+      </div>
+
+      <div class="auth-links">
+        <button type="button" class="btn-ghost-sm" id="reset">Password မေ့နေပါသလား?</button>
+        <button type="button" class="btn-ghost-sm" id="show-welcome">မိတ်ဆက်ကြည့်မည်</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== MAIN MOBILE APP SHELL ===================== -->
+  <div id="app" hidden>
+
+    <!-- Sticky Top App Bar -->
+    <header class="topbar">
+      <button type="button" class="proj-pill" id="open-proj-sheet" aria-label="Switch Project">
+        <img class="proj-pill-logo" id="bar-logo" src="./icons/logo-odm.png" alt="">
+        <span class="proj-pill-name" id="bar-proj-name">Project ရွေးရန်</span>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+
+      <div class="topbar-actions">
+        <select class="year-chip" id="year" aria-label="Year"></select>
+        <button type="button" class="icon-btn" id="undo" disabled title="ပြန်ယူမည်" aria-label="Undo">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>
+        </button>
+        <button type="button" class="icon-btn" id="quick-mode" title="Light / Dark ပြောင်းရန်" aria-label="Toggle dark mode">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Empty No-Project State -->
+    <section id="noproj-view" class="noproj-card" hidden>
+      <div class="noproj-icon">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/><path d="M12 10v6"/><path d="M9 13h6"/></svg>
+      </div>
+      <h2>Project အသစ်ဆောက်ပါ</h2>
+      <p>သင့်လစဉ်ငွေစာရင်း စတင်မှတ်တမ်းတင်ရန် Project တစ်ခု ရွေးချယ်ပါ သို့မဟုတ် အသစ်ဖန်တီးပါ။</p>
+      <div class="noproj-create">
+        <input class="input" id="noproj-input" placeholder="Project အသစ်အမည်">
+        <button type="button" class="btn btn-primary" id="noproj-btn">ဖန်တီးမည်</button>
+      </div>
+    </section>
+
+    <!-- Main Workspace Container (hidden when no project selected) -->
+    <main id="workspace">
+
+      <!-- ============ TAB 1: STATEMENT (စာရင်း) ============ -->
+      <section class="tab-panel" id="tab-statement">
+        <div class="month-strip" id="tabs" role="tablist" aria-label="Months"></div>
+
+        <!-- Fintech Summary Hero Card -->
+        <div class="hero-card">
+          <div class="hero-top">
+            <div>
+              <div class="hero-sub" id="hero-period">Jan 2026 Slip Sheet</div>
+              <div class="hero-title" id="hero-title">လစဉ်ငွေစာရင်း</div>
+            </div>
+            <span class="hero-badge num" id="hero-count">0 ဦး</span>
+          </div>
+          <div class="hero-totals" id="hero-totals">
+            <div class="hero-cur"><span class="hero-cur-code">MMK</span><span class="hero-cur-val num" id="tot-mmk">0</span></div>
+            <div class="hero-cur"><span class="hero-cur-code">¥ Yen</span><span class="hero-cur-val num" id="tot-jpy">0</span></div>
+            <div class="hero-cur"><span class="hero-cur-code">₩ Won</span><span class="hero-cur-val num" id="tot-krw">0</span></div>
+          </div>
+          <div class="hero-actions">
+            <button type="button" class="hero-btn primary" id="new">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+              အတန်းသစ် ထည့်ရန်
+            </button>
+            <button type="button" class="hero-btn" id="hero-export">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              Export
+            </button>
+          </div>
+        </div>
+
+        <!-- View Mode & Quick Table Actions -->
+        <div class="section-bar">
+          <div class="view-toggle" id="view-toggle">
+            <button type="button" class="active" data-view="sheet">Sheet ဇယား</button>
+            <button type="button" data-view="cards">Card စာရင်း</button>
+          </div>
+          <div class="toolbar-mini">
+            <button type="button" class="btn btn-secondary btn-sm" id="addcol">+ Column</button>
+            <button type="button" class="btn btn-soft btn-sm" id="rtot" hidden>စုစုပေါင်း ပြန်ပြ</button>
+          </div>
+        </div>
+
+        <!-- Card List View -->
+        <div id="card-view" hidden>
+          <div class="entry-list" id="entry-list"></div>
+        </div>
+
+        <!-- Interactive Slip Sheet Host -->
+        <div id="sheet-view" class="sheet-shell">
+          <div class="sheet-tip">
+            <span>အကွက်ကိုနှိပ်ပြီး တိုက်ရိုက်ပြင်နိုင် · ဖိထားပြီး အစီအစဉ်ရွှေ့/ဖျက်နိုင်</span>
+          </div>
+          <div id="statement-sheet-slot">
+            <div id="wrap">
+              <div id="sheet">
+                <div class="head">
+                  <h1 id="st">လစဉ်ငွေစာရင်း</h1>
+                  <img id="img" src="./icons/logo-odm.png" alt="Logo">
+                </div>
+                <div id="sub"></div>
+                <table id="tb"></table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ TAB 2: YEARLY SUMMARY (နှစ်ချုပ်) ============ -->
+      <section class="tab-panel" id="tab-yearly" hidden>
+        <div class="hero-card">
+          <div class="hero-top">
+            <div>
+              <div class="hero-sub">Yearly Financial Summary</div>
+              <div class="hero-title" id="yr-hero-title">2026 တစ်နှစ်တာ အနှစ်ချုပ်</div>
+            </div>
+            <span class="hero-badge num" id="yr-hero-count">0 ကြိမ်</span>
+          </div>
+          <div class="hero-totals">
+            <div class="hero-cur"><span class="hero-cur-code">MMK</span><span class="hero-cur-val num" id="yr-tot-mmk">0</span></div>
+            <div class="hero-cur"><span class="hero-cur-code">¥ Yen</span><span class="hero-cur-val num" id="yr-tot-jpy">0</span></div>
+            <div class="hero-cur"><span class="hero-cur-code">₩ Won</span><span class="hero-cur-val num" id="yr-tot-krw">0</span></div>
+          </div>
+          <div class="hero-actions">
+            <button type="button" class="hero-btn primary" id="yr-export-btn">တစ်နှစ်စာ Sheet ထုတ်ယူမည်</button>
+          </div>
+        </div>
+
+        <div class="chart-card">
+          <div class="chart-head">
+            <h3>လအလိုက် နှိုင်းယှဉ်ချက်</h3>
+            <div class="cur-pills" id="chart-cur-pills">
+              <button type="button" class="active" data-cur="0">MMK</button>
+              <button type="button" data-cur="1">¥</button>
+              <button type="button" data-cur="2">₩</button>
+            </div>
+          </div>
+          <div class="bar-chart" id="yr-chart"></div>
+        </div>
+
+        <div class="yr-month-list" id="yr-month-list"></div>
+      </section>
+
+      <!-- ============ TAB 3: EXPORT & DESIGN (ထုတ်ယူရန်) ============ -->
+      <section class="tab-panel" id="tab-export" hidden>
+        <div class="card">
+          <div class="card-title">
+            <span>Sheet အမျိုးအစား</span>
+            <span id="export-period-badge" style="font-size:12px;color:var(--accent);font-weight:700"></span>
+          </div>
+          <div class="seg-control" id="export-scope" style="margin-bottom:0">
+            <button type="button" class="active" data-scope="month">လစဉ် Slip Sheet</button>
+            <button type="button" data-scope="year">တစ်နှစ်စာ အနှစ်ချုပ်</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>Slip Sheet နောက်ခံ ဒီဇိုင်း (၁၀ မျိုး)</span>
+          </div>
+          <div class="swatch-grid" id="sheet-theme-grid"></div>
+          <select id="theme" hidden aria-label="Sheet Theme"></select>
+        </div>
+
+        <details id="hp">
+          <summary>Save မလုပ်ခင် Row / Column ဖျောက်ရန်</summary>
+          <h4>Column (အမှန်ခြစ်ဖြုတ်ရင် ဖျောက်ပါမယ်)</h4>
+          <div id="hc"></div>
+          <h4>Row</h4>
+          <div id="hr"></div>
+          <label style="margin-top:10px"><input type="checkbox" id="hinc"><span>ဖျောက်ထားတဲ့ row ကိုလည်း စုစုပေါင်းမှာ ထည့်တွက်မည်</span></label>
+          <button type="button" class="btn btn-soft btn-full btn-sm" id="hall" style="margin-top:10px">အားလုံး ပြန်ပြမည်</button>
+        </details>
+
+        <div class="card">
+          <div class="card-title"><span>A4 ဖိုင်အဖြစ် သိမ်းဆည်း / မျှဝေရန်</span></div>
+          <div class="export-actions">
+            <button type="button" class="btn btn-primary" id="spdf">PDF သိမ်းမည်</button>
+            <button type="button" class="btn btn-brand" id="sjpg">JPEG သိမ်းမည်</button>
+            <button type="button" class="btn btn-secondary" id="sboth">နှစ်ခုလုံး သိမ်း</button>
+            <button type="button" class="btn btn-secondary" id="sshare">Share မျှဝေမည်</button>
+          </div>
+        </div>
+
+        <div class="sheet-shell">
+          <div class="sheet-tip"><span>A4 Export အကြိုကြည့်ရှုချက် (Live Preview)</span></div>
+          <div id="export-sheet-slot"></div>
+        </div>
+      </section>
+
+      <!-- ============ TAB 4: SETTINGS & APPEARANCE (ဆက်တင်) ============ -->
+      <section class="tab-panel" id="tab-settings" hidden>
+        <!-- Profile Card -->
+        <div class="card">
+          <div class="profile-card">
+            <img class="profile-avatar" id="wimg" src="./icons/logo-odm.png" alt="User">
+            <div class="profile-info">
+              <strong id="wname">အသုံးပြုသူ</strong>
+              <span id="wemail">Cloud Account</span>
+            </div>
+            <button type="button" class="btn btn-danger btn-sm" id="out">ထွက်မည်</button>
+          </div>
+        </div>
+
+        <!-- App Appearance & Theme -->
+        <div class="card">
+          <div class="card-title"><span>App Theme &amp; အသွင်အပြင်</span></div>
+          <div class="seg-control tri" id="mode-seg">
+            <button type="button" data-mode="auto">Auto</button>
+            <button type="button" data-mode="light">Light</button>
+            <button type="button" data-mode="dark">Dark</button>
+          </div>
+          <div class="palette-grid" id="palette-grid">
+            <button type="button" class="palette-btn" data-palette="navy">
+              <div class="palette-dot"><span style="background:#0F2942"></span><span style="background:#1D64F2"></span></div>
+              <div><strong>Fintech Navy</strong><small>ဘဏ်အပြာရင့်</small></div>
+            </button>
+            <button type="button" class="palette-btn" data-palette="emerald">
+              <div class="palette-dot"><span style="background:#0A362C"></span><span style="background:#0D9488"></span></div>
+              <div><strong>Emerald Ledger</strong><small>စိမ်းပြာသပ်ရပ်</small></div>
+            </button>
+            <button type="button" class="palette-btn" data-palette="odm">
+              <div class="palette-dot"><span style="background:#2D1B46"></span><span style="background:#D97706"></span></div>
+              <div><strong>ODM Heritage</strong><small>ခရမ်း + ရွှေဝါ</small></div>
+            </button>
+            <button type="button" class="palette-btn" data-palette="slate">
+              <div class="palette-dot"><span style="background:#18181B"></span><span style="background:#71717A"></span></div>
+              <div><strong>Slate Minimal</strong><small>အနက်/မီးခိုး</small></div>
+            </button>
+          </div>
+        </div>
+
+        <!-- Sheet Branding & Columns -->
+        <div class="card stack-12" id="settings-sheet-card">
+          <div class="card-title" style="margin-bottom:0"><span>Slip Sheet ဆက်တင်များ</span></div>
+          <label class="field">
+            <span>Sheet ခေါင်းစဉ်</span>
+            <input class="input" id="title" placeholder="လစဉ်ငွေစာရင်း">
+          </label>
+          <div class="field">
+            <span>Sheet Logo</span>
+            <div class="logo-row">
+              <img class="logo-preview" id="logo-preview" src="./icons/logo-odm.png" alt="Logo preview">
+              <div class="stack-10" style="flex:1">
+                <input class="input" type="file" id="logo" accept="image/*" style="padding:8px">
+                <button type="button" class="btn btn-soft btn-sm" id="logo-reset">မူလ ODM Logo ပြန်သုံးမည်</button>
+              </div>
+            </div>
+          </div>
+          <div class="field">
+            <span>ထပ်ထည့်ထားသော Column များ</span>
+            <div class="col-chip-list" id="col-chip-list"></div>
+            <button type="button" class="btn btn-secondary btn-sm" id="addcol-set">+ Column အသစ် ထည့်ရန်</button>
+          </div>
+        </div>
+
+        <!-- Project Management -->
+        <div class="card stack-12">
+          <div class="card-title" style="margin-bottom:0"><span>Project စီမံခန့်ခွဲမှု</span></div>
+          <label class="field">
+            <span>လက်ရှိ Project ရွေးရန်</span>
+            <select class="select" id="psel"></select>
+          </label>
+          <div class="row-8">
+            <input class="input" id="pname" placeholder="Project အသစ်အမည်">
+            <button type="button" class="btn btn-primary" id="pnew" style="flex:none">ဖန်တီးမည်</button>
+          </div>
+          <button type="button" class="btn btn-danger btn-full" id="pdel" hidden>ဒီ Project ကို ဖျက်မည်</button>
+        </div>
+
+        <!-- App Extras -->
+        <div class="card stack-10">
+          <button type="button" class="btn btn-primary btn-full" id="pwa-install" hidden>Home Screen တွင် App အဖြစ် ထည့်သွင်းမည်</button>
+          <button type="button" class="btn btn-secondary btn-full" id="replay-welcome">Welcome Screen ပြန်ကြည့်မည်</button>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Floating Action Button (Visible on Statement Tab) -->
+    <button type="button" class="fab" id="fab-add" aria-label="Add New Entry">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+    </button>
+
+    <!-- Native Bottom Navigation Bar -->
+    <nav class="bottom-nav" aria-label="Primary Navigation">
+      <div class="bottom-nav-inner">
+        <button type="button" class="nav-item active" data-tab="statement">
+          <span class="nav-icon-wrap">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
+          </span>
+          <span>စာရင်း</span>
+        </button>
+        <button type="button" class="nav-item" data-tab="yearly">
+          <span class="nav-icon-wrap">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+          </span>
+          <span>နှစ်ချုပ်</span>
+        </button>
+        <button type="button" class="nav-item" data-tab="export">
+          <span class="nav-icon-wrap">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          </span>
+          <span>ထုတ်ယူရန်</span>
+        </button>
+        <button type="button" class="nav-item" data-tab="settings">
+          <span class="nav-icon-wrap">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          </span>
+          <span>ဆက်တင်</span>
+        </button>
+      </div>
+    </nav>
+
+  </div>
+
+  <!-- ===================== ENTRY ADD / EDIT BOTTOM SHEET ===================== -->
+  <div class="sheet-backdrop" id="form-modal" hidden>
+    <div class="bottom-sheet" id="form" role="dialog" aria-modal="true" aria-labelledby="fh">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <h2 id="fh">စာရင်းအသစ်</h2>
+        <button type="button" class="btn-ghost-sm" id="cancel">ပိတ်မည်</button>
+      </div>
+      <div class="form-grid">
+        <div id="sug"></div>
+        <label class="field full">
+          <span>ID</span>
+          <input class="input" id="fid" placeholder="ဥပမာ - 001">
+        </label>
+        <label class="field">
+          <span>အမည်</span>
+          <input class="input" id="fname" placeholder="အမည်">
+        </label>
+        <label class="field">
+          <span>ပမာဏ</span>
+          <input class="input num" id="famt" inputmode="decimal" placeholder="0">
+        </label>
+        <label class="field full">
+          <span>ငွေအမျိုးအစား</span>
+          <select class="select" id="fcur">
+            <option value="MMK">MMK (မြန်မာကျပ်)</option>
+            <option value="¥">¥ (Japan Yen)</option>
+            <option value="₩">₩ (Korea Won)</option>
+          </select>
+        </label>
+        <label class="field full">
+          <span>ရက်စွဲ (စိတ်ကြိုက်ရိုက်ပါ)</span>
+          <input class="input" id="fdate" placeholder="ဥပမာ - 15/06">
+        </label>
+        <div id="extra"></div>
+        <label class="field full">
+          <span>မှတ်ချက်</span>
+          <input class="input" id="fnote" placeholder="Japan / Korea / မှတ်ချက်">
+        </label>
+      </div>
+      <div class="row-8" style="margin-top:16px">
+        <button type="button" class="btn btn-primary" id="add">ထည့်ပြီး သိမ်းမည်</button>
+        <button type="button" class="btn btn-danger" id="del" hidden style="flex:none">ဖျက်မည်</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== PROJECT SWITCHER BOTTOM SHEET ===================== -->
+  <div class="sheet-backdrop" id="proj-modal" hidden>
+    <div class="bottom-sheet" role="dialog" aria-modal="true">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <h2>Project ရွေးချယ်ရန်</h2>
+        <button type="button" class="btn-ghost-sm" id="close-proj-sheet">ပိတ်မည်</button>
+      </div>
+      <div class="proj-sheet-list" id="proj-sheet-list"></div>
+      <div class="row-8">
+        <input class="input" id="proj-sheet-new-name" placeholder="Project အသစ်အမည်">
+        <button type="button" class="btn btn-primary" id="proj-sheet-new-btn" style="flex:none">+ အသစ်</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== CONFIRM DIALOG ===================== -->
+  <dialog id="act">
+    <div id="atext"></div>
+    <div class="row-8">
+      <button type="button" class="btn btn-danger-solid" id="ayes">ဖျက်မည်</button>
+      <button type="button" class="btn btn-secondary" id="ano">မဖျက်ပါ</button>
+    </div>
+  </dialog>
+
+  <!-- Third-party Libraries -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+  <script src="./app.js"></script>
+</body>
 </html>
