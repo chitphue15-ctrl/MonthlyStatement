@@ -2098,6 +2098,19 @@
     $('pwa-install').hidden = true;
   };
 
+  // Show iOS Home Screen install guide button on iPhone/iPad Safari when not standalone
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  if (isIOS && !isStandalone) {
+    $('ios-install-btn').hidden = false;
+  }
+  $('ios-install-btn').onclick = () => { $('ios-modal').hidden = false; };
+  $('ios-modal-close').onclick = () => { $('ios-modal').hidden = true; };
+  $('ios-modal-ok').onclick = () => { $('ios-modal').hidden = true; };
+  $('ios-modal').addEventListener('click', (e) => {
+    if (e.target === $('ios-modal')) $('ios-modal').hidden = true;
+  });
+
   if ('serviceWorker' in navigator && !isNative() && /^https?:/.test(location.protocol)) {
     window.addEventListener('load', () => {
       navigator.serviceWorker.register('./sw.js').catch(() => {});

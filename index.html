@@ -597,6 +597,7 @@
         <!-- App Extras -->
         <div class="card stack-10">
           <button type="button" class="btn btn-primary btn-full" id="pwa-install" hidden>Home Screen တွင် App အဖြစ် ထည့်သွင်းမည်</button>
+          <button type="button" class="btn btn-primary btn-full" id="ios-install-btn" hidden>iPhone / iPad တွင် App အဖြစ် ထည့်သွင်းနည်း</button>
           <button type="button" class="btn btn-secondary btn-full" id="replay-welcome">Welcome Screen ပြန်ကြည့်မည်</button>
         </div>
       </section>
@@ -765,6 +766,24 @@
       <p class="helper-note" style="margin-bottom:10px">Firebase Console → Build → Firestore Database → Rules တွင် အောက်ပါ Rules ကို Copy ကူးထည့်ပြီး Publish နှိပ်ပါ။</p>
       <pre class="rules-code" id="rules-code-box"></pre>
       <button type="button" class="btn btn-primary btn-full" id="rules-copy-btn" style="margin-top:12px">Rules အားလုံး Copy ကူးမည်</button>
+    </div>
+  </div>
+
+  <!-- ===================== iOS INSTALL GUIDE BOTTOM SHEET ===================== -->
+  <div class="sheet-backdrop" id="ios-modal" hidden>
+    <div class="bottom-sheet" role="dialog" aria-modal="true">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <h2>iPhone / iPad တွင် App ထည့်သွင်းနည်း</h2>
+        <button type="button" class="btn-ghost-sm" id="ios-modal-close">ပိတ်မည်</button>
+      </div>
+      <div class="stack-10" style="font-size:13.5px;color:var(--ink-2);line-height:1.7">
+        <div class="admin-row"><span><strong>၁။</strong> ဤ Link ကို iPhone ၏ <strong>Safari</strong> Browser ဖြင့် ဖွင့်ပါ။</span></div>
+        <div class="admin-row"><span><strong>၂။</strong> အောက်ခြေအလယ်ရှိ <strong>Share (⬆️)</strong> ခလုတ်ကို နှိပ်ပါ။</span></div>
+        <div class="admin-row"><span><strong>၃။</strong> <strong>“Add to Home Screen”</strong> ကို ရွေးပြီး <strong>Add</strong> နှိပ်ပါ။</span></div>
+        <p class="helper-note">Home Screen ပေါ်တွင် MonthlyStatement Icon အသစ်ပေါ်လာပြီး Fullscreen iOS App အစစ်အတိုင်း Gmail/Facebook Login နှင့် Chat အားလုံး သုံးနိုင်ပါမည်။</p>
+      </div>
+      <button type="button" class="btn btn-primary btn-full" id="ios-modal-ok" style="margin-top:14px">နားလည်ပါပြီ</button>
     </div>
   </div>
 
