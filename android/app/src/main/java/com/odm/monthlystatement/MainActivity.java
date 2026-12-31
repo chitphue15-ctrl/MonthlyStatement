@@ -1,28 +1,27 @@
 package com.odm.monthlystatement;
 
+import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
 
-import androidx.appcompat.app.AppCompatActivity;
 import androidx.browser.customtabs.CustomTabColorSchemeParams;
 import androidx.browser.customtabs.CustomTabsClient;
 import androidx.browser.customtabs.CustomTabsIntent;
-import androidx.core.splashscreen.SplashScreen;
 
 import java.util.Arrays;
 import java.util.List;
 
 /**
- * Launches MonthlyStatement inside an Android Chrome Custom Tab themed in Clean Modern Fintech Navy.
- * Using Chrome Custom Tabs ensures Google (Gmail) and Facebook OAuth sign-in, session persistence,
- * and A4 PDF/JPEG downloads work natively without WebView popup restrictions.
+ * Lightweight crash-proof Android launcher opening MonthlyStatement in Chrome Custom Tabs.
+ * Extends framework Activity directly (no AppCompat/SplashScreen theme conflict on MIUI/Android 12+).
  */
-public class MainActivity extends AppCompatActivity {
+public class MainActivity extends Activity {
 
     private static final String APP_URL = "https://chitphue15-ctrl.github.io/MonthlyStatement/";
+    private static final String KEY_LAUNCHED = "customTabLaunched";
     private static final List<String> PREFERRED_BROWSERS = Arrays.asList(
             "com.android.chrome",
             "com.chrome.beta",
@@ -37,11 +36,10 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        SplashScreen.installSplashScreen(this);
         super.onCreate(savedInstanceState);
 
         if (savedInstanceState != null) {
-            customTabLaunched = savedInstanceState.getBoolean("customTabLaunched", false);
+            customTabLaunched = savedInstanceState.getBoolean(KEY_LAUNCHED, false);
         }
 
         if (!customTabLaunched) {
@@ -52,7 +50,7 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onSaveInstanceState(Bundle outState) {
         super.onSaveInstanceState(outState);
-        outState.putBoolean("customTabLaunched", customTabLaunched);
+        outState.putBoolean(KEY_LAUNCHED, customTabLaunched);
     }
 
     @Override
@@ -75,35 +73,38 @@ public class MainActivity extends AppCompatActivity {
         customTabLaunched = true;
         Uri uri = Uri.parse(APP_URL);
 
-        CustomTabColorSchemeParams lightColors = new CustomTabColorSchemeParams.Builder()
-                .setToolbarColor(Color.parseColor("#0F2942"))
-                .setNavigationBarColor(Color.parseColor("#F4F6FA"))
-                .build();
-
-        CustomTabColorSchemeParams darkColors = new CustomTabColorSchemeParams.Builder()
-                .setToolbarColor(Color.parseColor("#0B1120"))
-                .setNavigationBarColor(Color.parseColor("#0B1120"))
-                .build();
-
-        CustomTabsIntent customTabsIntent = new CustomTabsIntent.Builder()
-                .setColorScheme(CustomTabsIntent.COLOR_SCHEME_SYSTEM)
-                .setDefaultColorSchemeParams(lightColors)
-                .setColorSchemeParams(CustomTabsIntent.COLOR_SCHEME_DARK, darkColors)
-                .setUrlBarHidingEnabled(true)
-                .setShowTitle(true)
-                .setShareState(CustomTabsIntent.SHARE_STATE_OFF)
-                .build();
-
-        String browserPackage = CustomTabsClient.getPackageName(this, PREFERRED_BROWSERS, false);
-        if (browserPackage != null) {
-            customTabsIntent.intent.setPackage(browserPackage);
-        }
-
         try {
+            CustomTabColorSchemeParams lightColors = new CustomTabColorSchemeParams.Builder()
+                    .setToolbarColor(Color.parseColor("#0F2942"))
+                    .setNavigationBarColor(Color.parseColor("#F4F6FA"))
+                    .build();
+
+            CustomTabColorSchemeParams darkColors = new CustomTabColorSchemeParams.Builder()
+                    .setToolbarColor(Color.parseColor("#0B1120"))
+                    .setNavigationBarColor(Color.parseColor("#0B1120"))
+                    .build();
+
+            CustomTabsIntent customTabsIntent = new CustomTabsIntent.Builder()
+                    .setColorScheme(CustomTabsIntent.COLOR_SCHEME_SYSTEM)
+                    .setDefaultColorSchemeParams(lightColors)
+                    .setColorSchemeParams(CustomTabsIntent.COLOR_SCHEME_DARK, darkColors)
+                    .setUrlBarHidingEnabled(true)
+                    .setShowTitle(true)
+                    .setShareState(CustomTabsIntent.SHARE_STATE_OFF)
+                    .build();
+
+            String browserPackage = CustomTabsClient.getPackageName(this, PREFERRED_BROWSERS, false);
+            if (browserPackage != null) {
+                customTabsIntent.intent.setPackage(browserPackage);
+            }
+
             customTabsIntent.launchUrl(this, uri);
-        } catch (ActivityNotFoundException e) {
-            Intent fallback = new Intent(Intent.ACTION_VIEW, uri);
-            startActivity(fallback);
+        } catch (ActivityNotFoundException | SecurityException e) {
+            try {
+                startActivity(new Intent(Intent.ACTION_VIEW, uri));
+            } catch (Exception ignored) {
+                finish();
+            }
         }
     }
 }
