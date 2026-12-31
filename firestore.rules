@@ -1,0 +1,94 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function rolesPath() {
+      return /databases/$(database)/documents/app_config/roles;
+    }
+
+    function hasRolesDoc() {
+      return exists(rolesPath());
+    }
+
+    function isAdmin() {
+      return isSignedIn() && hasRolesDoc() && (
+        request.auth.uid == get(rolesPath()).data.ownerUid ||
+        (
+          request.auth.token.email != null &&
+          get(rolesPath()).data.admins is list &&
+          request.auth.token.email.lower() in get(rolesPath()).data.admins
+        )
+      );
+    }
+
+    // Legacy private user data (kept for backwards compatibility & migration)
+    match /users/{userId}/{document=**} {
+      allow read, write: if isSignedIn() && request.auth.uid == userId;
+    }
+
+    // Global Admin & Role configuration
+    match /app_config/roles {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && !hasRolesDoc();
+      allow update: if isAdmin();
+      allow delete: if false;
+    }
+
+    // Registered member directory (for Messenger & Admin management)
+    match /members/{userId} {
+      allow read: if isSignedIn();
+      allow create, update: if isSignedIn() && (request.auth.uid == userId || isAdmin());
+      allow delete: if isAdmin();
+    }
+
+    // Shared Projects & Slip Sheets (Admins edit, all Users read)
+    match /shared_projects/{projectId} {
+      allow read: if isSignedIn();
+      allow create, update, delete: if isAdmin();
+
+      match /statements/{docId} {
+        allow read: if isSignedIn();
+        allow create, update, delete: if isAdmin();
+      }
+
+      // Sheet Comments (All Users can comment; Admins can hide/unhide/delete)
+      match /comments/{commentId} {
+        allow read: if isSignedIn();
+        allow create: if isSignedIn()
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.hidden == false;
+        allow update: if isAdmin();
+        allow delete: if isAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);
+      }
+    }
+
+    // Messenger-style Chats & Reports
+    match /chats/{roomId} {
+      function canAccessRoom() {
+        return isSignedIn() && (
+          roomId == 'general' ||
+          (roomId == 'admins' && isAdmin()) ||
+          (roomId.matches('^dm_.*') && (
+            roomId.matches('^dm_' + request.auth.uid + '_.*') ||
+            roomId.matches('^dm_.*_' + request.auth.uid + '$') ||
+            isAdmin()
+          ))
+        );
+      }
+
+      allow read, create, update: if canAccessRoom();
+      allow delete: if isAdmin();
+
+      match /messages/{messageId} {
+        allow read: if canAccessRoom();
+        allow create: if canAccessRoom() && request.resource.data.uid == request.auth.uid;
+        allow update: if isAdmin();
+        allow delete: if isAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);
+      }
+    }
+  }
+}
