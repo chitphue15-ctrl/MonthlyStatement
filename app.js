@@ -276,7 +276,12 @@
   };
   const isM = (k) => /^\d{4}-\d\d$/.test(k);
   const pid = (r) => norm(r.id || '') || 'n:' + (r.name || '').trim();
-  const prevK = (k) => (+k.slice(5) > 1 ? k.slice(0, 5) + String(+k.slice(5) - 1).padStart(2, '0') : '');
+  const prevK = (k) => {
+    const yr = +k.slice(0, 4);
+    const mo = +k.slice(5);
+    if (mo > 1) return yr + '-' + String(mo - 1).padStart(2, '0');
+    return yr > 2026 ? (yr - 1) + '-12' : '';
+  };
   const xs = (x) => JSON.stringify(Object.entries(x || {}).filter((e) => e[1]).sort());
   const lab = (k) => (set.labels || {})[k] || LB[k] || ((set.cols || []).find((c) => c.k === k) || {}).name || k;
   const keys = () => ['no', 'id', 'name', 'amt', 'cur', 'date', ...(set.cols || []).map((c) => c.k), 'note'];
@@ -327,13 +332,19 @@
   // Carry-Forward & Firestore Write Queue
   // =========================================================================
   function carry() {
-    for (const yr of new Set(Object.keys(data).filter(isM).map((k) => k.slice(0, 4)))) {
-      for (let i = 2; i <= 12; i++) {
+    const dataYears = Object.keys(data).filter(isM).map((k) => +k.slice(0, 4));
+    if (!dataYears.length) return;
+    const minYr = Math.min(...dataYears);
+    const maxYr = Math.max(...dataYears, y);
+    for (let yr = minYr; yr <= maxYr; yr++) {
+      for (let i = 1; i <= 12; i++) {
         const k = yr + '-' + String(i).padStart(2, '0');
+        const pk = prevK(k);
+        if (!pk) continue;
         const src = new Map();
         const doc = data[k] || { rows: [] };
         const skip = doc.skip || [];
-        for (const r of rows(prevK(k))) if (!src.has(pid(r))) src.set(pid(r), r);
+        for (const r of rows(pk)) if (!src.has(pid(r))) src.set(pid(r), r);
         let changed = false;
         const a = [];
         for (const r of rows(k)) {
@@ -715,7 +726,8 @@
       const activeCount = list.filter((x) => x.amt || !x.c).length;
       $('hero-period').textContent = `${M[m]} ${y} Slip Sheet`;
       $('hero-title').textContent = set.title || 'လစဉ်ငွေစာရင်း';
-      $('hero-count').textContent = `${activeCount} ဦး`;
+      $('hero-count').textContent =
+        list.length > activeCount ? `${activeCount}/${list.length} ဦး` : `${activeCount} ဦး`;
       $('tot-mmk').textContent = fmt(sums[0]);
       $('tot-jpy').textContent = fmt(sums[1]);
       $('tot-krw').textContent = fmt(sums[2]);
@@ -1217,6 +1229,7 @@
   $('year').onchange = () => {
     y = +$('year').value;
     closeForm();
+    carry();
     render();
   };
 
