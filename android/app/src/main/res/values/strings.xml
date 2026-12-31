@@ -4,4 +4,13 @@
     <string name="title_activity_main">MonthlyStatement</string>
     <string name="package_name">com.odm.monthlystatement</string>
     <string name="custom_url_scheme">com.odm.monthlystatement</string>
+    <string name="asset_statements" translatable="false">
+        [{
+            \"relation\": [\"delegate_permission/common.handle_all_urls\"],
+            \"target\": {
+                \"namespace\": \"web\",
+                \"site\": \"https://chitphue15-ctrl.github.io\"
+            }
+        }]
+    </string>
 </resources>
