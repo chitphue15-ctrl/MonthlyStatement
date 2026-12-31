@@ -127,8 +127,8 @@ function render(){
  $('sub').textContent=m<0?y+' တစ်နှစ်တာ အနှစ်ချုပ်':M[m]+' '+y+' Slip Sheet';
  const tb=$('tb');tb.textContent='';const h=tb.createTHead(),b=tb.createTBody(),f=tb.createTFoot();
  if(m<0){h.append(tr(['လ','အရေအတွက်',...CUR],'th',[1,2,3,4]));let all=[];
-  M.forEach((n,i)=>{const r=rows(y+'-'+String(i+1).padStart(2,'0'));if(shown(n,i))all=all.concat(r);b.append(tr([n+' '+y,r.length,...tot(r).map(fmt)],'td',[1,2,3,4]))});
-  f.append(tr(['စုစုပေါင်း',all.length,...tot(all).map(fmt)],'td',[1,2,3,4]))}
+  M.forEach((n,i)=>{const r=rows(y+'-'+String(i+1).padStart(2,'0'));if(shown(n,i))all=all.concat(r);b.append(tr([n+' '+y,r.filter(x=>x.amt||!x.c).length,...tot(r).map(fmt)],'td',[1,2,3,4]))});
+  f.append(tr(['စုစုပေါင်း',all.filter(x=>x.amt||!x.c).length,...tot(all).map(fmt)],'td',[1,2,3,4]))}
  else{const K=keys(),n=K.indexOf('amt');h.append(tr(K.map(lab),'th',[n]));[...h.rows[0].cells].forEach((c,i)=>c.dataset.k=K[i]);
   rows(key()).forEach((r,i)=>{const e=tr(K.map(k=>k==='no'?i+1:val(r,k)),'td',[n]);e.dataset.i=i;b.append(e)});
   if(!rows(key()).length){const e=tr(['စာရင်း မရှိသေးပါ။'],'td',[]);e.firstChild.colSpan=K.length;b.append(e)}
@@ -151,9 +151,30 @@ function applyHide(h,b,f){
 }
 function clear(){edit=-1;auto=false;['fid','fname','famt','fnote'].forEach(i=>$(i).value='');$('fdate').value='';$('extra').querySelectorAll('input').forEach(i=>i.value='');$('fcur').value='MMK';$('fcur').disabled=false;
  $('fh').textContent='စာရင်းအသစ်';$('add').textContent='ထည့်ပြီး သိမ်းမည်';$('del').hidden=true;$('sug').textContent='';$('del').textContent='ဖျက်မည်'}
+// ရှေ့လက လူစာရင်းကို နောက်လတွေဆီ အလိုလို ဖြည့်ခြင်း (ပမာဏနဲ့ ရက်စွဲ မပါ)
+const isM=k=>/^\d{4}-\d\d$/.test(k),pid=r=>norm(r.id||'')||'n:'+(r.name||'').trim();
+const prevK=k=>+k.slice(5)>1?k.slice(0,5)+String(+k.slice(5)-1).padStart(2,'0'):'';
+const xs=x=>JSON.stringify(Object.entries(x||{}).filter(e=>e[1]).sort());
+function carry(){
+ for(const yr of new Set(Object.keys(data).filter(isM).map(k=>k.slice(0,4))))
+  for(let i=2;i<=12;i++){const k=yr+'-'+String(i).padStart(2,'0'),src=new Map(),doc=data[k]||{rows:[]},skip=doc.skip||[];
+   for(const r of rows(prevK(k)))if(!src.has(pid(r)))src.set(pid(r),r);
+   let changed=false;const a=[];
+   for(const r of rows(k)){const o=src.get(pid(r));
+    if(r.c&&!o&&!r.amt&&!r.date){changed=true;continue}
+    if(r.c&&o){const n={...r,id:o.id||'',name:o.name,note:o.note||'',x:o.x||{},cur:r.amt?r.cur||'MMK':curOf(o)};
+     if(n.id!==r.id||n.name!==r.name||n.note!==r.note||n.cur!==r.cur||xs(n.x)!==xs(r.x)){changed=true;a.push(n);continue}}
+    a.push(r)}
+   const have=new Set(a.map(pid));
+   for(const [p,o] of src)if(!have.has(p)&&!skip.includes(p)){changed=true;a.push({id:o.id||'',name:o.name,amt:0,date:'',note:o.note||'',cur:curOf(o),x:o.x||{},c:1})}
+   if(changed)put(k,{...doc,rows:a},true)}}
+// ဖျက်ထားတဲ့ လူကို ပြန်မဖြည့်ဖို့ မှတ်ထားခြင်း
+function keepSkip(k,val){const now_=new Set(val.rows.map(pid)),before=new Set(rows(prevK(k)).map(pid)),skip=new Set((data[k]&&data[k].skip)||[]);
+ for(const r of rows(k))if(!now_.has(pid(r))&&before.has(pid(r)))skip.add(pid(r));
+ now_.forEach(p=>skip.delete(p));return {...val,skip:[...skip]}}
 let queue=Promise.resolve();
 const hist=[];
-function put(id,val,quiet){const c=col;if(!quiet){hist.push({c,id,prev:data[id]||{rows:[]}});if(hist.length>50)hist.shift();$('undo').disabled=false}data[id]=val;say('သိမ်းနေပါတယ်…');
+function put(id,val,quiet){const c=col;if(!quiet&&isM(id))val=keepSkip(id,val);if(!quiet){hist.push({c,id,prev:data[id]||{rows:[]}});if(hist.length>50)hist.shift();$('undo').disabled=false}data[id]=val;say('သိမ်းနေပါတယ်…');if(!quiet&&isM(id))carry();
  return queue=queue.then(async()=>{try{await c.doc(id).set(val);say('အကောင့်ထဲ သိမ်းပြီးပါပြီ။');return true}
  catch(e){say('မသိမ်းနိုင်ပါ။ အင်တာနက်ကို စစ်ပြီး ထပ်သိမ်းပါ။');return false}}).then(ok=>{if(!$('tb').querySelector('input'))render();return ok})}
 const norm=v=>v.replace(/[၀-၉]/g,d=>d.charCodeAt(0)-4160).trim();
@@ -168,6 +189,7 @@ $('add').onclick=async()=>{
  const amt=$('famt').value.trim()?num($('famt').value):0,name=$('fname').value.trim();
  if(!name||isNaN(amt))return say('အမည်နဲ့ ပမာဏ (ဂဏန်း) ဖြည့်ပါ။');
  const r={id:$('fid').value.trim(),name,amt,date:$('fdate').value.trim(),note:$('fnote').value.trim()};r.cur=noteCur(r.note)||$('fcur').value;r.x={};(set.cols||[]).forEach(c=>r.x[c.k]=$('x_'+c.k).value.trim());const a=[...rows(key())];
+ if(edit>=0){const o=a[edit];if(o.c&&o.id===r.id&&o.name===r.name&&o.note===r.note&&xs(o.x)===xs(r.x))r.c=1}
  edit<0?a.push(r):a[edit]=r;learn(r.id,r.name);const was=edit;clear();if(was>=0)open=false;put(key(),{rows:a});render();if(open)$('fid').focus()};
 $('fnote').addEventListener('input',()=>{const c=noteCur($('fnote').value);if(c)$('fcur').value=c;$('fcur').disabled=!!c});
 $('hinc').onchange=()=>render();
@@ -201,7 +223,7 @@ $('tb').onclick=e=>{const th=e.target.closest('th');
   if(f==='amt')v=v?num(v):0;
   if(!save||v===old)return render();
   if((f==='amt'&&isNaN(v))||(f==='name'&&!v)){say('အမည်နဲ့ ပမာဏ (ဂဏန်း) မှန်အောင် ဖြည့်ပါ။');return render()}
-  const a=[...rows(k)];a[i]=own?{...a[i],x:{...a[i].x,[f]:v}}:{...a[i],[f]:v};if(f==='id'&&known(v))a[i].name=known(v);put(k,{rows:a});if(f==='id'||f==='name')learn(a[i].id,a[i].name);clear();render()};
+  const a=[...rows(k)];a[i]=own?{...a[i],x:{...a[i].x,[f]:v}}:{...a[i],[f]:v};if(f==='id'&&known(v))a[i].name=known(v);if(!['amt','date','cur'].includes(f))delete a[i].c;put(k,{rows:a});if(f==='id'||f==='name')learn(a[i].id,a[i].name);clear();render()};
  inp.onblur=()=>finish(true);if(f==='cur')inp.onchange=()=>finish(true);inp.onkeydown=x=>{if(x.key==='Enter')finish(true);if(x.key==='Escape')finish(false)}};
 let timer,held=null,moved=false,sx,sy,yes;
 const ask=(t,fn)=>{$('atext').textContent=t;yes=fn;$('act').showModal()};
@@ -229,7 +251,7 @@ $('addcol').onclick=()=>{const n=prompt('Column အမည်');if(n&&n.trim()){h
 $('rtot').onclick=()=>setS({noTot:[]});
 $('undo').onclick=()=>{const h=hist.pop();$('undo').disabled=!hist.length;if(!h||h.c.path!==col.path)return;
  if(h.id==='settings'){set=h.prev;$('title').value=set.title||'';$('img').src=set.logo||$('img').dataset.d}
- hideR.clear();hideC.clear();open=false;clear();put(h.id,h.prev,true);render()};
+ hideR.clear();hideC.clear();open=false;clear();put(h.id,h.prev,true);carry();render()};
 $('img').dataset.d=$('img').getAttribute('src');
 $('title').onchange=()=>{set={...set,title:$('title').value.trim()||'လစဉ်ငွေစာရင်း'};render();put('settings',set)};
 $('logo').onchange=()=>{const f=$('logo').files[0];if(!f)return;const i=new Image();i.onload=()=>{const c=document.createElement('canvas'),s=240/Math.max(i.width,i.height);c.width=i.width*s;c.height=i.height*s;c.getContext('2d').drawImage(i,0,0,c.width,c.height);set={...set,logo:c.toDataURL('image/png')};render();put('settings',set)};i.src=URL.createObjectURL(f)};
@@ -273,7 +295,7 @@ $('spdf').onclick=()=>out('pdf');$('sjpg').onclick=()=>out('jpg');$('sboth').onc
     col=ref(p);data={};docs.forEach(d=>data[d.id]=d.data());set=data.settings||{title:p==='old'?'လစဉ်ငွေစာရင်း':names[p]};data.settings=set;hist.length=0;$('undo').disabled=true;
     $('title').value=set.title;$('img').src=set.logo||logo0;$('logo').value='';
     try{localStorage.setItem('proj-'+u.uid,p)}catch(e){}
-    $('app').classList.remove('noproj');say('');open=false;clear();render()}
+    $('app').classList.remove('noproj');say('');open=false;clear();carry();render()}
    catch(e){say('Project ကို ဖတ်မရပါ ('+e.code+')။')}}
   $('psel').onchange=()=>open_($('psel').value);
   $('pdel').onclick=async()=>{const p=$('psel').value,b=$('pdel');if(!p)return;
