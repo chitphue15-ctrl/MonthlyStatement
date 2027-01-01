@@ -519,6 +519,43 @@
           <div class="request-list" id="request-list"></div>
         </div>
 
+        <!-- Project Profile Logo, Name Rename & Owner Privacy (Project Admin / Owner) -->
+        <div class="card stack-12 admin-only" id="project-profile-card" hidden>
+          <div class="card-title" style="margin-bottom:0">
+            <span>Project Profile &amp; Privacy</span>
+            <span class="vis-badge public" id="proj-vis-pill">🌐 Public</span>
+          </div>
+
+          <div class="field">
+            <span>Project Profile Logo</span>
+            <div class="logo-row">
+              <img class="proj-profile-logo" id="proj-logo-preview" src="./icons/app-logo.png" alt="Project logo">
+              <div class="stack-10" style="flex:1;min-width:0">
+                <input class="input" type="file" id="proj-logo-input" accept="image/*" style="padding:8px">
+                <button type="button" class="btn btn-soft btn-sm" id="proj-logo-reset">App Default Logo ပြန်သုံးမည်</button>
+              </div>
+            </div>
+            <p class="helper-note" style="margin-top:4px">Logo မထည့်ထားပါက App ၏ Default Logo ဖြင့် Project စာရင်းတွင် ဖော်ပြပါမည်။</p>
+          </div>
+
+          <label class="field">
+            <span>Project အမည် ပြောင်းရန်</span>
+            <div class="row-8">
+              <input class="input" id="proj-rename-input" placeholder="Project အမည်အသစ်" maxlength="80">
+              <button type="button" class="btn btn-primary" id="proj-rename-btn" style="flex:none">သိမ်းမည်</button>
+            </div>
+          </label>
+
+          <div class="field" id="proj-privacy-box">
+            <span>Project ဖော်ပြမှု (Owner သာ ပြောင်းနိုင်သည်)</span>
+            <div class="seg-control" id="proj-vis-seg" style="margin-bottom:6px">
+              <button type="button" class="active" data-vis="public">🌐 Public</button>
+              <button type="button" data-vis="private">🔒 Private</button>
+            </div>
+            <p class="helper-note" id="proj-vis-note">Public ဖြစ်သောကြောင့် အခြားသူများက Project အမည်ရှာပြီး Member Request ပို့နိုင်ပါသည်။</p>
+          </div>
+        </div>
+
         <!-- Project Admin & Member ID/Name Roster Management (Project Admin Only) -->
         <div class="card stack-12 admin-only" id="admin-panel" hidden>
           <div class="card-title" style="margin-bottom:0">

@@ -17,7 +17,7 @@
   };
 
   const DEFAULT_LOGO = "data:image/png;base64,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";
-  const FIRESTORE_RULES_TEXT = "rules_version = '2';\nservice cloud.firestore {\n  match /databases/{database}/documents {\n\n    function isSignedIn() {\n      return request.auth != null;\n    }\n\n    function userEmail() {\n      return request.auth.token.email != null ? request.auth.token.email.lower() : '';\n    }\n\n    function projData(projectId) {\n      return get(/databases/$(database)/documents/projects/$(projectId)).data;\n    }\n\n    function isProjAdmin(projectId) {\n      let p = projData(projectId);\n      return isSignedIn() && (\n        p.ownerUid == request.auth.uid ||\n        (p.adminUids is list && request.auth.uid in p.adminUids) ||\n        (userEmail() != '' && p.adminEmails is list && userEmail() in p.adminEmails)\n      );\n    }\n\n    function isProjMember(projectId) {\n      let p = projData(projectId);\n      return isSignedIn() && (\n        isProjAdmin(projectId) ||\n        (p.memberUids is list && request.auth.uid in p.memberUids)\n      );\n    }\n\n    // Legacy personal & v3 shared collections (kept readable for seamless 1-tap import)\n    match /users/{userId}/{document=**} {\n      allow read, write: if isSignedIn() && request.auth.uid == userId;\n    }\n    match /shared_projects/{projectId}/{document=**} {\n      allow read: if isSignedIn();\n      allow write: if false;\n    }\n    match /shared_projects/{projectId} {\n      allow read: if isSignedIn();\n      allow write: if false;\n    }\n\n    // Multi-Tenant Projects: Any signed-in user can create & search projects\n    match /projects/{projectId} {\n      allow read: if isSignedIn();\n      allow create: if isSignedIn()\n        && request.resource.data.ownerUid == request.auth.uid;\n      allow update, delete: if isProjAdmin(projectId);\n\n      // Slip Sheets & Settings (Approved members read; Project Admins edit)\n      match /statements/{docId} {\n        allow read: if isProjMember(projectId);\n        allow create, update, delete: if isProjAdmin(projectId);\n      }\n\n      // Project Member Roster (ID <-> Name mapping managed by Project Admins)\n      match /members/{memberUid} {\n        allow read: if isProjMember(projectId);\n        allow create, update, delete: if isProjAdmin(projectId)\n          || (isProjMember(projectId) && request.auth.uid == memberUid);\n      }\n\n      // Join Requests (Any signed-in user can request; Project Admins approve/reject)\n      match /requests/{reqUid} {\n        allow read: if isProjAdmin(projectId) || (isSignedIn() && request.auth.uid == reqUid);\n        allow create, update: if isSignedIn() && request.auth.uid == reqUid;\n        allow delete: if isProjAdmin(projectId) || (isSignedIn() && request.auth.uid == reqUid);\n      }\n\n      // Sheet Comments (Members comment; Project Admins hide/unhide/delete)\n      match /comments/{commentId} {\n        allow read: if isProjMember(projectId);\n        allow create: if isProjMember(projectId)\n          && request.resource.data.uid == request.auth.uid\n          && request.resource.data.hidden == false;\n        allow update: if isProjAdmin(projectId);\n        allow delete: if isProjAdmin(projectId)\n          || (isProjMember(projectId) && resource.data.uid == request.auth.uid);\n      }\n\n      // Project-Scoped Messenger Chats & Reports\n      match /chats/{roomId} {\n        function canAccessRoom() {\n          return isProjMember(projectId) && (\n            roomId == 'general' ||\n            (roomId == 'admins' && isProjAdmin(projectId)) ||\n            (roomId.matches('^dm_.*') && (\n              roomId.matches('^dm_' + request.auth.uid + '_.*') ||\n              roomId.matches('^dm_.*_' + request.auth.uid + '$') ||\n              isProjAdmin(projectId)\n            ))\n          );\n        }\n\n        allow read, create, update: if canAccessRoom();\n        allow delete: if isProjAdmin(projectId);\n\n        match /messages/{messageId} {\n          allow read: if canAccessRoom();\n          allow create: if canAccessRoom() && request.resource.data.uid == request.auth.uid;\n          allow update: if isProjAdmin(projectId)\n            || (canAccessRoom()\n                && resource.data.uid == request.auth.uid\n                && request.resource.data.uid == resource.data.uid\n                && request.resource.data.recorded == resource.data.recorded);\n          allow delete: if isProjAdmin(projectId)\n            || (canAccessRoom() && resource.data.uid == request.auth.uid);\n        }\n      }\n    }\n  }\n}\n";
+  const FIRESTORE_RULES_TEXT = "rules_version = '2';\nservice cloud.firestore {\n  match /databases/{database}/documents {\n\n    function isSignedIn() {\n      return request.auth != null;\n    }\n\n    function userEmail() {\n      return request.auth.token.email != null ? request.auth.token.email.lower() : '';\n    }\n\n    function projData(projectId) {\n      return get(/databases/$(database)/documents/projects/$(projectId)).data;\n    }\n\n    function isProjAdmin(projectId) {\n      let p = projData(projectId);\n      return isSignedIn() && (\n        p.ownerUid == request.auth.uid ||\n        (p.adminUids is list && request.auth.uid in p.adminUids) ||\n        (userEmail() != '' && p.adminEmails is list && userEmail() in p.adminEmails)\n      );\n    }\n\n    function isProjMember(projectId) {\n      let p = projData(projectId);\n      return isSignedIn() && (\n        isProjAdmin(projectId) ||\n        (p.memberUids is list && request.auth.uid in p.memberUids)\n      );\n    }\n\n    // Legacy personal & v3 shared collections (kept readable for seamless 1-tap import)\n    match /users/{userId}/{document=**} {\n      allow read, write: if isSignedIn() && request.auth.uid == userId;\n    }\n    match /shared_projects/{projectId}/{document=**} {\n      allow read: if isSignedIn();\n      allow write: if false;\n    }\n    match /shared_projects/{projectId} {\n      allow read: if isSignedIn();\n      allow write: if false;\n    }\n\n    // Multi-Tenant Projects: Any signed-in user can create & search public projects\n    match /projects/{projectId} {\n      allow read: if isSignedIn();\n      allow create: if isSignedIn()\n        && request.resource.data.ownerUid == request.auth.uid;\n      allow update: if isProjAdmin(projectId)\n        && (resource.data.ownerUid == request.auth.uid\n            || request.resource.data.get('isPrivate', false) == resource.data.get('isPrivate', false));\n      allow delete: if isProjAdmin(projectId);\n\n      // Slip Sheets & Settings (Approved members read; Project Admins edit)\n      match /statements/{docId} {\n        allow read: if isProjMember(projectId);\n        allow create, update, delete: if isProjAdmin(projectId);\n      }\n\n      // Project Member Roster (ID <-> Name mapping managed by Project Admins)\n      match /members/{memberUid} {\n        allow read: if isProjMember(projectId);\n        allow create, update, delete: if isProjAdmin(projectId)\n          || (isProjMember(projectId) && request.auth.uid == memberUid);\n      }\n\n      // Join Requests (Public projects only; Project Admins approve/reject)\n      match /requests/{reqUid} {\n        allow read: if isProjAdmin(projectId) || (isSignedIn() && request.auth.uid == reqUid);\n        allow create: if isSignedIn() && request.auth.uid == reqUid\n          && !projData(projectId).get('isPrivate', false);\n        allow update: if isSignedIn() && request.auth.uid == reqUid;\n        allow delete: if isProjAdmin(projectId) || (isSignedIn() && request.auth.uid == reqUid);\n      }\n\n      // Sheet Comments (Members comment; Project Admins hide/unhide/delete)\n      match /comments/{commentId} {\n        allow read: if isProjMember(projectId);\n        allow create: if isProjMember(projectId)\n          && request.resource.data.uid == request.auth.uid\n          && request.resource.data.hidden == false;\n        allow update: if isProjAdmin(projectId);\n        allow delete: if isProjAdmin(projectId)\n          || (isProjMember(projectId) && resource.data.uid == request.auth.uid);\n      }\n\n      // Project-Scoped Messenger Chats & Reports\n      match /chats/{roomId} {\n        function canAccessRoom() {\n          return isProjMember(projectId) && (\n            roomId == 'general' ||\n            (roomId == 'admins' && isProjAdmin(projectId)) ||\n            (roomId.matches('^dm_.*') && (\n              roomId.matches('^dm_' + request.auth.uid + '_.*') ||\n              roomId.matches('^dm_.*_' + request.auth.uid + '$') ||\n              isProjAdmin(projectId)\n            ))\n          );\n        }\n\n        allow read, create, update: if canAccessRoom();\n        allow delete: if isProjAdmin(projectId);\n\n        match /messages/{messageId} {\n          allow read: if canAccessRoom();\n          allow create: if canAccessRoom() && request.resource.data.uid == request.auth.uid;\n          allow update: if isProjAdmin(projectId)\n            || (canAccessRoom()\n                && resource.data.uid == request.auth.uid\n                && request.resource.data.uid == resource.data.uid\n                && request.resource.data.recorded == resource.data.recorded);\n          allow delete: if isProjAdmin(projectId)\n            || (canAccessRoom() && resource.data.uid == request.auth.uid);\n        }\n      }\n    }\n  }\n}\n";
 
   const $ = (id) => document.getElementById(id);
   const M = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -118,6 +118,9 @@
     if (!p || !u) return false;
     return isProjAdmin(p, u) || (Array.isArray(p.memberUids) && p.memberUids.includes(u.uid));
   }
+
+  const isProjOwner = (p, u) => !!(p && u && p.ownerUid === u.uid);
+  const projLogoOf = (p) => (p && p.logo) || DEFAULT_LOGO;
 
   // =========================================================================
   // Utilities: Toast, Notifications (In-App Banner + Chime + System), Images
@@ -361,6 +364,8 @@
         el.hidden = !admin || !currentProjId || activeTab !== 'statement' || m < 0 || open;
       } else if (el.id === 'settings-sheet-card') {
         el.hidden = !admin || !currentProjId;
+      } else if (el.id === 'project-profile-card') {
+        el.hidden = !isAdmin || !currentProjId || legacyPersonalMode;
       } else if (el.id === 'admin-panel') {
         el.hidden = !isAdmin || !currentProjId || legacyPersonalMode;
       } else if (el.id === 'pending-requests-card') {
@@ -392,6 +397,7 @@
     if (!admin && activeChatRoom === 'admins') {
       selectChatRoom('general');
     }
+    if (typeof renderProjectProfileCard === 'function') renderProjectProfileCard();
   }
 
   // =========================================================================
@@ -817,7 +823,7 @@
     ['--sbg', '--th', '--acc', '--tot', '--hb', '--ht'].forEach((v, i) => ms.style.setProperty(v, t[i + 2]));
 
     $('mst').textContent = set.title || 'လစဉ်ငွေစာရင်း';
-    $('mimg').src = set.logo || DEFAULT_LOGO;
+    $('mimg').src = set.logo || projLogoOf(currentProjData);
     const idLabel = activeMemberSlipRow.id ? ` (ID: ${activeMemberSlipRow.id})` : '';
     const activeM = m < 0 ? lastMonth : m;
     $('msub').textContent = memberSlipScope === 'month'
@@ -1059,10 +1065,11 @@
     );
     $('export-period-badge').textContent = m < 0 ? `${y} နှစ်ချုပ်` : `${M[m]} ${y}`;
 
-    const activeLogo = set.logo || DEFAULT_LOGO;
+    const projLogo = projLogoOf(currentProjData);
+    const activeLogo = set.logo || projLogo;
     $('st').textContent = set.title || 'လစဉ်ငွေစာရင်း';
     $('img').src = activeLogo;
-    $('bar-logo').src = activeLogo;
+    $('bar-logo').src = projLogo;
     $('logo-preview').src = activeLogo;
     $('sub').textContent = m < 0 ? `${y} တစ်နှစ်တာ အနှစ်ချုပ်` : `${M[m]} ${y} Slip Sheet`;
 
@@ -2127,22 +2134,50 @@
     }
     ids.forEach((id) => {
       const p = myProjectsMap[id];
+      const owner = isProjOwner(p, currentUser);
       const admin = isProjAdmin(p, currentUser) || legacyPersonalMode;
+      const isPriv = !!p.isPrivate;
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'proj-sheet-item' + (id === currentProjId ? ' active' : '');
+
       const left = document.createElement('span');
-      left.style.display = 'flex';
-      left.style.alignItems = 'center';
-      left.style.gap = '8px';
+      left.className = 'proj-sheet-left';
+
+      const logo = document.createElement('img');
+      logo.className = 'proj-list-logo';
+      logo.src = projLogoOf(p);
+      logo.alt = '';
+
+      const meta = document.createElement('span');
+      meta.className = 'proj-sheet-meta';
+
       const nm = document.createElement('span');
-      nm.textContent = p.name;
+      nm.className = 'proj-sheet-title';
+      nm.textContent = p.name || 'Project';
+
+      const badges = document.createElement('span');
+      badges.className = 'proj-sheet-badges';
+
       const rb = document.createElement('span');
       rb.className = 'role-badge ' + (admin ? 'admin' : 'member');
-      rb.textContent = admin ? 'ADMIN' : 'MEMBER';
-      left.append(nm, rb);
+      rb.textContent = owner ? 'OWNER' : (admin ? 'ADMIN' : 'MEMBER');
+      badges.append(rb);
+
+      if (!legacyPersonalMode) {
+        const vb = document.createElement('span');
+        vb.className = 'vis-badge ' + (isPriv ? 'private' : 'public');
+        vb.textContent = isPriv ? '🔒 Private' : '🌐 Public';
+        badges.append(vb);
+      }
+
+      meta.append(nm, badges);
+      left.append(logo, meta);
+
       const mark = document.createElement('span');
+      mark.className = 'proj-sheet-check';
       mark.textContent = id === currentProjId ? '✓' : '';
+
       btn.append(left, mark);
       btn.onclick = () => {
         $('proj-modal').hidden = true;
@@ -2154,7 +2189,7 @@
 
   async function refreshMyPendingRequests() {
     if (!db || !currentUser || legacyPersonalMode) return;
-    const otherIds = Object.keys(allProjectsMap).filter((id) => !myProjectsMap[id]);
+    const otherIds = Object.keys(allProjectsMap).filter((id) => !myProjectsMap[id] && !allProjectsMap[id].isPrivate);
     await Promise.all(otherIds.map(async (id) => {
       try {
         const d = await db.collection('projects').doc(id).collection('requests').doc(currentUser.uid).get();
@@ -2174,12 +2209,12 @@
     }
     const q = ($('proj-search-input').value || '').trim().toLowerCase();
     const candidates = Object.entries(allProjectsMap)
-      .filter(([id]) => !myProjectsMap[id])
+      .filter(([id, p]) => !myProjectsMap[id] && !p.isPrivate)
       .filter(([, p]) => !q || (p.name || '').toLowerCase().includes(q) || (p.ownerName || '').toLowerCase().includes(q))
       .sort((a, b) => (b[1].created || 0) - (a[1].created || 0));
 
     if (!candidates.length) {
-      box.innerHTML = `<p class="muted-empty">${q ? `“${q}” နှင့် ကိုက်ညီသော Project မတွေ့ပါ။` : 'ဝင်ရောက်ရန် အခြား Project မရှိသေးပါ။'}</p>`;
+      box.innerHTML = `<p class="muted-empty">${q ? `“${q}” နှင့် ကိုက်ညီသော Public Project မတွေ့ပါ။` : 'ဝင်ရောက်ရန် အခြား Public Project မရှိသေးပါ။'}</p>`;
       return;
     }
 
@@ -2188,17 +2223,159 @@
       const item = document.createElement('div');
       item.className = 'discover-item';
       const memCount = Array.isArray(p.memberUids) ? p.memberUids.length : 1;
-      item.innerHTML =
-        `<div class="discover-info"><strong></strong><small></small></div>` +
-        `<button type="button" class="btn ${pending ? 'btn-soft' : 'btn-primary'} btn-sm"></button>`;
-      item.querySelector('strong').textContent = p.name || 'Project';
-      item.querySelector('small').textContent = `Admin: ${p.ownerName || p.ownerEmail || 'Owner'} · ${memCount} ဦး`;
-      const btn = item.querySelector('button');
-      btn.textContent = pending ? 'Request ပို့ပြီး (ဖျက်)' : 'Member Request ပို့';
+
+      const logo = document.createElement('img');
+      logo.className = 'proj-list-logo';
+      logo.src = projLogoOf(p);
+      logo.alt = '';
+
+      const info = document.createElement('div');
+      info.className = 'discover-info';
+      const strong = document.createElement('strong');
+      strong.textContent = p.name || 'Project';
+      const small = document.createElement('small');
+      small.textContent = `Admin: ${p.ownerName || p.ownerEmail || 'Owner'} · ${memCount} ဦး`;
+      info.append(strong, small);
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `btn ${pending ? 'btn-soft' : 'btn-primary'} btn-sm`;
+      btn.textContent = pending ? 'ပို့ပြီး (ဖျက်)' : 'Request ပို့';
       btn.onclick = () => (pending ? cancelJoinRequest(id) : sendJoinRequest(id, p.name));
+
+      item.append(logo, info, btn);
       box.append(item);
     });
   }
+
+  // =========================================================================
+  // Project Profile Logo, Name Rename & Owner-Only Public / Private Controls
+  // =========================================================================
+  function renderProjectProfileCard() {
+    if (!currentProjData || !isAdmin || legacyPersonalMode) return;
+    const isPriv = !!currentProjData.isPrivate;
+    const owner = isProjOwner(currentProjData, currentUser);
+
+    $('proj-logo-preview').src = projLogoOf(currentProjData);
+    $('proj-logo-reset').hidden = !currentProjData.logo;
+
+    const renameEl = $('proj-rename-input');
+    if (document.activeElement !== renameEl) {
+      renameEl.value = currentProjData.name || '';
+    }
+
+    const visPill = $('proj-vis-pill');
+    visPill.className = 'vis-badge ' + (isPriv ? 'private' : 'public');
+    visPill.textContent = isPriv ? '🔒 Private' : '🌐 Public';
+
+    const seg = $('proj-vis-seg');
+    seg.classList.toggle('locked', !owner);
+    seg.querySelectorAll('button').forEach((b) => {
+      b.classList.toggle('active', (b.dataset.vis === 'private') === isPriv);
+      b.disabled = !owner;
+    });
+
+    const baseNote = isPriv
+      ? 'Private ဖြစ်သောကြောင့် Project ရှာဖွေမှုတွင် မပေါ်တော့ပါ။ Owner၊ Admin နှင့် ရှိပြီးသား Member များသာ ဝင်သုံးနိုင်ပါမည်။'
+      : 'Public ဖြစ်သောကြောင့် အခြားသူများက Project အမည်ရှာပြီး Member Request ပို့နိုင်ပါသည်။';
+    $('proj-vis-note').textContent = owner
+      ? baseNote
+      : `${baseNote} (Owner ဖြစ်သူသာ Public / Private ပြောင်းလဲနိုင်ပါသည်။)`;
+  }
+
+  $('proj-logo-input').onchange = () => {
+    if (!db || !currentProjId || !isAdmin || legacyPersonalMode) return;
+    const f = $('proj-logo-input').files[0];
+    if (!f) return;
+    const img = new Image();
+    img.onload = async () => {
+      try {
+        const size = 200;
+        const c = document.createElement('canvas');
+        c.width = size;
+        c.height = size;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, size, size);
+        const scale = Math.min(size / img.width, size / img.height);
+        const w = img.width * scale;
+        const h = img.height * scale;
+        ctx.drawImage(img, (size - w) / 2, (size - h) / 2, w, h);
+        const dataUrl = c.toDataURL('image/jpeg', 0.85);
+        await db.collection('projects').doc(currentProjId).update({ logo: dataUrl });
+        if (currentProjData) currentProjData.logo = dataUrl;
+        $('proj-logo-input').value = '';
+        renderProjectProfileCard();
+        render();
+        say('Project Profile Logo ပြောင်းပြီးပါပြီ။', 'ok');
+      } catch (e) {
+        say('Project Logo မပြောင်းနိုင်ပါ။', 'err');
+      }
+      URL.revokeObjectURL(img.src);
+    };
+    img.src = URL.createObjectURL(f);
+  };
+
+  $('proj-logo-reset').onclick = async () => {
+    if (!db || !currentProjId || !isAdmin || legacyPersonalMode) return;
+    try {
+      await db.collection('projects').doc(currentProjId).update({ logo: '' });
+      if (currentProjData) currentProjData.logo = '';
+      $('proj-logo-input').value = '';
+      renderProjectProfileCard();
+      render();
+      say('App Default Logo ပြန်သုံးထားပါပြီ။', 'ok');
+    } catch (e) {
+      say('Logo ပြန်မပြောင်းနိုင်ပါ။', 'err');
+    }
+  };
+
+  $('proj-rename-btn').onclick = async () => {
+    if (!db || !currentProjId || !isAdmin || legacyPersonalMode) return;
+    const nextName = $('proj-rename-input').value.trim();
+    if (!nextName) return say('Project အမည် ရိုက်ထည့်ပါ။', 'err');
+    if (currentProjData && nextName === currentProjData.name) return say('အမည်တူနေပါသည်။', 'ok');
+    $('proj-rename-btn').disabled = true;
+    try {
+      await db.collection('projects').doc(currentProjId).update({
+        name: nextName,
+        nameLower: nextName.toLowerCase()
+      });
+      if (currentProjData) {
+        currentProjData.name = nextName;
+        currentProjData.nameLower = nextName.toLowerCase();
+      }
+      $('bar-proj-name').textContent = nextName;
+      say(`Project အမည်ကို “${nextName}” သို့ ပြောင်းပြီးပါပြီ။`, 'ok');
+    } catch (e) {
+      say('Project အမည် မပြောင်းနိုင်ပါ။', 'err');
+    }
+    $('proj-rename-btn').disabled = false;
+  };
+
+  $('proj-vis-seg').querySelectorAll('button').forEach((btn) => {
+    btn.onclick = async () => {
+      if (!db || !currentProjId || !currentProjData || legacyPersonalMode) return;
+      if (!isProjOwner(currentProjData, currentUser)) {
+        return say('Project Owner ဖြစ်သူသာ Public / Private ပြောင်းလဲနိုင်ပါသည်။', 'err');
+      }
+      const nextPriv = btn.dataset.vis === 'private';
+      if (!!currentProjData.isPrivate === nextPriv) return;
+      try {
+        await db.collection('projects').doc(currentProjId).update({ isPrivate: nextPriv });
+        currentProjData.isPrivate = nextPriv;
+        renderProjectProfileCard();
+        say(
+          nextPriv
+            ? 'Project ကို Private ပြောင်းပြီးပါပြီ။ ရှာဖွေမှုတွင် မပေါ်တော့ပါ။'
+            : 'Project ကို Public ပြောင်းပြီးပါပြီ။ အခြားသူများ ရှာဖွေနိုင်ပါပြီ။',
+          'ok'
+        );
+      } catch (e) {
+        say('Privacy မပြောင်းနိုင်ပါ။', 'err');
+      }
+    };
+  });
 
   async function sendJoinRequest(projectId, projectName) {
     if (!db || !currentUser) return;
@@ -2767,11 +2944,14 @@
       $('psel').add(new Option('— Project မရွေးရသေးပါ —', ''));
       for (const id in myProjectsMap) {
         const p = myProjectsMap[id];
+        const lock = p.isPrivate ? '🔒 ' : '';
         const tag = (isProjAdmin(p, u) || legacyPersonalMode) ? ' [Admin]' : ' [Member]';
-        $('psel').add(new Option(p.name + tag, id));
+        $('psel').add(new Option(lock + p.name + tag, id));
       }
       $('psel').value = currentProjId;
-      $('bar-proj-name').textContent = (myProjectsMap[currentProjId] && myProjectsMap[currentProjId].name) || 'Project ရွေး / ရှာရန်';
+      const curP = myProjectsMap[currentProjId] || null;
+      $('bar-proj-name').textContent = (curP && curP.name) || 'Project ရွေး / ရှာရန်';
+      $('bar-logo').src = projLogoOf(curP);
     };
 
     const getStatementsCol = (p) => {
@@ -2804,6 +2984,7 @@
       localPreviewTheme = null;
       $('psel').value = currentProjId;
       $('bar-proj-name').textContent = (currentProjData && currentProjData.name) || 'Project ရွေး / ရှာရန်';
+      $('bar-logo').src = projLogoOf(currentProjData);
       $('pdel').dataset.sure = '';
       $('pdel').textContent = 'ဒီ Project ကို ဖျက်မည်';
       view = '';
@@ -2919,6 +3100,8 @@
           const projObj = {
             name,
             nameLower: name.toLowerCase(),
+            logo: '',
+            isPrivate: false,
             ownerUid: u.uid,
             ownerEmail: myEmail,
             ownerName: myName,
@@ -3042,6 +3225,8 @@
           const projObj = {
             name: lp.name,
             nameLower: lp.name.toLowerCase(),
+            logo: '',
+            isPrivate: false,
             ownerUid: u.uid,
             ownerEmail: myEmail,
             ownerName: myName,
@@ -3116,13 +3301,20 @@
         detectLegacyImports();
 
         if (currentProjId && myProjectsMap[currentProjId]) {
-          // Live update current project metadata & role (e.g., if promoted to Admin!)
+          // Live update current project metadata & role (e.g., logo, rename, visibility, promotion!)
           const wasAdm = isAdmin;
+          const prevLogo = currentProjData ? currentProjData.logo : '';
           currentProjData = myProjectsMap[currentProjId];
           isAdmin = isProjAdmin(currentProjData, u);
+          $('bar-logo').src = projLogoOf(currentProjData);
+          $('bar-proj-name').textContent = currentProjData.name || 'Project';
           applyRoleUI();
           renderAdminPanel();
-          if (wasAdm !== isAdmin) await open_(currentProjId);
+          if (wasAdm !== isAdmin) {
+            await open_(currentProjId);
+          } else if (prevLogo !== currentProjData.logo && !$('tb').querySelector('input')) {
+            render();
+          }
         } else {
           let last = '';
           try { last = localStorage.getItem('proj-' + u.uid) || ''; } catch (e) {}

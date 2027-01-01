@@ -3048,3 +3048,90 @@ dialog::backdrop {
   color: var(--mute);
   font-style: italic;
 }
+
+/* ==========================================================================
+   v4.2 Project Profile Logo, Name Badges & Public/Private Visibility
+   ========================================================================== */
+.proj-profile-logo {
+  width: 60px;
+  height: 60px;
+  border-radius: 15px;
+  object-fit: cover;
+  background: #ffffff;
+  border: 1.5px solid var(--line);
+  padding: 2px;
+  flex: none;
+  box-shadow: var(--shadow-sm);
+}
+
+.proj-list-logo {
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  object-fit: cover;
+  background: #ffffff;
+  border: 1px solid var(--line);
+  padding: 2px;
+  flex: none;
+}
+
+.proj-sheet-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+}
+.proj-sheet-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  flex: 1;
+}
+.proj-sheet-title {
+  font-size: 14px;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.proj-sheet-badges {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.proj-sheet-check {
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--accent);
+  flex: none;
+  margin-left: 6px;
+}
+
+.vis-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 8px;
+  border-radius: 99px;
+  font-size: 10.5px;
+  font-weight: 700;
+  flex: none;
+}
+.vis-badge.public {
+  background: var(--success-soft);
+  color: var(--success);
+}
+.vis-badge.private {
+  background: var(--surface-2);
+  color: var(--mute);
+  border: 1px solid var(--line);
+}
+
+.seg-control.locked {
+  opacity: 0.6;
+  pointer-events: none;
+}
+

@@ -44,12 +44,15 @@ service cloud.firestore {
       allow write: if false;
     }
 
-    // Multi-Tenant Projects: Any signed-in user can create & search projects
+    // Multi-Tenant Projects: Any signed-in user can create & search public projects
     match /projects/{projectId} {
       allow read: if isSignedIn();
       allow create: if isSignedIn()
         && request.resource.data.ownerUid == request.auth.uid;
-      allow update, delete: if isProjAdmin(projectId);
+      allow update: if isProjAdmin(projectId)
+        && (resource.data.ownerUid == request.auth.uid
+            || request.resource.data.get('isPrivate', false) == resource.data.get('isPrivate', false));
+      allow delete: if isProjAdmin(projectId);
 
       // Slip Sheets & Settings (Approved members read; Project Admins edit)
       match /statements/{docId} {
@@ -64,10 +67,12 @@ service cloud.firestore {
           || (isProjMember(projectId) && request.auth.uid == memberUid);
       }
 
-      // Join Requests (Any signed-in user can request; Project Admins approve/reject)
+      // Join Requests (Public projects only; Project Admins approve/reject)
       match /requests/{reqUid} {
         allow read: if isProjAdmin(projectId) || (isSignedIn() && request.auth.uid == reqUid);
-        allow create, update: if isSignedIn() && request.auth.uid == reqUid;
+        allow create: if isSignedIn() && request.auth.uid == reqUid
+          && !projData(projectId).get('isPrivate', false);
+        allow update: if isSignedIn() && request.auth.uid == reqUid;
         allow delete: if isProjAdmin(projectId) || (isSignedIn() && request.auth.uid == reqUid);
       }
 
