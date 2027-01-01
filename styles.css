@@ -3652,6 +3652,42 @@ dialog::backdrop {
   color: var(--ink-2);
 }
 
+/* ==========================================================================
+   v4.10 Account-Scoped Deleted Projects Recovery (Trash)
+   ========================================================================== */
+.trash-item {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+}
+.trash-item-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.trash-item-info {
+  flex: 1;
+  min-width: 0;
+}
+.trash-item-info strong {
+  display: block;
+  font-size: 14px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.trash-item-info small {
+  display: block;
+  font-size: 11.5px;
+  color: var(--mute);
+  margin-top: 2px;
+}
+
+
 
 
 

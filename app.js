@@ -59,8 +59,9 @@
   let localPreviewTheme = null;
 
   // Multi-Project State
-  let allProjectsMap = {};     // projectId -> project doc data
-  let myProjectsMap = {};      // projectId -> project doc data (where I am admin or approved member)
+  let allProjectsMap = {};     // projectId -> active project doc data
+  let myProjectsMap = {};      // projectId -> active project doc data (where I am admin or approved member)
+  let myDeletedProjectsMap = {}; // projectId -> soft-deleted projects owned/administered by THIS account only
   let myPendingReqIds = new Set(); // projectIds where I currently have a pending join request
   let currentProjId = '';
   let currentProjData = null;
@@ -3843,29 +3844,72 @@
       say('Project ဖျက်နေပါတယ်…', 'busy');
       try {
         await queue;
-        const cRef = getStatementsCol(p);
-        const docs = (await cRef.get()).docs;
-        await Promise.all(docs.map((d) => cRef.doc(d.id).delete()));
         if (legacyPersonalMode) {
+          const cRef = getStatementsCol(p);
+          const docs = (await cRef.get()).docs;
+          await Promise.all(docs.map((d) => cRef.doc(d.id).delete()));
           if (p !== 'old') await userRoot.collection('projects').doc(p).delete();
+          delete myProjectsMap[p];
+          delete allProjectsMap[p];
+          currentProjId = '';
+          syncProjectSelect();
+          await open_('');
+          say('Project ဖျက်ပြီးပါပြီ။', 'ok');
         } else {
-          try {
-            const mDocs = (await db.collection('projects').doc(p).collection('members').get()).docs;
-            await Promise.all(mDocs.map((d) => db.collection('projects').doc(p).collection('members').doc(d.id).delete()));
-          } catch (e) {}
-          await db.collection('projects').doc(p).delete();
+          // Soft-delete so ONLY this project's Admin account(s) can search & recover if deleted by mistake
+          await db.collection('projects').doc(p).update({
+            isDeleted: true,
+            deletedAt: Date.now(),
+            deletedByUid: u.uid,
+            deletedByName: myName,
+            deleteRequest: null
+          });
+          say('Project ဖျက်ပြီးပါပြီ။ မှားဖျက်မိပါက “ဖျက်ထားသော Project များ” မှ ပြန်ယူနိုင်ပါသည်။', 'ok');
         }
-        delete myProjectsMap[p];
-        delete allProjectsMap[p];
-        currentProjId = '';
-        syncProjectSelect();
-        await open_('');
-        say('Project ကို အပြီးတိုင် ဖျက်ပြီးပါပြီ။', 'ok');
       } catch (e) {
         say(`မဖျက်နိုင်ပါ (${e.code})။`, 'err');
       }
       $('pdel').disabled = false;
       $('pdel-confirm').disabled = false;
+    }
+
+    async function restoreDeletedProject(p) {
+      if (!p || !myDeletedProjectsMap[p]) return;
+      const pName = myDeletedProjectsMap[p].name || 'Project';
+      say('Project ပြန်ယူနေပါတယ်…', 'busy');
+      try {
+        await db.collection('projects').doc(p).update({
+          isDeleted: false,
+          deletedAt: null,
+          deletedByUid: '',
+          deletedByName: '',
+          deleteRequest: null
+        });
+        $('trash-modal').hidden = true;
+        setTimeout(() => { if (myProjectsMap[p]) open_(p); }, 180);
+        say(`“${pName}” Project ကို ပြန်ယူသုံးစွဲနိုင်ပါပြီ။`, 'ok');
+      } catch (e) {
+        say('Project ပြန်မယူနိုင်ပါ။', 'err');
+      }
+    }
+
+    async function permanentDeleteProject(p) {
+      if (!p || !myDeletedProjectsMap[p]) return;
+      const pName = myDeletedProjectsMap[p].name || 'Project';
+      say('အပြီးတိုင် ဖျက်နေပါတယ်…', 'busy');
+      try {
+        const cRef = db.collection('projects').doc(p).collection('statements');
+        const sDocs = (await cRef.get()).docs;
+        await Promise.all(sDocs.map((d) => cRef.doc(d.id).delete()));
+        try {
+          const mDocs = (await db.collection('projects').doc(p).collection('members').get()).docs;
+          await Promise.all(mDocs.map((d) => db.collection('projects').doc(p).collection('members').doc(d.id).delete()));
+        } catch (e) {}
+        await db.collection('projects').doc(p).delete();
+        say(`“${pName}” ကို အပြီးတိုင် ဖျက်ပြီးပါပြီ။`, 'ok');
+      } catch (e) {
+        say(`အပြီးတိုင် မဖျက်နိုင်ပါ (${e.code})။`, 'err');
+      }
     }
 
     $('pdel').onclick = () => {
@@ -3886,7 +3930,7 @@
       }
 
       ask(
-        `“${pName}” ကို ဖျက်ရန် အဆိုပြုမည်လား။ အခြား Admin တစ်ဦး ထပ်မံထောက်ခံ (Confirm) မှသာ Project အပြီးတိုင် ပျက်သွားပါမည်။`,
+        `“${pName}” ကို ဖျက်ရန် အဆိုပြုမည်လား။ အခြား Admin တစ်ဦး ထပ်မံထောက်ခံ (Confirm) မှသာ Project ဖျက်သွားပါမည်။`,
         async () => {
           $('pdel').disabled = true;
           try {
@@ -3901,7 +3945,7 @@
             await db.collection('projects').doc(p).update({ deleteRequest: reqObj });
             if (currentProjData) currentProjData.deleteRequest = reqObj;
             renderDeleteRequestUI();
-            say('Project ဖျက်ရန် အဆိုပြုပြီးပါပြီ (1/2 Admin)။ အခြား Admin တစ်ဦး ထောက်ခံမှသာ ပျက်သွားပါမည်။', 'ok');
+            say('Project ဖျက်ရန် အဆိုပြုပြီးပါပြီ (1/2 Admin)။ အခြား Admin တစ်ဦး ထောက်ခံမှသာ ဖျက်သွားပါမည်။', 'ok');
           } catch (e) {
             say('အဆိုပြုချက် မပို့နိုင်ပါ။', 'err');
           }
@@ -3938,89 +3982,100 @@
       const byName = dr.requestedByName || dr.requestedByEmail || 'Admin';
       const pid_ = currentProjId;
       ask(
-        `${byName} ၏ အဆိုပြုချက်ကို ထောက်ခံပြီး “${pName}” နှင့် စာရင်းအားလုံးကို အပြီးတိုင် ဖျက်ပစ်မှာ သေချာပါသလား။`,
+        `${byName} ၏ အဆိုပြုချက်ကို ထောက်ခံပြီး “${pName}” ကို ဖျက်မှာ သေချာပါသလား။ (မှားဖျက်မိပါက “ဖျက်ထားသော Project များ” မှ ပြန်ယူနိုင်ပါသည်။)`,
         () => executeProjectDelete(pid_),
         'ထောက်ခံပြီး ဖျက်မည်',
         'မဖျက်ပါ'
       );
     };
 
-    // Detect & Import Legacy Projects (from users/{uid}/projects, users/{uid}/statements, or v3 shared_projects)
-    let legacyImportList = [];
-    async function detectLegacyImports() {
-      if (legacyPersonalMode) return;
-      const list = [];
-      try {
-        const [ps, old] = await Promise.all([
-          userRoot.collection('projects').get(),
-          userRoot.collection('statements').get()
-        ]);
-        if (!old.empty) list.push({ name: 'ယခင်စာရင်း', ref: userRoot.collection('statements') });
-        ps.docs.forEach((d) => list.push({ name: d.data().name || 'Project', ref: userRoot.collection('projects').doc(d.id).collection('statements') }));
-      } catch (e) {}
-      try {
-        const sp = await db.collection('shared_projects').get();
-        sp.docs.forEach((d) => {
-          const nm = d.data().name || 'Shared Project';
-          if (!list.some((x) => x.name === nm)) {
-            list.push({ name: nm, ref: db.collection('shared_projects').doc(d.id).collection('statements') });
-          }
-        });
-      } catch (e) {}
-
-      const existingNames = new Set(Object.values(myProjectsMap).map((x) => x.name));
-      legacyImportList = list.filter((x) => !existingNames.has(x.name));
-      const show = legacyImportList.length > 0;
-      $('legacy-count').textContent = String(legacyImportList.length);
-      $('migrate-card').hidden = !show;
-      $('noproj-migrate-box').hidden = !show;
+    // Account-Scoped Deleted Projects Recovery (Trash Modal) — strictly THIS account's deleted projects only!
+    function syncTrashUI() {
+      const cnt = Object.keys(myDeletedProjectsMap).length;
+      const noprojBox = $('noproj-trash-box');
+      if (noprojBox) noprojBox.hidden = legacyPersonalMode || cnt === 0;
+      const noprojCnt = $('noproj-trash-cnt');
+      if (noprojCnt) noprojCnt.textContent = String(cnt);
+      const btnCnt = $('trash-btn-cnt');
+      if (btnCnt) btnCnt.textContent = cnt > 0 ? `(${cnt})` : '';
+      const openBtn = $('open-trash-btn');
+      if (openBtn) openBtn.hidden = legacyPersonalMode;
+      if (!$('trash-modal').hidden) renderTrashList();
     }
 
-    async function runLegacyImport() {
-      if (!legacyImportList.length) return;
-      $('migrate-btn').disabled = true;
-      $('noproj-migrate-btn').disabled = true;
-      say('ယခင် Project များကို ယူသုံးနေပါတယ်…', 'busy');
-      try {
-        let firstNewId = '';
-        for (const lp of legacyImportList) {
-          const newDoc = db.collection('projects').doc();
-          const projObj = {
-            name: lp.name,
-            nameLower: lp.name.toLowerCase(),
-            logo: '',
-            isPrivate: false,
-            ownerUid: u.uid,
-            ownerEmail: myEmail,
-            ownerName: myName,
-            adminEmails: myEmail ? [myEmail] : [],
-            adminUids: [u.uid],
-            memberUids: [u.uid],
-            created: Date.now()
-          };
-          await newDoc.set(projObj);
-          await newDoc.collection('members').doc(u.uid).set({
-            uid: u.uid, name: myName, email: myEmail, photo: u.photoURL || '',
-            role: 'admin', sheetId: '', sheetName: myName, defaultCur: 'MMK', defaultNote: '', joinedAt: Date.now()
-          });
-          const stDocs = (await lp.ref.get()).docs;
-          for (const sd of stDocs) {
-            await newDoc.collection('statements').doc(sd.id).set(sd.data());
-          }
-          if (!firstNewId) firstNewId = newDoc.id;
-        }
-        $('migrate-card').hidden = true;
-        $('noproj-migrate-box').hidden = true;
-        say('ယခင် Project များ အားလုံး ယူသုံးပြီးပါပြီ။', 'ok');
-        if (firstNewId) await open_(firstNewId);
-      } catch (e) {
-        say('Import မရပါ။ ထပ်ကြိုးစားပါ။', 'err');
+    function renderTrashList() {
+      const box = $('trash-list');
+      if (!box) return;
+      box.textContent = '';
+      const q = ($('trash-search-input').value || '').trim().toLowerCase();
+      const items = Object.entries(myDeletedProjectsMap)
+        .filter(([, p]) => !q || (p.name || '').toLowerCase().includes(q))
+        .sort((a, b) => (b[1].deletedAt || 0) - (a[1].deletedAt || 0));
+
+      if (!items.length) {
+        box.innerHTML = `<p class="muted-empty">${q ? `“${q}” နှင့် ကိုက်ညီသော ဖျက်ထားသည့် Project မတွေ့ပါ။` : 'သင့်အကောင့်မှ ဖျက်ထားသော Project မရှိသေးပါ။'}</p>`;
+        return;
       }
-      $('migrate-btn').disabled = false;
-      $('noproj-migrate-btn').disabled = false;
+
+      items.forEach(([id, p]) => {
+        const card = document.createElement('div');
+        card.className = 'trash-item';
+
+        const top = document.createElement('div');
+        top.className = 'trash-item-top';
+
+        const logo = document.createElement('img');
+        logo.className = 'proj-list-logo';
+        logo.src = projLogoOf(p);
+        logo.alt = '';
+
+        const info = document.createElement('div');
+        info.className = 'trash-item-info';
+        const nm = document.createElement('strong');
+        nm.textContent = p.name || 'Project';
+        const sub = document.createElement('small');
+        sub.textContent = `ဖျက်ခဲ့သူ: ${p.deletedByName || 'Admin'} · ${fmtTime(p.deletedAt)}`;
+        info.append(nm, sub);
+        top.append(logo, info);
+
+        const row = document.createElement('div');
+        row.className = 'row-8';
+
+        const resBtn = document.createElement('button');
+        resBtn.type = 'button';
+        resBtn.className = 'btn btn-primary btn-sm';
+        resBtn.textContent = 'ပြန်ယူသုံးမည် (Restore)';
+        resBtn.onclick = () => restoreDeletedProject(id);
+
+        const permBtn = document.createElement('button');
+        permBtn.type = 'button';
+        permBtn.className = 'btn btn-danger btn-sm';
+        permBtn.style.flex = 'none';
+        permBtn.textContent = 'အပြီးဖျက်';
+        permBtn.onclick = () => ask(
+          `“${p.name || 'Project'}” ကို အပြီးတိုင် ဖျက်ပစ်မှာ သေချာပါသလား။ နောက်တစ်ကြိမ် ပြန်ယူ၍ မရတော့ပါ။`,
+          () => permanentDeleteProject(id),
+          'အပြီးဖျက်မည်',
+          'မဖျက်ပါ'
+        );
+
+        row.append(resBtn, permBtn);
+        card.append(top, row);
+        box.append(card);
+      });
     }
-    $('migrate-btn').onclick = runLegacyImport;
-    $('noproj-migrate-btn').onclick = runLegacyImport;
+
+    function openTrashModal() {
+      $('trash-search-input').value = '';
+      renderTrashList();
+      $('trash-modal').hidden = false;
+    }
+
+    $('open-trash-btn').onclick = openTrashModal;
+    $('noproj-trash-btn').onclick = openTrashModal;
+    $('trash-close').onclick = () => { $('trash-modal').hidden = true; };
+    $('trash-modal').addEventListener('click', (e) => { if (e.target === $('trash-modal')) $('trash-modal').hidden = true; });
+    $('trash-search-input').oninput = renderTrashList;
 
     // Probe v4 Multi-Tenant `projects` Collection
     try {
@@ -4034,10 +4089,16 @@
         const prevMyIds = new Set(Object.keys(myProjectsMap));
         allProjectsMap = {};
         myProjectsMap = {};
+        myDeletedProjectsMap = {};
         snap.docs
           .sort((a, b) => (a.data().created || 0) - (b.data().created || 0))
           .forEach((d) => {
             const pd = d.data();
+            if (pd.isDeleted) {
+              // Strictly account-scoped: ONLY this project's Admin account(s) can see & recover it!
+              if (isProjAdmin(pd, u)) myDeletedProjectsMap[d.id] = pd;
+              return;
+            }
             allProjectsMap[d.id] = pd;
             if (isProjMember(pd, u)) myProjectsMap[d.id] = pd;
           });
@@ -4061,7 +4122,7 @@
         syncProjectSelect();
         renderProjSheetList();
         renderDiscoverList();
-        detectLegacyImports();
+        syncTrashUI();
 
         if (currentProjId && myProjectsMap[currentProjId]) {
           // Live update current project metadata & role (e.g., logo, rename, visibility, delete proposal!)

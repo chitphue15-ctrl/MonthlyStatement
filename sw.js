@@ -1,4 +1,4 @@
-const CACHE_NAME = 'monthlystatement-v17';
+const CACHE_NAME = 'monthlystatement-v18';
 const CORE_ASSETS = [
   './',
   './index.html',

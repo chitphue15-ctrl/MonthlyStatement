@@ -286,8 +286,8 @@
       <button type="button" class="btn btn-secondary btn-full" id="noproj-search-btn" style="margin-top:10px">
         🔍 Project အမည်ရှာပြီး Member Request ပို့မည်
       </button>
-      <div id="noproj-migrate-box" hidden style="margin-top:10px">
-        <button type="button" class="btn btn-brand btn-full" id="noproj-migrate-btn">ယခင် Project များကို ယူသုံးမည် (Import)</button>
+      <div id="noproj-trash-box" hidden style="margin-top:10px">
+        <button type="button" class="btn btn-soft btn-full" id="noproj-trash-btn">🗑️ ဖျက်ထားသော Project များ ပြန်ရှာ / ပြန်ယူမည် (<span id="noproj-trash-cnt">0</span>)</button>
       </div>
     </section>
 
@@ -649,10 +649,7 @@
           <button type="button" class="btn btn-danger btn-full admin-only" id="pdel" hidden>ဒီ Project ကို ဖျက်မည်</button>
           <p class="helper-note admin-only" id="pdel-note" hidden>🔒 လုံခြုံရေးအရ Admin ၂ ဦး (အဆိုပြုသူ + ထောက်ခံသူ) သဘောတူမှသာ Project ကို ဖျက်နိုင်ပါမည်။</p>
 
-          <div id="migrate-card" class="migrate-box" hidden>
-            <p>ယခင်စာရင်း Project (<span id="legacy-count">0</span> ခု) တွေ့ရှိထားပါသည်။ စနစ်အသစ်ထဲသို့ အလိုလို ယူသုံးနိုင်ပါသည်။</p>
-            <button type="button" class="btn btn-brand btn-sm btn-full" id="migrate-btn">ယခင် Project များကို ယူသုံးမည် (Import)</button>
-          </div>
+          <button type="button" class="btn btn-soft btn-full" id="open-trash-btn">🗑️ ဖျက်ထားသော Project များ ပြန်ရှာ / ပြန်ယူမည် <span id="trash-btn-cnt"></span></button>
 
           <button type="button" class="btn btn-soft btn-sm btn-full" id="open-rules-modal">Firebase Security Rules (v4) ကြည့် / ကူးယူမည်</button>
         </div>
@@ -1112,6 +1109,22 @@
         <input class="input" id="proj-search-input" placeholder="Project အမည် ရိုက်ရှာပါ…" style="margin-bottom:10px">
         <div class="proj-sheet-list" id="proj-discover-list"></div>
       </div>
+    </div>
+  </div>
+
+  <!-- ===================== DELETED PROJECTS RECOVERY MODAL (OWN ACCOUNT ONLY) ===================== -->
+  <div class="sheet-backdrop" id="trash-modal" hidden>
+    <div class="bottom-sheet" role="dialog" aria-modal="true" aria-labelledby="trash-h">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <div>
+          <h2 id="trash-h">ဖျက်ထားသော Project များ</h2>
+          <span class="helper-note">သင့်အကောင့်မှ ဖျက်ထားသော Project များကိုသာ ပြန်ရှာ၍ ပြန်ယူသုံးနိုင်ပါသည်</span>
+        </div>
+        <button type="button" class="btn-ghost-sm" id="trash-close">ပိတ်မည်</button>
+      </div>
+      <input class="input" id="trash-search-input" placeholder="🔍 ဖျက်ထားသော Project အမည် ရှာရန်…" style="margin-bottom:10px">
+      <div class="proj-sheet-list" id="trash-list"></div>
     </div>
   </div>
 
