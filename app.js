@@ -3529,7 +3529,21 @@
   $('ios-modal').addEventListener('click', (e) => { if (e.target === $('ios-modal')) $('ios-modal').hidden = true; });
 
   if ('serviceWorker' in navigator && !isNative() && /^https?:/.test(location.protocol)) {
-    window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => {}); });
+    let swRefreshing = false;
+    const hadController = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!hadController || swRefreshing) return;
+      swRefreshing = true;
+      location.reload();
+    });
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then((reg) => {
+        reg.update().catch(() => {});
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible') reg.update().catch(() => {});
+        });
+      }).catch(() => {});
+    });
   }
 
   // =========================================================================

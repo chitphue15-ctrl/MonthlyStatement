@@ -9,7 +9,9 @@ on:
       - 'ios/**'
       - 'index.html'
       - 'styles.css'
+      - 'i18n.js'
       - 'app.js'
+      - 'capacitor.config.json'
 
 jobs:
   build-android:

@@ -3,7 +3,20 @@
   "appName": "MonthlyStatement",
   "webDir": "www",
   "server": {
-    "androidScheme": "https"
+    "url": "https://chitphue15-ctrl.github.io/MonthlyStatement/",
+    "androidScheme": "https",
+    "iosScheme": "https",
+    "allowNavigation": [
+      "chitphue15-ctrl.github.io",
+      "*.firebaseapp.com",
+      "accounts.google.com",
+      "*.google.com",
+      "*.facebook.com"
+    ]
+  },
+  "ios": {
+    "backgroundColor": "#0F2942",
+    "contentInset": "never"
   },
   "android": {
     "backgroundColor": "#0F2942",

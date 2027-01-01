@@ -1,10 +1,10 @@
-const CACHE_NAME = 'monthlystatement-v20';
+const CACHE_NAME = 'monthlystatement-v21';
 const CORE_ASSETS = [
   './',
   './index.html',
-  './styles.css',
-  './i18n.js',
-  './app.js',
+  './styles.css?v=51',
+  './i18n.js?v=51',
+  './app.js?v=51',
   './manifest.json',
   './icons/icon-192.png',
   './icons/icon-512.png',
@@ -40,10 +40,10 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Network-first for same-origin app files so updates arrive quickly
+  // Network-first (bypassing Safari stale HTTP cache) for same-origin app files
   if (url.origin === self.location.origin) {
     event.respondWith(
-      fetch(req)
+      fetch(req, { cache: 'no-cache' })
         .then((res) => {
           if (res && res.status === 200) {
             const copy = res.clone();

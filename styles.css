@@ -3715,6 +3715,8 @@ dialog::backdrop {
   width: 100%;
 }
 .lang-pills button {
+  -webkit-appearance: none;
+  appearance: none;
   border: 0;
   background: transparent;
   color: var(--mute);
@@ -3725,6 +3727,8 @@ dialog::backdrop {
   border-radius: 8px;
   cursor: pointer;
   white-space: nowrap;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
   transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
 }
 .lang-pills.compact button {
@@ -3735,6 +3739,12 @@ dialog::backdrop {
   background: var(--surface);
   color: var(--accent);
   box-shadow: var(--shadow-sm);
+}
+.drawer-foot {
+  flex-shrink: 0;
+}
+.side-drawer {
+  -webkit-overflow-scrolling: touch;
 }
 .drawer-lang-row {
   display: flex;
