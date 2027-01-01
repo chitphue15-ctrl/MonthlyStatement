@@ -3621,6 +3621,38 @@ dialog::backdrop {
   min-height: 44px;
 }
 
+/* ==========================================================================
+   v4.9 Two-Admin Project Delete Approval Guard
+   ========================================================================== */
+.setup-banner.danger {
+  border-color: color-mix(in srgb, var(--danger) 48%, var(--line));
+  background: color-mix(in srgb, var(--danger) 9%, var(--surface));
+}
+.setup-banner.danger strong {
+  color: var(--danger);
+}
+
+.del-req-box {
+  padding: 12px;
+  border-radius: 14px;
+  border: 1.5px solid color-mix(in srgb, var(--danger) 45%, var(--line));
+  background: color-mix(in srgb, var(--danger) 8%, var(--surface));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.del-req-box strong {
+  font-size: 13.5px;
+  color: var(--danger);
+}
+.del-req-box p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+
+
 
 
 

@@ -263,6 +263,15 @@
       <button type="button" class="btn btn-primary btn-sm btn-full" id="req-alert-go">အဖွဲ့ဝင်များ စာမျက်နှာ ဖွင့်မည်</button>
     </div>
 
+    <!-- Pending 2-Admin Project Delete Approval Banner (Admins Only) -->
+    <div id="del-alert-banner" class="setup-banner danger" hidden>
+      <div>
+        <strong id="del-alert-title">⚠️ Project ဖျက်ရန် အဆိုပြုချက် ရှိနေပါသည်</strong>
+        <p id="del-alert-sub">အခြား Admin တစ်ဦး ထပ်မံထောက်ခံမှသာ Project အပြီးတိုင် ပျက်သွားပါမည်။</p>
+      </div>
+      <button type="button" class="btn btn-danger-solid btn-sm btn-full" id="del-alert-go">စစ်ဆေးပြီး ထောက်ခံ / ပယ်ဖျက်မည်</button>
+    </div>
+
     <!-- Empty No-Project Hub (Every Signed-In User Can Create OR Search & Request to Join!) -->
     <section id="noproj-view" class="noproj-card" hidden>
       <div class="noproj-icon">
@@ -627,7 +636,18 @@
             <button type="button" class="btn btn-primary" id="pnew" style="flex:none">ဖန်တီးမည်</button>
           </div>
           <button type="button" class="btn btn-secondary btn-full" id="settings-search-proj">🔍 အခြား Project ရှာပြီး Member Request ပို့မည်</button>
+
+          <div class="del-req-box admin-only" id="proj-delete-req-box" hidden>
+            <strong id="del-req-title">⚠️ Project ဖျက်ရန် အဆိုပြုထားသည် (1/2 Admin)</strong>
+            <p id="del-req-detail"></p>
+            <div class="row-8">
+              <button type="button" class="btn btn-danger-solid btn-sm" id="pdel-confirm" hidden>ထောက်ခံပြီး ဖျက်မည်</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="pdel-cancel">ပယ်ဖျက်မည်</button>
+            </div>
+          </div>
+
           <button type="button" class="btn btn-danger btn-full admin-only" id="pdel" hidden>ဒီ Project ကို ဖျက်မည်</button>
+          <p class="helper-note admin-only" id="pdel-note" hidden>🔒 လုံခြုံရေးအရ Admin ၂ ဦး (အဆိုပြုသူ + ထောက်ခံသူ) သဘောတူမှသာ Project ကို ဖျက်နိုင်ပါမည်။</p>
 
           <div id="migrate-card" class="migrate-box" hidden>
             <p>ယခင်စာရင်း Project (<span id="legacy-count">0</span> ခု) တွေ့ရှိထားပါသည်။ စနစ်အသစ်ထဲသို့ အလိုလို ယူသုံးနိုင်ပါသည်။</p>

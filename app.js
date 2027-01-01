@@ -122,6 +122,29 @@
   const isProjOwner = (p, u) => !!(p && u && p.ownerUid === u.uid);
   const projLogoOf = (p) => (p && p.logo) || DEFAULT_LOGO;
 
+  function getProjectAdminCount(p) {
+    if (!p) return 0;
+    const keys = new Set();
+    const ownerEm = String(p.ownerEmail || '').trim().toLowerCase();
+    const myUid = currentUser ? currentUser.uid : '';
+    const myEm = currentUser ? myEmailOf(currentUser) : '';
+    const addKey = (uid, email) => {
+      const em = String(email || '').trim().toLowerCase();
+      if (em) return keys.add('e:' + em);
+      if (uid) {
+        if (uid === p.ownerUid && ownerEm) return keys.add('e:' + ownerEm);
+        if (uid === myUid && myEm) return keys.add('e:' + myEm);
+        const mb = projectMembersMap[uid];
+        const mbEm = mb && mb.email ? String(mb.email).trim().toLowerCase() : '';
+        keys.add(mbEm ? 'e:' + mbEm : 'u:' + uid);
+      }
+    };
+    addKey(p.ownerUid, p.ownerEmail);
+    if (Array.isArray(p.adminEmails)) p.adminEmails.forEach((em) => addKey('', em));
+    if (Array.isArray(p.adminUids)) p.adminUids.forEach((uid) => addKey(uid, ''));
+    return keys.size;
+  }
+
   // =========================================================================
   // Utilities: Toast, Notifications (In-App Banner + Chime + System), Images
   // =========================================================================
@@ -255,12 +278,20 @@
       .sort((a, b) => (b.leaveRequest.requestedAt || 0) - (a.leaveRequest.requestedAt || 0));
   }
 
+  function hasPendingDeleteForMe() {
+    if (!isAdmin || !currentProjId || legacyPersonalMode || !currentProjData || !currentUser) return false;
+    const dr = currentProjData.deleteRequest;
+    if (!dr || !dr.requestedByUid) return false;
+    const approved = Array.isArray(dr.approvedUids) ? dr.approvedUids : [dr.requestedByUid];
+    return !approved.includes(currentUser.uid);
+  }
+
   function updateMenuBadge() {
     const mb = $('menu-badge');
     if (!mb) return;
     const chatCnt = (unreadChatCount > 0 && activeTab !== 'chat') ? unreadChatCount : 0;
     const reqCnt = (isAdmin && !!currentProjId && !legacyPersonalMode)
-      ? (pendingRequests.length + getPendingLeaveRequests().length)
+      ? (pendingRequests.length + getPendingLeaveRequests().length + (hasPendingDeleteForMe() ? 1 : 0))
       : 0;
     const total = chatCnt + reqCnt;
     if (total > 0) {
@@ -388,6 +419,10 @@
         el.hidden = !isAdmin || !currentProjId || legacyPersonalMode || !pendingRequests.length;
       } else if (el.id === 'pending-leave-card') {
         el.hidden = !isAdmin || !currentProjId || legacyPersonalMode || !getPendingLeaveRequests().length;
+      } else if (el.id === 'proj-delete-req-box') {
+        // Controlled by renderDeleteRequestUI()
+      } else if (el.id === 'pdel-note') {
+        el.hidden = !isAdmin || !currentProjId || legacyPersonalMode;
       } else {
         el.hidden = !admin || !currentProjId;
       }
@@ -431,7 +466,61 @@
     }
     if (typeof renderProjectProfileCard === 'function') renderProjectProfileCard();
     if (typeof updateRequestAlerts === 'function') updateRequestAlerts();
+    if (typeof renderDeleteRequestUI === 'function') renderDeleteRequestUI();
   }
+
+  function renderDeleteRequestUI() {
+    const box = $('proj-delete-req-box');
+    const banner = $('del-alert-banner');
+    const pdelBtn = $('pdel');
+    if (!box || !banner || !pdelBtn) return;
+
+    const dr = currentProjData && currentProjData.deleteRequest;
+    const active = isAdmin && !!currentProjId && !legacyPersonalMode && !!(dr && dr.requestedByUid);
+
+    if (!active) {
+      box.hidden = true;
+      banner.hidden = true;
+      pdelBtn.hidden = !canEdit() || !currentProjId;
+      updateMenuBadge();
+      return;
+    }
+
+    const approved = Array.isArray(dr.approvedUids) ? dr.approvedUids : [dr.requestedByUid];
+    const iProposed = !!(currentUser && (dr.requestedByUid === currentUser.uid || approved.includes(currentUser.uid)));
+    const pName = (currentProjData && currentProjData.name) || 'Project';
+    const byName = dr.requestedByName || dr.requestedByEmail || 'Admin';
+
+    box.hidden = false;
+    pdelBtn.hidden = true;
+    $('del-req-title').textContent = '⚠️ Project ဖျက်ရန် အဆိုပြုထားသည် (1/2 Admin)';
+    if (iProposed) {
+      $('del-req-detail').textContent = `သင် (${byName}) မှ “${pName}” ကို ဖျက်ရန် အဆိုပြုထားပါသည်။ အခြား Admin တစ်ဦး ထပ်မံထောက်ခံ (Confirm) မှသာ Project အပြီးတိုင် ပျက်သွားပါမည်။`;
+      $('pdel-confirm').hidden = true;
+      $('pdel-cancel').textContent = 'အဆိုပြုချက် ပယ်ဖျက်မည်';
+    } else {
+      $('del-req-detail').textContent = `${byName} မှ “${pName}” ကို ဖျက်ရန် အဆိုပြုထားပါသည်။ သင်ထပ်မံထောက်ခံပါက Project နှင့် စာရင်းအားလုံး အပြီးတိုင် ပျက်သွားပါမည်။`;
+      $('pdel-confirm').hidden = false;
+      $('pdel-cancel').textContent = 'ငြင်းပယ် / ပယ်ဖျက်မည်';
+    }
+
+    banner.hidden = activeTab === 'settings';
+    $('del-alert-title').textContent = iProposed
+      ? '⚠️ Project ဖျက်ရန် အဆိုပြုထားသည် (အခြား Admin ထောက်ခံမှု စောင့်နေဆဲ)'
+      : `⚠️ ${byName} မှ Project ဖျက်ရန် အဆိုပြုထားသည်`;
+    $('del-alert-sub').textContent = iProposed
+      ? 'အခြား Admin တစ်ဦး ထောက်ခံမှသာ ဖျက်ပစ်ပါမည်။ Settings တွင် ပယ်ဖျက်နိုင်ပါသည်။'
+      : 'Settings တွင် စစ်ဆေးပြီး ထောက်ခံ (Confirm) သို့မဟုတ် ပယ်ဖျက်နိုင်ပါသည်။';
+    updateMenuBadge();
+  }
+
+  $('del-alert-go').onclick = () => {
+    switchTab('settings');
+    setTimeout(() => {
+      const box = $('proj-delete-req-box');
+      if (box && !box.hidden) box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 100);
+  };
 
   // =========================================================================
   // Splash & Welcome Onboarding Carousel
@@ -3747,19 +3836,11 @@
       create_(n);
     };
 
-    $('pdel').onclick = async () => {
-      if (!canEdit()) return;
-      const p = currentProjId;
-      const b = $('pdel');
+    async function executeProjectDelete(p) {
       if (!p) return;
-      const pName = (myProjectsMap[p] && myProjectsMap[p].name) || 'Project';
-      if (b.dataset.sure !== p) {
-        b.dataset.sure = p;
-        b.textContent = `“${pName}” နဲ့ စာရင်းအားလုံး ဖျက်ဖို့ ထပ်နှိပ်ပါ`;
-        return;
-      }
-      b.disabled = true;
-      say('ဖျက်နေပါတယ်…', 'busy');
+      $('pdel').disabled = true;
+      $('pdel-confirm').disabled = true;
+      say('Project ဖျက်နေပါတယ်…', 'busy');
       try {
         await queue;
         const cRef = getStatementsCol(p);
@@ -3768,6 +3849,10 @@
         if (legacyPersonalMode) {
           if (p !== 'old') await userRoot.collection('projects').doc(p).delete();
         } else {
+          try {
+            const mDocs = (await db.collection('projects').doc(p).collection('members').get()).docs;
+            await Promise.all(mDocs.map((d) => db.collection('projects').doc(p).collection('members').doc(d.id).delete()));
+          } catch (e) {}
           await db.collection('projects').doc(p).delete();
         }
         delete myProjectsMap[p];
@@ -3775,11 +3860,89 @@
         currentProjId = '';
         syncProjectSelect();
         await open_('');
-        say('Project ဖျက်ပြီးပါပြီ။', 'ok');
+        say('Project ကို အပြီးတိုင် ဖျက်ပြီးပါပြီ။', 'ok');
       } catch (e) {
         say(`မဖျက်နိုင်ပါ (${e.code})။`, 'err');
       }
-      b.disabled = false;
+      $('pdel').disabled = false;
+      $('pdel-confirm').disabled = false;
+    }
+
+    $('pdel').onclick = () => {
+      if (!canEdit()) return;
+      const p = currentProjId;
+      if (!p || !currentProjData) return;
+      const pName = currentProjData.name || 'Project';
+
+      if (legacyPersonalMode) {
+        ask(`“${pName}” နှင့် စာရင်းအားလုံးကို ဖျက်မှာ သေချာပါသလား။`, () => executeProjectDelete(p), 'ဖျက်မည်', 'မဖျက်ပါ');
+        return;
+      }
+
+      // Enforce 2-Admin safety guard: a single Admin CANNOT delete alone!
+      const adminCnt = getProjectAdminCount(currentProjData);
+      if (adminCnt < 2) {
+        return say('Project ဖျက်ရန် Admin အနည်းဆုံး ၂ ဦး ရှိရမည်ဖြစ်ပြီး အခြား Admin တစ်ဦး၏ ထောက်ခံချက် လိုအပ်ပါသည်။ အဖွဲ့ဝင်များ စာမျက်နှာတွင် Admin ထပ်ခန့်ပါ။', 'err');
+      }
+
+      ask(
+        `“${pName}” ကို ဖျက်ရန် အဆိုပြုမည်လား။ အခြား Admin တစ်ဦး ထပ်မံထောက်ခံ (Confirm) မှသာ Project အပြီးတိုင် ပျက်သွားပါမည်။`,
+        async () => {
+          $('pdel').disabled = true;
+          try {
+            const reqObj = {
+              requestedByUid: u.uid,
+              requestedByName: myName,
+              requestedByEmail: myEmail,
+              requestedAt: Date.now(),
+              approvedUids: [u.uid],
+              approvedNames: [myName]
+            };
+            await db.collection('projects').doc(p).update({ deleteRequest: reqObj });
+            if (currentProjData) currentProjData.deleteRequest = reqObj;
+            renderDeleteRequestUI();
+            say('Project ဖျက်ရန် အဆိုပြုပြီးပါပြီ (1/2 Admin)။ အခြား Admin တစ်ဦး ထောက်ခံမှသာ ပျက်သွားပါမည်။', 'ok');
+          } catch (e) {
+            say('အဆိုပြုချက် မပို့နိုင်ပါ။', 'err');
+          }
+          $('pdel').disabled = false;
+        },
+        'ဖျက်ရန် အဆိုပြုမည်',
+        'မလုပ်ပါ'
+      );
+    };
+
+    $('pdel-cancel').onclick = async () => {
+      if (!isAdmin || !currentProjId || legacyPersonalMode) return;
+      $('pdel-cancel').disabled = true;
+      try {
+        await db.collection('projects').doc(currentProjId).update({ deleteRequest: null });
+        if (currentProjData) currentProjData.deleteRequest = null;
+        renderDeleteRequestUI();
+        say('Project ဖျက်ရန် အဆိုပြုချက်ကို ပယ်ဖျက်ပြီးပါပြီ။', 'ok');
+      } catch (e) {
+        say('မပယ်ဖျက်နိုင်ပါ။', 'err');
+      }
+      $('pdel-cancel').disabled = false;
+    };
+
+    $('pdel-confirm').onclick = () => {
+      if (!isAdmin || !currentProjId || !currentProjData || legacyPersonalMode) return;
+      const dr = currentProjData.deleteRequest;
+      if (!dr || !dr.requestedByUid) return;
+      const approved = Array.isArray(dr.approvedUids) ? dr.approvedUids : [dr.requestedByUid];
+      if (dr.requestedByUid === u.uid || approved.includes(u.uid)) {
+        return say('အဆိုပြုသူကိုယ်တိုင် ပြန်လည်ထောက်ခံ၍ မရပါ။ အခြား Admin တစ်ဦး ထောက်ခံရန် လိုအပ်ပါသည်။', 'err');
+      }
+      const pName = currentProjData.name || 'Project';
+      const byName = dr.requestedByName || dr.requestedByEmail || 'Admin';
+      const pid_ = currentProjId;
+      ask(
+        `${byName} ၏ အဆိုပြုချက်ကို ထောက်ခံပြီး “${pName}” နှင့် စာရင်းအားလုံးကို အပြီးတိုင် ဖျက်ပစ်မှာ သေချာပါသလား။`,
+        () => executeProjectDelete(pid_),
+        'ထောက်ခံပြီး ဖျက်မည်',
+        'မဖျက်ပါ'
+      );
     };
 
     // Detect & Import Legacy Projects (from users/{uid}/projects, users/{uid}/statements, or v3 shared_projects)
@@ -3901,11 +4064,26 @@
         detectLegacyImports();
 
         if (currentProjId && myProjectsMap[currentProjId]) {
-          // Live update current project metadata & role (e.g., logo, rename, visibility, promotion!)
+          // Live update current project metadata & role (e.g., logo, rename, visibility, delete proposal!)
           const wasAdm = isAdmin;
           const prevLogo = currentProjData ? currentProjData.logo : '';
+          const prevDelAt = currentProjData && currentProjData.deleteRequest ? currentProjData.deleteRequest.requestedAt : 0;
           currentProjData = myProjectsMap[currentProjId];
           isAdmin = isProjAdmin(currentProjData, u);
+          const nextDr = currentProjData.deleteRequest;
+          if (isAdmin && nextDr && nextDr.requestedByUid && nextDr.requestedByUid !== u.uid && nextDr.requestedAt && nextDr.requestedAt !== prevDelAt) {
+            showNotification({
+              title: '⚠️ Project ဖျက်ရန် အဆိုပြုချက်',
+              text: `${nextDr.requestedByName || 'Admin'} မှ “${currentProjData.name}” ကို ဖျက်ရန် အဆိုပြုထားပါသည်။`,
+              onClick: () => {
+                switchTab('settings');
+                setTimeout(() => {
+                  const box = $('proj-delete-req-box');
+                  if (box && !box.hidden) box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }, 120);
+              }
+            });
+          }
           $('bar-logo').src = projLogoOf(currentProjData);
           $('bar-proj-name').textContent = currentProjData.name || 'Project';
           applyRoleUI();
