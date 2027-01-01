@@ -533,27 +533,27 @@
           <div class="request-list" id="leave-request-list"></div>
         </div>
 
-        <!-- Project Team Directory: Admins, Members & Leave Project (Visible to ALL Project Members) -->
+        <!-- Project Team Directory: Compact ID + Name List (Tap Member for Details & Actions) -->
         <div class="card stack-12" id="admin-panel" hidden>
           <div class="card-title" style="margin-bottom:0">
-            <span>ဒီ Project ၏ Admin နှင့် Member များ</span>
+            <span>အဖွဲ့ဝင်များ (<span id="member-count-num">0</span> ဦး)</span>
             <span class="count-pill num" id="admin-count-pill">1 Admin</span>
           </div>
-          <p class="helper-note admin-only" id="admin-min-note" hidden>ဒီ Project အတွက် Admin ၃ ဦးနှင့်အထက် ထပ်မံခန့်အပ်နိုင်ပါသည်။</p>
 
-          <div class="team-section-label">Admin များ</div>
-          <div class="admin-list" id="admin-list"></div>
+          <input class="input member-search-input" id="member-search" placeholder="🔍 ID သို့မဟုတ် အမည် ရှာရန်…">
 
-          <div class="row-8 admin-only" id="add-admin-row" hidden>
-            <input class="input" id="new-admin-email" type="email" placeholder="Admin အသစ် Email (ဥပမာ - admin@gmail.com)">
-            <button type="button" class="btn btn-primary" id="add-admin-btn" style="flex:none">+ Admin ထည့်</button>
-          </div>
+          <div class="member-compact-list" id="member-dir-list"></div>
 
-          <div class="roster-head">
-            <strong>အဖွဲ့ဝင်စာရင်း (<span id="member-count-num">0</span> ဦး)</strong>
-            <p class="helper-note admin-only" hidden>Admin များသည် Member တစ်ဦးချင်းစီအတွက် Sheet ID/အမည် သတ်မှတ်ခြင်း၊ Admin ခန့်ခြင်းနှင့် Project မှ ထုတ်ပယ်ခြင်းများ ပြုလုပ်နိုင်ပါသည်။</p>
-          </div>
-          <div class="member-dir-list" id="member-dir-list"></div>
+          <p class="helper-note" id="team-tap-hint" style="margin-top:-4px">အဖွဲ့ဝင်တစ်ဦးချင်းစီပေါ် နှိပ်၍ အသေးစိတ်ကြည့် / စီမံနိုင်ပါသည်။</p>
+
+          <details class="add-admin-details admin-only" id="add-admin-row" hidden>
+            <summary>+ Email ဖြင့် Admin အသစ် ထည့်ရန်</summary>
+            <div class="row-8" style="margin-top:8px">
+              <input class="input" id="new-admin-email" type="email" placeholder="admin@gmail.com">
+              <button type="button" class="btn btn-primary" id="add-admin-btn" style="flex:none">ထည့်မည်</button>
+            </div>
+            <div class="admin-list" id="admin-list" style="margin-top:8px"></div>
+          </details>
 
           <!-- Leave Project Action Bar (Member -> Request with Reason; Admin -> Direct Self-Leave) -->
           <div class="leave-bar" id="leave-project-bar">
@@ -835,6 +835,30 @@
         <button type="button" class="btn btn-primary" id="add">ထည့်ပြီး သိမ်းမည်</button>
         <button type="button" class="btn btn-danger" id="del" hidden style="flex:none">ဖျက်မည်</button>
       </div>
+    </div>
+  </div>
+
+  <!-- ===================== MEMBER DETAIL & ACTION BOTTOM SHEET ===================== -->
+  <div class="sheet-backdrop" id="member-action-modal" hidden>
+    <div class="bottom-sheet" role="dialog" aria-modal="true" aria-labelledby="ma-h">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <h2 id="ma-h">အဖွဲ့ဝင် အချက်အလက်</h2>
+        <button type="button" class="btn-ghost-sm" id="ma-close">ပိတ်မည်</button>
+      </div>
+      <div class="ma-profile">
+        <img id="ma-avatar" src="./icons/app-logo.png" alt="">
+        <div class="ma-profile-meta">
+          <div class="ma-profile-name-row">
+            <strong id="ma-name"></strong>
+            <span class="role-badge admin" id="ma-role-badge" hidden>Admin</span>
+          </div>
+          <small id="ma-email"></small>
+        </div>
+      </div>
+      <div class="ma-info-grid" id="ma-info-grid"></div>
+      <div id="ma-leave-box" hidden style="margin-bottom:12px"></div>
+      <div class="ma-actions" id="ma-actions"></div>
     </div>
   </div>
 

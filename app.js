@@ -2043,13 +2043,187 @@
     } catch (e) { say('မငြင်းပယ်နိုင်ပါ။', 'err'); }
   }
 
+  let activeActionMemberUid = null;
+
+  function closeMemberActionModal() {
+    activeActionMemberUid = null;
+    $('member-action-modal').hidden = true;
+  }
+  $('ma-close').onclick = closeMemberActionModal;
+  $('member-action-modal').addEventListener('click', (e) => {
+    if (e.target === $('member-action-modal')) closeMemberActionModal();
+  });
+
+  function openMemberActionModal(uid) {
+    if (!currentProjData || !uid || !projectMembersMap[uid]) return closeMemberActionModal();
+    activeActionMemberUid = uid;
+    const mb = projectMembersMap[uid];
+    const admins = Array.isArray(currentProjData.adminEmails) ? currentProjData.adminEmails : [];
+    const adminUids = Array.isArray(currentProjData.adminUids) ? currentProjData.adminUids : [];
+    const mbEmail = (mb.email || '').toLowerCase();
+    const isMe = !!(currentUser && mb.uid === currentUser.uid);
+    const isMbOwner = mb.uid === currentProjData.ownerUid;
+    const isMbAdmin = isMbOwner
+      || (mbEmail && admins.map((x) => String(x).toLowerCase()).includes(mbEmail))
+      || adminUids.includes(mb.uid);
+    const lr = mb.leaveRequest;
+
+    $('ma-avatar').src = mb.photo || DEFAULT_LOGO;
+    $('ma-name').textContent = (mb.sheetName || mb.name || 'User') + (isMe ? ' (သင်)' : '');
+    $('ma-email').textContent = mb.email || mb.name || '';
+
+    const roleBadge = $('ma-role-badge');
+    if (isMbAdmin) {
+      roleBadge.textContent = isMbOwner ? 'Admin · Owner' : 'Admin';
+      roleBadge.hidden = false;
+    } else {
+      roleBadge.hidden = true;
+    }
+
+    const grid = $('ma-info-grid');
+    grid.textContent = '';
+    const infoCells = [
+      ['Sheet ID', mb.sheetId || 'မသတ်မှတ်ရသေး'],
+      ['အမည်', mb.sheetName || mb.name || '—']
+    ];
+    if (isAdmin) {
+      infoCells.push(['ပုံမှန်ငွေကြေး', mb.defaultCur || 'MMK']);
+      infoCells.push(['မှတ်ချက်', mb.defaultNote || '—']);
+    }
+    infoCells.forEach(([k, v]) => {
+      const cell = document.createElement('div');
+      cell.className = 'ma-info-cell';
+      const sp = document.createElement('span');
+      sp.textContent = k;
+      const st = document.createElement('strong');
+      st.textContent = v;
+      cell.append(sp, st);
+      grid.append(cell);
+    });
+
+    const leaveBox = $('ma-leave-box');
+    leaveBox.textContent = '';
+    if (lr && lr.status === 'pending' && isAdmin) {
+      leaveBox.hidden = false;
+      const pill = document.createElement('div');
+      pill.className = 'leave-reason-pill';
+      pill.style.marginBottom = '8px';
+      pill.textContent = `Leave အကြောင်းအရင်း: ${lr.reason || '—'}`;
+      const row = document.createElement('div');
+      row.className = 'row-8';
+      const yesB = document.createElement('button');
+      yesB.type = 'button';
+      yesB.className = 'btn btn-primary btn-sm';
+      yesB.textContent = 'Yes (ထွက်ခွင့်ပြု)';
+      yesB.onclick = () => { closeMemberActionModal(); approveLeaveRequest(mb); };
+      const noB = document.createElement('button');
+      noB.type = 'button';
+      noB.className = 'btn btn-danger btn-sm';
+      noB.textContent = 'No (ငြင်းပယ်)';
+      noB.onclick = () => { closeMemberActionModal(); rejectLeaveRequest(mb); };
+      row.append(yesB, noB);
+      leaveBox.append(pill, row);
+    } else if (lr && lr.status === 'pending' && isMe && !isAdmin) {
+      leaveBox.hidden = false;
+      const pill = document.createElement('div');
+      pill.className = 'leave-reason-pill';
+      pill.textContent = `⏳ Leave ခွင့်တောင်းထားသည် — ${lr.reason || ''}`;
+      leaveBox.append(pill);
+    } else {
+      leaveBox.hidden = true;
+    }
+
+    const actions = $('ma-actions');
+    actions.textContent = '';
+
+    if (isAdmin) {
+      const editBtn = document.createElement('button');
+      editBtn.type = 'button';
+      editBtn.className = 'btn btn-primary';
+      editBtn.textContent = 'Sheet ID / အမည် သတ်မှတ် / ပြင်မည်';
+      editBtn.onclick = () => { closeMemberActionModal(); openMemberEditModal(mb); };
+      actions.append(editBtn);
+
+      if (!isMbAdmin) {
+        const promBtn = document.createElement('button');
+        promBtn.type = 'button';
+        promBtn.className = 'btn btn-secondary';
+        promBtn.textContent = 'Admin အဖြစ် ခန့်အပ်မည်';
+        promBtn.onclick = () => addProjectAdmin(mbEmail, mb.uid);
+        actions.append(promBtn);
+      } else if (!isMbOwner) {
+        const demBtn = document.createElement('button');
+        demBtn.type = 'button';
+        demBtn.className = 'btn btn-soft';
+        demBtn.textContent = 'Admin ရာထူး ဖြုတ်မည်';
+        demBtn.onclick = () => removeProjectAdmin(mbEmail, mb.uid);
+        actions.append(demBtn);
+      }
+    }
+
+    if (currentUser && !isMe) {
+      const chatBtn = document.createElement('button');
+      chatBtn.type = 'button';
+      chatBtn.className = 'btn btn-soft';
+      chatBtn.textContent = 'Chat စကားပြောမည်';
+      chatBtn.onclick = () => {
+        closeMemberActionModal();
+        switchTab('chat');
+        selectChatRoom(dmRoomId(currentUser.uid, mb.uid), mb);
+      };
+      actions.append(chatBtn);
+    }
+
+    if (isMe) {
+      if (isAdmin) {
+        const slBtn = document.createElement('button');
+        slBtn.type = 'button';
+        slBtn.className = 'btn btn-danger';
+        slBtn.textContent = 'Project မှ ထွက်မည် (Admin Leave)';
+        slBtn.onclick = () => { closeMemberActionModal(); handleAdminSelfLeave(); };
+        actions.append(slBtn);
+      } else if (lr && lr.status === 'pending') {
+        const clBtn = document.createElement('button');
+        clBtn.type = 'button';
+        clBtn.className = 'btn btn-soft';
+        clBtn.textContent = 'Leave တောင်းဆိုမှု ပြန်ရုပ်သိမ်းမည်';
+        clBtn.onclick = () => { closeMemberActionModal(); $('cancel-leave-btn').click(); };
+        actions.append(clBtn);
+      } else {
+        const lvBtn = document.createElement('button');
+        lvBtn.type = 'button';
+        lvBtn.className = 'btn btn-danger';
+        lvBtn.textContent = 'Project မှ ထွက်ခွင့်တောင်းမည် (Leave)';
+        lvBtn.onclick = () => { closeMemberActionModal(); openLeaveModal(); };
+        actions.append(lvBtn);
+      }
+    } else if (isAdmin && !isMbOwner) {
+      const kickBtn = document.createElement('button');
+      kickBtn.type = 'button';
+      kickBtn.className = 'btn btn-danger';
+      kickBtn.textContent = 'Project မှ ထုတ်ပယ်မည်';
+      kickBtn.onclick = () => {
+        closeMemberActionModal();
+        ask(
+          `“${mb.sheetName || mb.name}” ကို ဒီ Project မှ ထုတ်ပစ်မှာ သေချာပါသလား။`,
+          () => removeProjectMember(mb),
+          'ထုတ်မည်',
+          'မထုတ်ပါ'
+        );
+      };
+      actions.append(kickBtn);
+    }
+
+    $('member-action-modal').hidden = false;
+  }
+
   function renderAdminPanel() {
     if (!currentProjData || legacyPersonalMode) return;
     const admins = Array.isArray(currentProjData.adminEmails) ? currentProjData.adminEmails : [];
     const adminUids = Array.isArray(currentProjData.adminUids) ? currentProjData.adminUids : [];
     const allMembers = Object.values(projectMembersMap);
 
-    // Build deduplicated Admin display list (from adminEmails + adminUids + owner)
+    // Build deduplicated Admin list (for count pill & collapsible email admin manager)
     const adminEntries = [];
     const seenAdminKeys = new Set();
     const pushAdminEntry = (label, email, uid, isOwner) => {
@@ -2075,45 +2249,49 @@
       pushAdminEntry(mb.name || mb.email || 'Admin', (mb.email || '').toLowerCase(), auid, auid === currentProjData.ownerUid);
     });
 
-    $('admin-count-pill').textContent = `${adminEntries.length} Admin · ${allMembers.length} ဦး`;
-    if (isAdmin) {
-      $('admin-min-note').textContent = adminEntries.length < 3
-        ? `ဒီ Project တွင် Admin ${adminEntries.length} ဦး ရှိပါသည်။ Admin ၃ ဦးနှင့်အထက် ထပ်မံထည့်သွင်းနိုင်ပါသည်။`
-        : `ဒီ Project တွင် Admin ${adminEntries.length} ဦး စီမံခန့်ခွဲနေပါသည်။`;
-    }
+    $('admin-count-pill').textContent = `${adminEntries.length} Admin`;
+    $('member-count-num').textContent = String(allMembers.length);
 
     const listEl = $('admin-list');
-    listEl.textContent = '';
-    adminEntries.forEach((adm) => {
-      const row = document.createElement('div');
-      row.className = 'admin-row';
-      const sp = document.createElement('span');
-      const disp = adm.email && adm.label.toLowerCase() !== adm.email
-        ? `${adm.label} (${adm.email})`
-        : (adm.email || adm.label);
-      sp.textContent = disp + (adm.isOwner ? ' · Owner' : '');
-      row.append(sp);
-      if (isAdmin && !adm.isOwner && adminEntries.length > 1) {
-        const rm = document.createElement('button');
-        rm.type = 'button';
-        rm.className = 'btn btn-danger btn-sm';
-        rm.textContent = 'Admin ဖြုတ်';
-        rm.onclick = () => removeProjectAdmin(adm.email, adm.uid);
-        row.append(rm);
-      }
-      listEl.append(row);
-    });
+    if (listEl) {
+      listEl.textContent = '';
+      adminEntries.forEach((adm) => {
+        const row = document.createElement('div');
+        row.className = 'admin-row';
+        const sp = document.createElement('span');
+        sp.textContent = (adm.email || adm.label) + (adm.isOwner ? ' (Owner)' : '');
+        row.append(sp);
+        if (isAdmin && !adm.isOwner && adminEntries.length > 1) {
+          const rm = document.createElement('button');
+          rm.type = 'button';
+          rm.className = 'btn btn-danger btn-sm';
+          rm.textContent = 'ဖြုတ်';
+          rm.onclick = () => removeProjectAdmin(adm.email, adm.uid);
+          row.append(rm);
+        }
+        listEl.append(row);
+      });
+    }
 
-    const members = allMembers.sort((a, b) => {
-      const aOwn = a.uid === currentProjData.ownerUid ? 2 : (isProjAdmin(currentProjData, { uid: a.uid, email: a.email }) ? 1 : 0);
-      const bOwn = b.uid === currentProjData.ownerUid ? 2 : (isProjAdmin(currentProjData, { uid: b.uid, email: b.email }) ? 1 : 0);
-      return (bOwn - aOwn) || (a.sheetId || 'zzz').localeCompare(b.sheetId || 'zzz') || (a.name || '').localeCompare(b.name || '');
-    });
-    $('member-count-num').textContent = String(members.length);
+    const q = (($('member-search') && $('member-search').value) || '').trim().toLowerCase();
+    const members = allMembers
+      .filter((mb) => {
+        if (!q) return true;
+        return (mb.sheetId || '').toLowerCase().includes(q)
+          || (mb.sheetName || '').toLowerCase().includes(q)
+          || (mb.name || '').toLowerCase().includes(q)
+          || (mb.email || '').toLowerCase().includes(q);
+      })
+      .sort((a, b) => {
+        const aOwn = a.uid === currentProjData.ownerUid ? 2 : (isProjAdmin(currentProjData, { uid: a.uid, email: a.email }) ? 1 : 0);
+        const bOwn = b.uid === currentProjData.ownerUid ? 2 : (isProjAdmin(currentProjData, { uid: b.uid, email: b.email }) ? 1 : 0);
+        return (bOwn - aOwn) || (a.sheetId || 'zzz').localeCompare(b.sheetId || 'zzz') || (a.sheetName || a.name || '').localeCompare(b.sheetName || b.name || '');
+      });
+
     const dirEl = $('member-dir-list');
     dirEl.textContent = '';
     if (!members.length) {
-      dirEl.innerHTML = '<p class="muted-empty">အဖွဲ့ဝင် မရှိသေးပါ။</p>';
+      dirEl.innerHTML = `<p class="muted-empty" style="padding:14px">${q ? `“${q}” နှင့် ကိုက်ညီသော အဖွဲ့ဝင် မတွေ့ပါ။` : 'အဖွဲ့ဝင် မရှိသေးပါ။'}</p>`;
     }
 
     members.forEach((mb) => {
@@ -2125,83 +2303,61 @@
         || adminUids.includes(mb.uid);
       const lr = mb.leaveRequest;
 
-      const card = document.createElement('div');
-      card.className = 'member-card';
-      card.innerHTML =
-        `<div class="member-card-top">` +
-          `<img src="${mb.photo || DEFAULT_LOGO}" alt="">` +
-          `<div class="member-card-meta">` +
-            `<strong><span></span><i class="role-badge ${isMbAdmin ? 'admin' : 'member'}">${isMbOwner ? 'OWNER' : (isMbAdmin ? 'ADMIN' : 'MEMBER')}</i></strong>` +
-            `<small></small>` +
-          `</div>` +
-        `</div>`;
+      const row = document.createElement('button');
+      row.type = 'button';
+      row.className = 'member-row';
 
-      card.querySelector('.member-card-meta span').textContent = (mb.name || 'User') + (isMe ? ' (သင်)' : '');
-      card.querySelector('.member-card-meta small').textContent = mb.email || '';
+      const av = document.createElement('img');
+      av.className = 'member-row-avatar';
+      av.src = mb.photo || DEFAULT_LOGO;
+      av.alt = '';
 
-      if (isAdmin) {
-        const tag = document.createElement('div');
-        tag.className = 'roster-tag';
-        tag.textContent = (mb.sheetId || mb.sheetName)
-          ? `Sheet → ID: ${mb.sheetId || '—'} · အမည်: ${mb.sheetName || mb.name} (${mb.defaultCur || 'MMK'})`
-          : 'Sheet ID မသတ်မှတ်ရသေးပါ';
-        card.append(tag);
+      const idPill = document.createElement('span');
+      idPill.className = 'member-row-id';
+      idPill.textContent = mb.sheetId || '—';
+
+      const nameWrap = document.createElement('span');
+      nameWrap.className = 'member-row-name';
+      nameWrap.textContent = mb.sheetName || mb.name || 'User';
+      if (isMe) {
+        const meTag = document.createElement('span');
+        meTag.className = 'member-row-me';
+        meTag.textContent = '(သင်)';
+        nameWrap.append(meTag);
       }
+
+      const right = document.createElement('span');
+      right.className = 'member-row-right';
 
       if (lr && lr.status === 'pending' && (isAdmin || isMe)) {
-        const pill = document.createElement('div');
-        pill.className = 'leave-reason-pill';
-        pill.textContent = `⏳ Leave ခွင့်တောင်းထားသည် — ${lr.reason || ''}`;
-        card.append(pill);
+        const dot = document.createElement('span');
+        dot.className = 'member-row-leave-dot';
+        dot.title = 'Leave ခွင့်တောင်းထားသည်';
+        dot.textContent = '⏳';
+        right.append(dot);
       }
 
-      const btns = document.createElement('div');
-      btns.className = 'member-card-btns';
-
-      if (isAdmin) {
-        const mapBtn = document.createElement('button');
-        mapBtn.type = 'button';
-        mapBtn.className = 'btn btn-primary btn-sm';
-        mapBtn.textContent = 'ID / အမည် သတ်မှတ်';
-        mapBtn.onclick = () => openMemberEditModal(mb);
-        btns.append(mapBtn);
-
-        if (!isMbAdmin) {
-          const prom = document.createElement('button');
-          prom.type = 'button';
-          prom.className = 'btn btn-secondary btn-sm';
-          prom.textContent = 'Admin ခန့်';
-          prom.onclick = () => addProjectAdmin(mbEmail, mb.uid);
-          btns.append(prom);
-        }
+      if (isMbAdmin) {
+        const badge = document.createElement('span');
+        badge.className = 'role-badge admin';
+        badge.textContent = 'Admin';
+        right.append(badge);
       }
 
-      if (currentUser && !isMe) {
-        const chatBtn = document.createElement('button');
-        chatBtn.type = 'button';
-        chatBtn.className = 'btn btn-soft btn-sm';
-        chatBtn.textContent = 'Chat';
-        chatBtn.onclick = () => { switchTab('chat'); selectChatRoom(dmRoomId(currentUser.uid, mb.uid), mb); };
-        btns.append(chatBtn);
+      const chev = document.createElement('span');
+      chev.className = 'member-row-chev';
+      chev.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>';
+      right.append(chev);
 
-        if (isAdmin && !isMbOwner) {
-          const kickBtn = document.createElement('button');
-          kickBtn.type = 'button';
-          kickBtn.className = 'btn btn-danger btn-sm';
-          kickBtn.textContent = 'ထုတ်မည်';
-          kickBtn.onclick = () => ask(
-            `“${mb.sheetName || mb.name}” ကို ဒီ Project မှ ထုတ်ပစ်မှာ သေချာပါသလား။`,
-            () => removeProjectMember(mb),
-            'ထုတ်မည်',
-            'မထုတ်ပါ'
-          );
-          btns.append(kickBtn);
-        }
-      }
-
-      if (btns.children.length) card.append(btns);
-      dirEl.append(card);
+      row.append(av, idPill, nameWrap, right);
+      row.onclick = () => openMemberActionModal(mb.uid);
+      dirEl.append(row);
     });
+
+    // Live-refresh open member action sheet if member data updated
+    if (activeActionMemberUid && !$('member-action-modal').hidden) {
+      openMemberActionModal(activeActionMemberUid);
+    }
 
     // Update Leave Project Bar for the signed-in user (Member vs Admin)
     const myMb = currentUser ? projectMembersMap[currentUser.uid] : null;
@@ -2234,6 +2390,8 @@
       cancelBtn.hidden = true;
     }
   }
+
+  $('member-search').oninput = renderAdminPanel;
 
   function openLeaveModal() {
     if (!currentProjId || !currentProjData || legacyPersonalMode) return;
