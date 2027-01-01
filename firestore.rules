@@ -102,7 +102,11 @@ service cloud.firestore {
         match /messages/{messageId} {
           allow read: if canAccessRoom();
           allow create: if canAccessRoom() && request.resource.data.uid == request.auth.uid;
-          allow update: if isProjAdmin(projectId);
+          allow update: if isProjAdmin(projectId)
+            || (canAccessRoom()
+                && resource.data.uid == request.auth.uid
+                && request.resource.data.uid == resource.data.uid
+                && request.resource.data.recorded == resource.data.recorded);
           allow delete: if isProjAdmin(projectId)
             || (canAccessRoom() && resource.data.uid == request.auth.uid);
         }

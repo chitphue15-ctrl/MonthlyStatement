@@ -329,6 +329,7 @@
 
         <!-- Card List View -->
         <div id="card-view" hidden>
+          <div class="card-view-tip">Member icon ကိုနှိပ်၍ ထိုသူ၏ လစဉ် / တစ်နှစ်စာ Slip Sheet ထုတ်ယူနိုင်ပါသည်</div>
           <div class="entry-list" id="entry-list"></div>
         </div>
 
@@ -763,6 +764,88 @@
       </label>
       <div class="row-8" style="margin-top:14px">
         <button type="button" class="btn btn-primary btn-full" id="me-save">သိမ်းဆည်းမည်</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== INDIVIDUAL MEMBER SLIP SHEET MODAL ===================== -->
+  <div class="sheet-backdrop" id="member-slip-modal" hidden>
+    <div class="bottom-sheet" role="dialog" aria-modal="true" aria-labelledby="ms-title">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <div>
+          <h2 id="ms-title">Member Slip Sheet</h2>
+          <span class="helper-note" id="ms-subtitle"></span>
+        </div>
+        <button type="button" class="btn-ghost-sm" id="ms-close">ပိတ်မည်</button>
+      </div>
+
+      <div class="seg-control" id="ms-scope">
+        <button type="button" class="active" data-mscope="month">လစဉ် Slip Sheet</button>
+        <button type="button" data-mscope="year">တစ်နှစ်စာ အချုပ်</button>
+      </div>
+
+      <div id="msheet-wrap">
+        <div id="msheet">
+          <div class="head">
+            <h1 id="mst">လစဉ်ငွေစာရင်း</h1>
+            <img id="mimg" src="./icons/app-logo.png" alt="Logo">
+          </div>
+          <div id="msub"></div>
+          <table id="mtb"></table>
+        </div>
+      </div>
+
+      <div class="export-actions" style="margin-top:14px">
+        <button type="button" class="btn btn-primary" id="ms-pdf">PDF သိမ်းမည်</button>
+        <button type="button" class="btn btn-brand" id="ms-jpg">JPEG သိမ်းမည်</button>
+        <button type="button" class="btn btn-secondary full" id="ms-share">Share မျှဝေမည်</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== CHAT MESSAGE EDIT MODAL (ADMIN / SENDER ONLY) ===================== -->
+  <div class="sheet-backdrop" id="chat-edit-modal" hidden>
+    <div class="bottom-sheet" role="dialog" aria-modal="true" aria-labelledby="ce-h">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <h2 id="ce-h">မက်ဆေ့ချ် ပြင်ဆင်ရန်</h2>
+        <button type="button" class="btn-ghost-sm" id="ce-cancel">ပိတ်မည်</button>
+      </div>
+      <div id="ce-text-wrap">
+        <label class="field">
+          <span>စာသား</span>
+          <input class="input" id="ce-text" maxlength="1200">
+        </label>
+      </div>
+      <div id="ce-rep-wrap" class="form-grid" hidden>
+        <label class="field">
+          <span>ID</span>
+          <input class="input" id="ce-id">
+        </label>
+        <label class="field">
+          <span>အမည်</span>
+          <input class="input" id="ce-name">
+        </label>
+        <label class="field">
+          <span>ပမာဏ</span>
+          <input class="input num" id="ce-amt" inputmode="decimal">
+        </label>
+        <label class="field">
+          <span>ငွေအမျိုးအစား</span>
+          <select class="select" id="ce-cur">
+            <option value="MMK">MMK</option>
+            <option value="¥">¥ (Yen)</option>
+            <option value="₩">₩ (Won)</option>
+          </select>
+        </label>
+        <label class="field full">
+          <span>မှတ်ချက်</span>
+          <input class="input" id="ce-note">
+        </label>
+      </div>
+      <div class="row-8" style="margin-top:14px">
+        <button type="button" class="btn btn-primary btn-full" id="ce-save">ပြင်ဆင်ချက် သိမ်းမည်</button>
       </div>
     </div>
   </div>

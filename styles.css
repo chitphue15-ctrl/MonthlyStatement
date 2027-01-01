@@ -2919,3 +2919,132 @@ dialog::backdrop {
   accent-color: var(--accent);
   flex: none;
 }
+
+/* ==========================================================================
+   v4.1: Member Slip Icon Button, Individual Member Slip Sheet & Chat Edit
+   ========================================================================== */
+.card-view-tip {
+  font-size: 12px;
+  color: var(--mute);
+  margin: 0 2px 8px;
+}
+
+.member-icon-btn {
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  border: 1px solid color-mix(in srgb, var(--accent) 26%, transparent);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  flex: none;
+  position: relative;
+  transition: transform 0.12s, background 0.15s, color 0.15s;
+}
+.member-icon-btn:hover, .member-icon-btn:active {
+  background: var(--accent);
+  color: var(--accent-ink);
+  transform: scale(0.96);
+}
+.member-icon-btn svg {
+  width: 17px;
+  height: 17px;
+}
+.member-icon-btn .mi-num {
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+/* Individual Member Slip Sheet Preview & Export Container */
+#msheet-wrap {
+  overflow-x: auto;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  -webkit-overflow-scrolling: touch;
+}
+#msheet {
+  background: var(--sbg, #ffffff);
+  color: #261a38;
+  padding: 16px;
+  min-width: 340px;
+  border-top: 8px solid var(--acc, #f59a23);
+  font-family: 'Noto Sans Myanmar', 'Plus Jakarta Sans', sans-serif;
+}
+#msheet .head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  background: var(--hb, transparent);
+  color: var(--ht, #261a38);
+  padding: 10px;
+  border-radius: 8px;
+  margin-bottom: 6px;
+}
+#msheet .head h1 {
+  font-size: 18px;
+  margin: 0;
+  line-height: 1.55;
+}
+#msheet .head img {
+  width: 60px;
+  height: 60px;
+  object-fit: contain;
+  flex: none;
+}
+#msub {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #334155;
+  margin: 2px 0 6px;
+}
+#msheet table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11.5px;
+  margin-top: 6px;
+}
+#msheet th, #msheet td {
+  border: 1px solid #cfc4dc;
+  padding: 5px 6px;
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+#msheet th {
+  background: var(--th, #4a2a6a);
+  color: #ffffff;
+  white-space: nowrap;
+}
+#msheet td {
+  background: rgba(255, 255, 255, 0.9);
+  color: #1e293b;
+}
+#msheet td.n, #msheet th.n {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+#msheet tfoot td {
+  font-weight: 700;
+  background: var(--tot, #fdebd0);
+  color: #1e293b;
+}
+#msheet.exp {
+  padding: 28px;
+}
+#msheet.exp th, #msheet.exp td {
+  padding: 5px 8px;
+  line-height: 1.7;
+}
+
+.edited-tag {
+  font-size: 10px;
+  color: var(--mute);
+  font-style: italic;
+}
