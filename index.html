@@ -5,17 +5,17 @@
   <title>MonthlyStatement — လစဉ်ငွေစာရင်း</title>
   <meta name="description" content="Multi-project Burmese monthly statement, admin & member approval workflow, sheet ID/name roster management, comment moderation, and real-time Messenger report chat.">
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-  <meta name="theme-color" id="meta-theme-color" content="#0F2942">
+  <meta name="theme-color" id="meta-theme-color" content="#0F1C3A">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="MonthlyStatement">
-  <link rel="manifest" href="./manifest.json">
-  <link rel="icon" type="image/png" href="./icons/favicon.png">
-  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <link rel="manifest" href="./manifest.json?v=52">
+  <link rel="icon" type="image/png" href="./icons/favicon.png?v=52">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png?v=52">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800&family=Noto+Sans+Myanmar:wght@400;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=51">
+  <link rel="stylesheet" href="./styles.css?v=52">
   <script>
     try {
       const m = localStorage.getItem('ms_mode') || 'auto';
@@ -32,10 +32,10 @@
   <!-- ===================== SPLASH SCREEN ===================== -->
   <div id="splash" aria-label="Loading MonthlyStatement">
     <div class="splash-emblem">
-      <img src="./icons/app-logo.png" alt="MonthlyStatement Logo">
+      <img src="./icons/app-logo.png?v=52" alt="MonthlyStatement Logo">
     </div>
-    <h2 class="splash-title">MonthlyStatement</h2>
-    <p class="splash-sub">လစဉ်ငွေစာရင်း စီမံခန့်ခွဲမှု</p>
+    <h2 class="splash-title no-i18n">Monthly<span class="brand-accent">Statement</span></h2>
+    <p class="splash-sub no-i18n">INCOME REPORTING &amp; VERIFICATION</p>
     <div class="splash-bar" role="progressbar" aria-label="Loading"></div>
   </div>
 
@@ -47,7 +47,7 @@
 
   <!-- ===================== LIVE MESSAGE / REPORT NOTIFICATION BANNER ===================== -->
   <div id="notif-banner" class="notif-banner" hidden role="alert">
-    <img id="notif-avatar" class="notif-avatar" src="./icons/app-logo.png" alt="">
+    <img id="notif-avatar" class="notif-avatar" src="./icons/app-logo.png?v=52" alt="">
     <div class="notif-body">
       <strong id="notif-title">New Report</strong>
       <span id="notif-text"></span>
@@ -59,10 +59,10 @@
   <section id="welcome" hidden>
     <header class="welcome-top">
       <div class="brand-lockup">
-        <div class="brand-badge"><img src="./icons/app-logo.png" alt="MonthlyStatement"></div>
+        <div class="brand-badge"><img src="./icons/app-logo.png?v=52" alt="MonthlyStatement"></div>
         <div>
-          <span class="brand-name">MonthlyStatement</span>
-          <span class="brand-tag">Team Ledger · Report Chat</span>
+          <span class="brand-name no-i18n">Monthly<span class="brand-accent">Statement</span></span>
+          <span class="brand-tag no-i18n">Income Reporting &amp; Verification</span>
         </div>
       </div>
       <button type="button" class="btn-ghost-sm" id="w-skip">ကျော်မည်</button>
@@ -180,8 +180,8 @@
       </div>
     </div>
     <div class="auth-header">
-      <div class="auth-logo"><img src="./icons/app-logo.png" alt="MonthlyStatement"></div>
-      <h1>MonthlyStatement</h1>
+      <div class="auth-logo"><img src="./icons/app-logo.png?v=52" alt="MonthlyStatement"></div>
+      <h1 class="no-i18n">Monthly<span class="brand-accent">Statement</span></h1>
       <p>သင့်စာရင်းများကို Cloud တွင် လုံခြုံစွာ သိမ်းဆည်းပါ</p>
     </div>
 
@@ -242,7 +242,7 @@
       </button>
 
       <button type="button" class="proj-pill" id="open-proj-sheet" aria-label="Switch or Search Project">
-        <img class="proj-pill-logo" id="bar-logo" src="./icons/app-logo.png" alt="">
+        <img class="proj-pill-logo" id="bar-logo" src="./icons/app-logo.png?v=52" alt="">
         <span class="proj-pill-name" id="bar-proj-name">Project ရွေး / ရှာရန်</span>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
       </button>
@@ -373,7 +373,7 @@
               <div id="sheet">
                 <div class="head">
                   <h1 id="st">လစဉ်ငွေစာရင်း</h1>
-                  <img id="img" src="./icons/app-logo.png" alt="Logo">
+                  <img id="img" src="./icons/app-logo.png?v=52" alt="Logo">
                 </div>
                 <div id="sub"></div>
                 <table id="tb"></table>
@@ -581,7 +581,7 @@
         <!-- Profile Card -->
         <div class="card">
           <div class="profile-card">
-            <img class="profile-avatar" id="wimg" src="./icons/app-logo.png" alt="User">
+            <img class="profile-avatar" id="wimg" src="./icons/app-logo.png?v=52" alt="User">
             <div class="profile-info">
               <div class="profile-name-row">
                 <strong id="wname">အသုံးပြုသူ</strong>
@@ -603,7 +603,7 @@
           <div class="field">
             <span>Project Profile Logo</span>
             <div class="logo-row">
-              <img class="proj-profile-logo" id="proj-logo-preview" src="./icons/app-logo.png" alt="Project logo">
+              <img class="proj-profile-logo" id="proj-logo-preview" src="./icons/app-logo.png?v=52" alt="Project logo">
               <div class="stack-10" style="flex:1;min-width:0">
                 <input class="input" type="file" id="proj-logo-input" accept="image/*" style="padding:8px">
                 <button type="button" class="btn btn-soft btn-sm" id="proj-logo-reset">App Default Logo ပြန်သုံးမည်</button>
@@ -678,7 +678,7 @@
           <div class="field">
             <span>Sheet Logo</span>
             <div class="logo-row">
-              <img class="logo-preview" id="logo-preview" src="./icons/app-logo.png" alt="Logo preview">
+              <img class="logo-preview" id="logo-preview" src="./icons/app-logo.png?v=52" alt="Logo preview">
               <div class="stack-10" style="flex:1">
                 <input class="input" type="file" id="logo" accept="image/*" style="padding:8px">
                 <button type="button" class="btn btn-soft btn-sm" id="logo-reset">မူလ Logo ပြန်သုံးမည်</button>
@@ -712,8 +712,8 @@
           </div>
           <div class="palette-grid" id="palette-grid">
             <button type="button" class="palette-btn" data-palette="navy">
-              <div class="palette-dot"><span style="background:#0F2942"></span><span style="background:#1D64F2"></span></div>
-              <div><strong>Fintech Navy</strong><small>ဘဏ်အပြာရင့်</small></div>
+              <div class="palette-dot"><span style="background:#0F1C3A"></span><span style="background:#F9551F"></span></div>
+              <div><strong class="no-i18n">Navy &amp; Flame</strong><small>Logo မူလအရောင်</small></div>
             </button>
             <button type="button" class="palette-btn" data-palette="emerald">
               <div class="palette-dot"><span style="background:#0A362C"></span><span style="background:#0D9488"></span></div>
@@ -745,8 +745,8 @@
       <aside class="side-drawer" id="side-drawer" role="dialog" aria-modal="true" aria-label="Navigation Menu">
         <div class="drawer-head">
           <div class="drawer-brand">
-            <img src="./icons/app-logo.png" alt="MonthlyStatement">
-            <strong>MonthlyStatement</strong>
+            <img src="./icons/app-logo.png?v=52" alt="MonthlyStatement">
+            <strong class="no-i18n">Monthly<span class="brand-accent">Statement</span></strong>
           </div>
           <button type="button" class="icon-btn drawer-close" id="drawer-close" aria-label="Close Menu">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
@@ -754,7 +754,7 @@
         </div>
 
         <div class="drawer-user">
-          <img class="drawer-avatar" id="drawer-avatar" src="./icons/app-logo.png" alt="">
+          <img class="drawer-avatar" id="drawer-avatar" src="./icons/app-logo.png?v=52" alt="">
           <div class="drawer-user-meta">
             <div class="drawer-user-row">
               <strong id="drawer-user-name">အသုံးပြုသူ</strong>
@@ -765,7 +765,7 @@
         </div>
 
         <button type="button" class="drawer-proj-card" id="drawer-proj-btn">
-          <img class="proj-list-logo" id="drawer-proj-logo" src="./icons/app-logo.png" alt="">
+          <img class="proj-list-logo" id="drawer-proj-logo" src="./icons/app-logo.png?v=52" alt="">
           <div class="drawer-proj-meta">
             <small>လက်ရှိ Project</small>
             <strong id="drawer-proj-name">Project ရွေး / ရှာရန်</strong>
@@ -909,7 +909,7 @@
         <button type="button" class="btn-ghost-sm" id="ma-close">ပိတ်မည်</button>
       </div>
       <div class="ma-profile">
-        <img id="ma-avatar" src="./icons/app-logo.png" alt="">
+        <img id="ma-avatar" src="./icons/app-logo.png?v=52" alt="">
         <div class="ma-profile-meta">
           <div class="ma-profile-name-row">
             <strong id="ma-name"></strong>
@@ -1008,7 +1008,7 @@
         <div id="msheet">
           <div class="head">
             <h1 id="mst">လစဉ်ငွေစာရင်း</h1>
-            <img id="mimg" src="./icons/app-logo.png" alt="Logo">
+            <img id="mimg" src="./icons/app-logo.png?v=52" alt="Logo">
           </div>
           <div id="msub"></div>
           <table id="mtb"></table>
@@ -1213,7 +1213,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-  <script src="./i18n.js?v=51"></script>
-  <script src="./app.js?v=51"></script>
+  <script src="./i18n.js?v=52"></script>
+  <script src="./app.js?v=52"></script>
 </body>
 </html>

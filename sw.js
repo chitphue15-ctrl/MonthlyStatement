@@ -1,15 +1,15 @@
-const CACHE_NAME = 'monthlystatement-v21';
+const CACHE_NAME = 'monthlystatement-v22';
 const CORE_ASSETS = [
   './',
   './index.html',
-  './styles.css?v=51',
-  './i18n.js?v=51',
-  './app.js?v=51',
-  './manifest.json',
-  './icons/icon-192.png',
-  './icons/icon-512.png',
-  './icons/app-logo.png',
-  './icons/favicon.png'
+  './styles.css?v=52',
+  './i18n.js?v=52',
+  './app.js?v=52',
+  './manifest.json?v=52',
+  './icons/icon-192.png?v=52',
+  './icons/icon-512.png?v=52',
+  './icons/app-logo.png?v=52',
+  './icons/favicon.png?v=52'
 ];
 
 self.addEventListener('install', (event) => {

@@ -555,7 +555,8 @@
     'v4 Firestore Rules Copy ကူးပြီးပါပြီ။': ['v4 Firestore Rules copied.', 'v4 Firestore 규칙이 복사되었습니다.'],
     'v4 Firestore Rules Copy ကူးပြီးပါပြီ။ Firebase Console တွင် Publish လုပ်ပါ။': ['v4 Firestore Rules copied. Publish them in Firebase Console.', 'v4 Firestore 규칙이 복사되었습니다. Firebase 콘솔에서 게시하세요.'],
     'Project ဖျက်ရန် သဘောတူညီမှု လိုအပ်နေပါသည်': ['Project deletion approval required', '프로젝트 삭제 승인 필요'],
-    'တစ်ယောက်တည်းရှိသော Project ဖြစ်၍ တိုက်ရိုက် ဖျက်နိုင်ပြီး Deleted History တွင် ပြန်ယူနိုင်ပါသည်။': ['Solo Project: you can delete it directly and restore it later from Deleted History.', '1인 프로젝트는 바로 삭제할 수 있으며 삭제 내역에서 복구할 수 있습니다.']
+    'တစ်ယောက်တည်းရှိသော Project ဖြစ်၍ တိုက်ရိုက် ဖျက်နိုင်ပြီး Deleted History တွင် ပြန်ယူနိုင်ပါသည်။': ['Solo Project: you can delete it directly and restore it later from Deleted History.', '1인 프로젝트는 바로 삭제할 수 있으며 삭제 내역에서 복구할 수 있습니다.'],
+    'Logo မူလအရောင်': ['Signature Logo Theme', '시그니처 로고 테마']
   });
 
   // Translate any canonical Burmese UI string to target language
