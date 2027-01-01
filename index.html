@@ -14,14 +14,16 @@
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Myanmar:wght@400;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800&family=Noto+Sans+Myanmar:wght@400;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./styles.css">
   <script>
     try {
       const m = localStorage.getItem('ms_mode') || 'auto';
       const p = localStorage.getItem('ms_palette') || 'navy';
+      const l = localStorage.getItem('ms_lang') || 'my';
       document.documentElement.dataset.mode = m;
       document.documentElement.dataset.palette = p;
+      document.documentElement.lang = l;
     } catch (e) {}
   </script>
 </head>
@@ -65,6 +67,13 @@
       </div>
       <button type="button" class="btn-ghost-sm" id="w-skip">ကျော်မည်</button>
     </header>
+    <div class="welcome-lang-bar">
+      <div class="lang-pills no-i18n" role="group" aria-label="Language">
+        <button type="button" data-lang-btn="my" class="active">မြန်မာ</button>
+        <button type="button" data-lang-btn="en">English</button>
+        <button type="button" data-lang-btn="ko">한국어</button>
+      </div>
+    </div>
 
     <div class="welcome-stage">
       <div class="welcome-track" id="w-track">
@@ -163,6 +172,13 @@
 
   <!-- ===================== AUTH GATE SCREEN ===================== -->
   <section id="gate" hidden>
+    <div class="auth-lang-bar">
+      <div class="lang-pills no-i18n" role="group" aria-label="Language">
+        <button type="button" data-lang-btn="my" class="active">မြန်မာ</button>
+        <button type="button" data-lang-btn="en">English</button>
+        <button type="button" data-lang-btn="ko">한국어</button>
+      </div>
+    </div>
     <div class="auth-header">
       <div class="auth-logo"><img src="./icons/app-logo.png" alt="MonthlyStatement"></div>
       <h1>MonthlyStatement</h1>
@@ -676,6 +692,16 @@
           </div>
         </div>
 
+        <!-- App Language Selector -->
+        <div class="card">
+          <div class="card-title"><span>ဘာသာစကား (Language)</span></div>
+          <div class="seg-control tri no-i18n" id="lang-seg" style="margin-bottom:0" role="group" aria-label="App Language">
+            <button type="button" data-lang-btn="my" class="active">မြန်မာ</button>
+            <button type="button" data-lang-btn="en">English</button>
+            <button type="button" data-lang-btn="ko">한국어</button>
+          </div>
+        </div>
+
         <!-- App Appearance & Theme -->
         <div class="card">
           <div class="card-title"><span>App Theme &amp; အသွင်အပြင်</span></div>
@@ -812,6 +838,14 @@
         </nav>
 
         <div class="drawer-foot">
+          <div class="drawer-lang-row">
+            <span class="drawer-lang-label">🌐 ဘာသာစကား (Language)</span>
+            <div class="lang-pills full no-i18n" role="group" aria-label="Language">
+              <button type="button" data-lang-btn="my" class="active">မြန်မာ</button>
+              <button type="button" data-lang-btn="en">English</button>
+              <button type="button" data-lang-btn="ko">한국어</button>
+            </div>
+          </div>
           <button type="button" class="btn btn-secondary btn-full btn-sm" id="drawer-discover-btn">🔍 Project ရှာ &amp; Member Request ပို့</button>
         </div>
       </aside>
@@ -1179,6 +1213,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+  <script src="./i18n.js"></script>
   <script src="./app.js"></script>
 </body>
 </html>

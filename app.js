@@ -20,6 +20,7 @@
   const FIRESTORE_RULES_TEXT = "rules_version = '2';\nservice cloud.firestore {\n  match /databases/{database}/documents {\n\n    function isSignedIn() {\n      return request.auth != null;\n    }\n\n    function userEmail() {\n      return request.auth.token.email != null ? request.auth.token.email.lower() : '';\n    }\n\n    function projData(projectId) {\n      return get(/databases/$(database)/documents/projects/$(projectId)).data;\n    }\n\n    function isProjAdmin(projectId) {\n      let p = projData(projectId);\n      return isSignedIn() && (\n        p.ownerUid == request.auth.uid ||\n        (p.adminUids is list && request.auth.uid in p.adminUids) ||\n        (userEmail() != '' && p.adminEmails is list && userEmail() in p.adminEmails)\n      );\n    }\n\n    function isProjMember(projectId) {\n      let p = projData(projectId);\n      return isSignedIn() && (\n        isProjAdmin(projectId) ||\n        (p.memberUids is list && request.auth.uid in p.memberUids)\n      );\n    }\n\n    // Legacy personal & v3 shared collections (kept readable for seamless 1-tap import)\n    match /users/{userId}/{document=**} {\n      allow read, write: if isSignedIn() && request.auth.uid == userId;\n    }\n    match /shared_projects/{projectId}/{document=**} {\n      allow read: if isSignedIn();\n      allow write: if false;\n    }\n    match /shared_projects/{projectId} {\n      allow read: if isSignedIn();\n      allow write: if false;\n    }\n\n    // Multi-Tenant Projects: Any signed-in user can create & search public projects\n    match /projects/{projectId} {\n      allow read: if isSignedIn();\n      allow create: if isSignedIn()\n        && request.resource.data.ownerUid == request.auth.uid;\n      allow update: if isProjAdmin(projectId)\n        && (resource.data.ownerUid == request.auth.uid\n            || request.resource.data.get('isPrivate', false) == resource.data.get('isPrivate', false));\n      allow delete: if isProjAdmin(projectId);\n\n      // Slip Sheets & Settings (Approved members read; Project Admins edit)\n      match /statements/{docId} {\n        allow read: if isProjMember(projectId);\n        allow create, update, delete: if isProjAdmin(projectId);\n      }\n\n      // Project Member Roster (ID <-> Name mapping managed by Project Admins)\n      match /members/{memberUid} {\n        allow read: if isProjMember(projectId);\n        allow create, update, delete: if isProjAdmin(projectId)\n          || (isProjMember(projectId) && request.auth.uid == memberUid);\n      }\n\n      // Join Requests (Public projects only; Project Admins approve/reject)\n      match /requests/{reqUid} {\n        allow read: if isProjAdmin(projectId) || (isSignedIn() && request.auth.uid == reqUid);\n        allow create: if isSignedIn() && request.auth.uid == reqUid\n          && !projData(projectId).get('isPrivate', false);\n        allow update: if isSignedIn() && request.auth.uid == reqUid;\n        allow delete: if isProjAdmin(projectId) || (isSignedIn() && request.auth.uid == reqUid);\n      }\n\n      // Sheet Comments (Members comment; Project Admins hide/unhide/delete)\n      match /comments/{commentId} {\n        allow read: if isProjMember(projectId);\n        allow create: if isProjMember(projectId)\n          && request.resource.data.uid == request.auth.uid\n          && request.resource.data.hidden == false;\n        allow update: if isProjAdmin(projectId);\n        allow delete: if isProjAdmin(projectId)\n          || (isProjMember(projectId) && resource.data.uid == request.auth.uid);\n      }\n\n      // Project-Scoped Messenger Chats & Reports\n      match /chats/{roomId} {\n        function canAccessRoom() {\n          return isProjMember(projectId) && (\n            roomId == 'general' ||\n            (roomId == 'admins' && isProjAdmin(projectId)) ||\n            (roomId.matches('^dm_.*') && (\n              roomId.matches('^dm_' + request.auth.uid + '_.*') ||\n              roomId.matches('^dm_.*_' + request.auth.uid + '$') ||\n              isProjAdmin(projectId)\n            ))\n          );\n        }\n\n        allow read, create, update: if canAccessRoom();\n        allow delete: if isProjAdmin(projectId);\n\n        match /messages/{messageId} {\n          allow read: if canAccessRoom();\n          allow create: if canAccessRoom() && request.resource.data.uid == request.auth.uid;\n          allow update: if isProjAdmin(projectId)\n            || (canAccessRoom()\n                && resource.data.uid == request.auth.uid\n                && request.resource.data.uid == resource.data.uid\n                && request.resource.data.recorded == resource.data.recorded);\n          allow delete: if isProjAdmin(projectId)\n            || (canAccessRoom() && resource.data.uid == request.auth.uid);\n        }\n      }\n    }\n  }\n}\n";
 
   const $ = (id) => document.getElementById(id);
+  const msTr = (s) => (window.msT ? window.msT(s) : s);
   const M = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const CUR = ['MMK', '¥', '₩'];
   const LB = { no: 'စဉ်', id: 'ID', name: 'အမည်', amt: 'ပမာဏ', cur: '¤', date: 'ရက်စွဲ', note: 'မှတ်ချက်' };
@@ -241,8 +242,8 @@
     // Also fire Browser/OS notification if permission granted
     try {
       if ('Notification' in window && Notification.permission === 'granted' && document.hidden) {
-        const n = new Notification(title || 'MonthlyStatement', {
-          body: text || '',
+        const n = new Notification(msTr(title || 'MonthlyStatement'), {
+          body: msTr(text || ''),
           icon: './icons/icon-192.png'
         });
         n.onclick = () => { window.focus(); if (onClick) onClick(); n.close(); };
@@ -3048,7 +3049,7 @@
 
   async function sendJoinRequest(projectId, projectName) {
     if (!db || !currentUser) return;
-    const note = prompt(`“${projectName}” သို့ Member ဝင်ရန် မိတ်ဆက်စာ သို့မဟုတ် ID (မထည့်လည်းရ)`, '') ?? null;
+    const note = prompt(msTr(`“${projectName}” သို့ Member ဝင်ရန် မိတ်ဆက်စာ သို့မဟုတ် ID (မထည့်လည်းရ)`), '') ?? null;
     if (note === null) return;
     try {
       await db.collection('projects').doc(projectId).collection('requests').doc(currentUser.uid).set({
@@ -3111,6 +3112,7 @@
     $('fh').textContent = 'စာရင်းအသစ်';
     $('add').textContent = 'ထည့်ပြီး သိမ်းမည်';
     $('del').hidden = true;
+    $('del').dataset.armed = '';
     $('del').textContent = 'ဖျက်မည်';
     $('sug').textContent = '';
   }
@@ -3141,6 +3143,7 @@
     $('fh').textContent = `စဉ် ${i + 1} ကို ပြင်နေပါတယ်`;
     $('add').textContent = 'ပြင်ဆင်ချက် သိမ်းမည်';
     $('del').hidden = false;
+    $('del').dataset.armed = '';
     $('del').textContent = 'ဖျက်မည်';
     $('sug').textContent = '';
     open = true;
@@ -3214,7 +3217,8 @@
 
   $('del').onclick = async () => {
     if (!canEdit()) return;
-    if ($('del').textContent === 'ဖျက်မည်') { $('del').textContent = 'သေချာရင် ထပ်နှိပ်ပါ'; return; }
+    if (!$('del').dataset.armed) { $('del').dataset.armed = '1'; $('del').textContent = 'သေချာရင် ထပ်နှိပ်ပါ'; return; }
+    $('del').dataset.armed = '';
     const a = rows(key()).filter((_, i) => i !== edit);
     hideR.clear();
     closeForm();
@@ -3265,7 +3269,7 @@
     const th = e.target.closest('th');
     if (th && th.dataset.k) {
       const k = th.dataset.k;
-      const n = prompt('ခေါင်းစဉ်အသစ်', lab(k));
+      const n = prompt(msTr('ခေါင်းစဉ်အသစ်'), msTr(lab(k)));
       if (n && n.trim()) {
         k in LB
           ? setS({ labels: { ...set.labels, [k]: n.trim() } })
@@ -3396,7 +3400,7 @@
   // Columns, Undo, Title, Logo, Month Strip & Year Selector
   function promptAddCol() {
     if (!canEdit()) return;
-    const n = prompt('Column အမည်');
+    const n = prompt(msTr('Column အမည်'));
     if (n && n.trim()) { hideC.clear(); setS({ cols: [...(set.cols || []), { k: 'c' + Date.now(), name: n.trim() }] }); }
   }
   $('addcol').onclick = promptAddCol;

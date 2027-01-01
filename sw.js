@@ -1,8 +1,9 @@
-const CACHE_NAME = 'monthlystatement-v19';
+const CACHE_NAME = 'monthlystatement-v20';
 const CORE_ASSETS = [
   './',
   './index.html',
   './styles.css',
+  './i18n.js',
   './app.js',
   './manifest.json',
   './icons/icon-192.png',
