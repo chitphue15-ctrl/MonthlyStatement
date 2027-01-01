@@ -248,6 +248,20 @@
     } catch (e) {}
   };
 
+  function updateMenuBadge() {
+    const mb = $('menu-badge');
+    if (!mb) return;
+    const chatCnt = (unreadChatCount > 0 && activeTab !== 'chat') ? unreadChatCount : 0;
+    const reqCnt = (isAdmin && !!currentProjId && !legacyPersonalMode) ? pendingRequests.length : 0;
+    const total = chatCnt + reqCnt;
+    if (total > 0) {
+      mb.textContent = total > 99 ? '99+' : String(total);
+      mb.hidden = false;
+    } else {
+      mb.hidden = true;
+    }
+  }
+
   function updateChatUnreadBadge() {
     const el = $('chat-unread-badge');
     if (unreadChatCount > 0 && activeTab !== 'chat') {
@@ -256,6 +270,7 @@
     } else {
       el.hidden = true;
     }
+    updateMenuBadge();
   }
 
   function compressImageFile(file, maxDim = 760, quality = 0.72) {
@@ -655,8 +670,76 @@
     if (slot && wrap && wrap.parentElement !== slot) slot.append(wrap);
   }
 
+  // =========================================================================
+  // Slide-Out Side Navigation Drawer
+  // =========================================================================
+  let drawerCloseTimer = null;
+
+  function syncDrawerMeta() {
+    if (currentUser) {
+      $('drawer-avatar').src = currentUser.photoURL || DEFAULT_LOGO;
+      $('drawer-user-name').textContent = myNameOf(currentUser);
+      $('drawer-user-email').textContent = currentUser.email || 'Connected Account';
+    }
+    const drb = $('drawer-role-badge');
+    if (drb) {
+      if (!currentProjId) {
+        drb.textContent = 'USER';
+        drb.className = 'role-badge';
+      } else {
+        const owner = isProjOwner(currentProjData, currentUser);
+        const adm = canEdit();
+        drb.textContent = owner ? 'OWNER' : (adm ? 'ADMIN' : 'MEMBER');
+        drb.className = 'role-badge ' + (adm ? 'admin' : 'member');
+      }
+    }
+    $('drawer-proj-logo').src = projLogoOf(currentProjData);
+    $('drawer-proj-name').textContent = (currentProjData && currentProjData.name) || 'Project ရွေး / ရှာရန်';
+  }
+
+  function openDrawer() {
+    const bd = $('side-drawer-backdrop');
+    if (!bd) return;
+    clearTimeout(drawerCloseTimer);
+    syncDrawerMeta();
+    bd.hidden = false;
+    requestAnimationFrame(() => bd.classList.add('open'));
+  }
+
+  function closeDrawer() {
+    const bd = $('side-drawer-backdrop');
+    if (!bd || bd.hidden) return;
+    bd.classList.remove('open');
+    clearTimeout(drawerCloseTimer);
+    drawerCloseTimer = setTimeout(() => { bd.hidden = true; }, 230);
+  }
+
+  $('menu-btn').onclick = openDrawer;
+  $('drawer-close').onclick = closeDrawer;
+  $('side-drawer-backdrop').addEventListener('click', (e) => {
+    if (e.target === $('side-drawer-backdrop')) closeDrawer();
+  });
+  $('drawer-proj-btn').onclick = () => { closeDrawer(); openProjectModal('mine'); };
+  $('drawer-discover-btn').onclick = () => { closeDrawer(); openProjectModal('discover'); };
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !$('side-drawer-backdrop').hidden) closeDrawer();
+  });
+
+  // Swipe-left to close drawer on touch devices
+  let drawerTouchX = null;
+  $('side-drawer').addEventListener('touchstart', (e) => {
+    drawerTouchX = e.touches && e.touches[0] ? e.touches[0].clientX : null;
+  }, { passive: true });
+  $('side-drawer').addEventListener('touchend', (e) => {
+    if (drawerTouchX === null) return;
+    const endX = e.changedTouches && e.changedTouches[0] ? e.changedTouches[0].clientX : drawerTouchX;
+    if (endX - drawerTouchX < -55) closeDrawer();
+    drawerTouchX = null;
+  }, { passive: true });
+
   function switchTab(tab) {
     activeTab = tab;
+    closeDrawer();
     document.querySelectorAll('.nav-item').forEach((n) => n.classList.toggle('active', n.dataset.tab === tab));
     ['statement', 'yearly', 'chat', 'export', 'settings'].forEach((t) => { $('tab-' + t).hidden = t !== tab; });
 
@@ -669,6 +752,8 @@
       $('workspace').hidden = false;
     }
 
+    applyRoleUI();
+
     if (tab === 'statement') {
       if (m < 0) m = lastMonth;
       mountSheetTo('statement-sheet-slot');
@@ -680,7 +765,6 @@
       if (currentProjId && !legacyPersonalMode && !unsubChat) selectChatRoom(activeChatRoom);
     }
 
-    applyRoleUI();
     render();
     window.scrollTo({ top: 0, behavior: 'instant' });
   }
@@ -1821,6 +1905,7 @@
     $('req-nav-badge').textContent = cnt > 99 ? '99+' : String(cnt);
     $('req-count-pill').textContent = String(cnt);
     $('req-alert-title').textContent = `အဖွဲ့ဝင် Request အသစ် (${cnt} ဦး) စောင့်ဆိုင်းနေပါသည်`;
+    updateMenuBadge();
 
     const box = $('request-list');
     box.textContent = '';

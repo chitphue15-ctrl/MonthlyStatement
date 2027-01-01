@@ -220,6 +220,11 @@
 
     <!-- Sticky Top App Bar -->
     <header class="topbar">
+      <button type="button" class="icon-btn menu-btn" id="menu-btn" aria-label="Open Navigation Menu" title="Menu ဖွင့်ရန်">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        <span class="menu-badge" id="menu-badge" hidden>1</span>
+      </button>
+
       <button type="button" class="proj-pill" id="open-proj-sheet" aria-label="Switch or Search Project">
         <img class="proj-pill-logo" id="bar-logo" src="./icons/app-logo.png" alt="">
         <span class="proj-pill-name" id="bar-proj-name">Project ရွေး / ရှာရန်</span>
@@ -677,43 +682,98 @@
       <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
     </button>
 
-    <!-- 5-Tab Native Bottom Navigation Bar -->
-    <nav class="bottom-nav" aria-label="Primary Navigation">
-      <div class="bottom-nav-inner nav-5">
-        <button type="button" class="nav-item active" data-tab="statement">
-          <span class="nav-icon-wrap">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
-          </span>
-          <span>စာရင်း</span>
+    <!-- Slide-Out Side Navigation Drawer (Replaces Bottom Bar for Fullscreen Content) -->
+    <div class="drawer-backdrop" id="side-drawer-backdrop" hidden>
+      <aside class="side-drawer" id="side-drawer" role="dialog" aria-modal="true" aria-label="Navigation Menu">
+        <div class="drawer-head">
+          <div class="drawer-brand">
+            <img src="./icons/app-logo.png" alt="MonthlyStatement">
+            <strong>MonthlyStatement</strong>
+          </div>
+          <button type="button" class="icon-btn drawer-close" id="drawer-close" aria-label="Close Menu">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+
+        <div class="drawer-user">
+          <img class="drawer-avatar" id="drawer-avatar" src="./icons/app-logo.png" alt="">
+          <div class="drawer-user-meta">
+            <div class="drawer-user-row">
+              <strong id="drawer-user-name">အသုံးပြုသူ</strong>
+              <span class="role-badge" id="drawer-role-badge">USER</span>
+            </div>
+            <small id="drawer-user-email">Cloud Account</small>
+          </div>
+        </div>
+
+        <button type="button" class="drawer-proj-card" id="drawer-proj-btn">
+          <img class="proj-list-logo" id="drawer-proj-logo" src="./icons/app-logo.png" alt="">
+          <div class="drawer-proj-meta">
+            <small>လက်ရှိ Project</small>
+            <strong id="drawer-proj-name">Project ရွေး / ရှာရန်</strong>
+          </div>
+          <span class="drawer-proj-switch">ပြောင်း</span>
         </button>
-        <button type="button" class="nav-item" data-tab="yearly">
-          <span class="nav-icon-wrap">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
-          </span>
-          <span>နှစ်ချုပ်</span>
-        </button>
-        <button type="button" class="nav-item" data-tab="chat">
-          <span class="nav-icon-wrap nav-badge-host">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
-            <span class="nav-count" id="chat-unread-badge" hidden>1</span>
-          </span>
-          <span>Chat</span>
-        </button>
-        <button type="button" class="nav-item" data-tab="export">
-          <span class="nav-icon-wrap">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-          </span>
-          <span>ထုတ်ယူ</span>
-        </button>
-        <button type="button" class="nav-item" data-tab="settings">
-          <span class="nav-icon-wrap nav-badge-host">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-            <span class="nav-count" id="req-nav-badge" hidden>1</span>
-          </span>
-          <span>ဆက်တင်</span>
-        </button>
-      </div>
-    </nav>
+
+        <nav class="drawer-nav" aria-label="Primary Navigation">
+          <button type="button" class="nav-item active" data-tab="statement">
+            <span class="nav-icon-wrap">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
+            </span>
+            <span class="drawer-item-text">
+              <strong>စာရင်း</strong>
+              <small>လစဉ် Slip Sheet နှင့် Card</small>
+            </span>
+          </button>
+
+          <button type="button" class="nav-item" data-tab="yearly">
+            <span class="nav-icon-wrap">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+            </span>
+            <span class="drawer-item-text">
+              <strong>နှစ်ချုပ်</strong>
+              <small>တစ်နှစ်တာ အနှစ်ချုပ် &amp; ဇယား</small>
+            </span>
+          </button>
+
+          <button type="button" class="nav-item" data-tab="chat">
+            <span class="nav-icon-wrap">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+            </span>
+            <span class="drawer-item-text">
+              <strong>Chat</strong>
+              <small>ငွေလွှဲ Report နှင့် Messenger</small>
+            </span>
+            <span class="drawer-count" id="chat-unread-badge" hidden>1</span>
+          </button>
+
+          <button type="button" class="nav-item" data-tab="export">
+            <span class="nav-icon-wrap">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            </span>
+            <span class="drawer-item-text">
+              <strong>ထုတ်ယူ</strong>
+              <small>A4 PDF / JPEG / Share</small>
+            </span>
+          </button>
+
+          <button type="button" class="nav-item" data-tab="settings">
+            <span class="nav-icon-wrap">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            </span>
+            <span class="drawer-item-text">
+              <strong>ဆက်တင်</strong>
+              <small>Project Profile၊ Admin &amp; Theme</small>
+            </span>
+            <span class="drawer-count" id="req-nav-badge" hidden>1</span>
+          </button>
+        </nav>
+
+        <div class="drawer-foot">
+          <button type="button" class="btn btn-secondary btn-full btn-sm" id="drawer-discover-btn">🔍 Project ရှာ &amp; Member Request ပို့</button>
+        </div>
+      </aside>
+    </div>
 
   </div>
 
