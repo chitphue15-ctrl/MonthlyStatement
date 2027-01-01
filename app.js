@@ -371,22 +371,14 @@
   function applyRoleUI() {
     const admin = canEdit();
     document.querySelectorAll('.admin-only').forEach((el) => {
-      if (el.id === 'pdel') {
-        el.hidden = !admin || !currentProjId;
-      } else if (el.id === 'rtot') {
-        el.hidden = !admin || !(set.noTot || []).length;
-      } else if (el.id === 'fab-add') {
-        el.hidden = !admin || !currentProjId || activeTab !== 'statement' || m < 0 || open;
-      } else if (el.id === 'settings-sheet-card') {
-        el.hidden = !admin || !currentProjId;
-      } else if (el.id === 'project-profile-card') {
-        el.hidden = !isAdmin || !currentProjId || legacyPersonalMode;
-      } else if (el.id === 'admin-panel') {
+      if (el.id === 'rtot') {
+        el.hidden = !admin || !currentProjId || !(set.noTot || []).length;
+      } else if (el.id === 'project-profile-card' || el.id === 'admin-panel') {
         el.hidden = !isAdmin || !currentProjId || legacyPersonalMode;
       } else if (el.id === 'pending-requests-card') {
         el.hidden = !isAdmin || !currentProjId || legacyPersonalMode || !pendingRequests.length;
       } else {
-        el.hidden = !admin;
+        el.hidden = !admin || !currentProjId;
       }
     });
 
@@ -2572,7 +2564,6 @@
   }
 
   $('new').onclick = () => { pendingChatRecord = null; openNewForm(); };
-  $('fab-add').onclick = () => { pendingChatRecord = null; openNewForm(); };
   $('cancel').onclick = closeForm;
   $('form-modal').addEventListener('click', (e) => { if (e.target === $('form-modal')) closeForm(); });
 

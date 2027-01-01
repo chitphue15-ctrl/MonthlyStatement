@@ -233,7 +233,7 @@
 
       <div class="topbar-actions">
         <select class="year-chip" id="year" aria-label="Year"></select>
-        <button type="button" class="icon-btn admin-only" id="undo" disabled title="ပြန်ယူမည်" aria-label="Undo">
+        <button type="button" class="icon-btn admin-only" id="undo" disabled hidden title="ပြန်ယူမည်" aria-label="Undo">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>
         </button>
         <button type="button" class="icon-btn" id="quick-mode" title="Light / Dark ပြောင်းရန်" aria-label="Toggle dark mode">
@@ -304,7 +304,7 @@
             <div class="hero-cur"><span class="hero-cur-code">₩ Won</span><span class="hero-cur-val num" id="tot-krw">0</span></div>
           </div>
           <div class="hero-actions">
-            <button type="button" class="hero-btn primary admin-only" id="new">
+            <button type="button" class="hero-btn primary admin-only" id="new" hidden>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
               အတန်းသစ် ထည့်ရန်
             </button>
@@ -326,7 +326,7 @@
             <button type="button" data-view="cards">Card စာရင်း</button>
           </div>
           <div class="toolbar-mini">
-            <button type="button" class="btn btn-secondary btn-sm admin-only" id="addcol">+ Column</button>
+            <button type="button" class="btn btn-secondary btn-sm admin-only" id="addcol" hidden>+ Column</button>
             <button type="button" class="btn btn-soft btn-sm admin-only" id="rtot" hidden>စုစုပေါင်း ပြန်ပြ</button>
             <span class="readonly-pill member-only" hidden>ကြည့်ရှုရန်သာ</span>
           </div>
@@ -676,11 +676,6 @@
       </section>
 
     </main>
-
-    <!-- Floating Action Button (Visible on Statement Tab for Project Admins) -->
-    <button type="button" class="fab admin-only" id="fab-add" aria-label="Add New Entry" hidden>
-      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
-    </button>
 
     <!-- Slide-Out Side Navigation Drawer (Replaces Bottom Bar for Fullscreen Content) -->
     <div class="drawer-backdrop" id="side-drawer-backdrop" hidden>
