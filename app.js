@@ -146,6 +146,17 @@
     return keys.size;
   }
 
+  function isSoloProject(p) {
+    if (!p || !currentUser) return false;
+    if (getProjectAdminCount(p) > 1) return false;
+    const uids = new Set();
+    if (p.ownerUid) uids.add(p.ownerUid);
+    if (Array.isArray(p.memberUids)) p.memberUids.forEach((id) => { if (id) uids.add(id); });
+    if (Array.isArray(p.adminUids)) p.adminUids.forEach((id) => { if (id) uids.add(id); });
+    Object.keys(projectMembersMap).forEach((id) => { if (id) uids.add(id); });
+    return uids.size <= 1;
+  }
+
   // =========================================================================
   // Utilities: Toast, Notifications (In-App Banner + Chime + System), Images
   // =========================================================================
@@ -359,7 +370,7 @@
   $('rules-code-box').textContent = FIRESTORE_RULES_TEXT;
   const openRulesModal = () => { $('rules-modal').hidden = false; };
   $('banner-open-rules').onclick = openRulesModal;
-  $('open-rules-modal').onclick = openRulesModal;
+  if ($('open-rules-modal')) $('open-rules-modal').onclick = openRulesModal;
   $('rules-close').onclick = () => { $('rules-modal').hidden = true; };
   $('rules-modal').addEventListener('click', (e) => { if (e.target === $('rules-modal')) $('rules-modal').hidden = true; });
   $('banner-copy-rules').onclick = () => copyText(FIRESTORE_RULES_TEXT, 'v4 Firestore Rules Copy ကူးပြီးပါပြီ။ Firebase Console တွင် Publish လုပ်ပါ။');
@@ -478,6 +489,12 @@
 
     const dr = currentProjData && currentProjData.deleteRequest;
     const active = isAdmin && !!currentProjId && !legacyPersonalMode && !!(dr && dr.requestedByUid);
+    const pdelNote = $('pdel-note');
+    if (pdelNote && isAdmin && currentProjData && !legacyPersonalMode) {
+      pdelNote.textContent = isSoloProject(currentProjData)
+        ? '🔒 မိမိတစ်ဦးတည်းရှိသော Project ဖြစ်၍ တိုက်ရိုက်ဖျက်နိုင်ပြီး Deleted History မှ ပြန်ယူသုံးနိုင်ပါသည်။'
+        : '🔒 အဖွဲ့ဝင်ရှိသော Project ဖြစ်၍ Admin ၂ ဦး (အဆိုပြုသူ + ထောက်ခံသူ) သဘောတူမှသာ ဖျက်နိုင်ပါမည်။';
+    }
 
     if (!active) {
       box.hidden = true;
@@ -3923,10 +3940,21 @@
         return;
       }
 
-      // Enforce 2-Admin safety guard: a single Admin CANNOT delete alone!
+      // 1-person solo project -> allow direct soft-delete into Deleted History (recoverable anytime!)
+      if (isSoloProject(currentProjData)) {
+        ask(
+          `“${pName}” ကို ဖျက်မှာ သေချာပါသလား။ (လိုအပ်ပါက Deleted History မှ ပြန်ရှာ၍ ပြန်ယူသုံးနိုင်ပါသည်။)`,
+          () => executeProjectDelete(p),
+          'ဖျက်မည်',
+          'မဖျက်ပါ'
+        );
+        return;
+      }
+
+      // Multi-member team project -> enforce 2-Admin safety guard!
       const adminCnt = getProjectAdminCount(currentProjData);
       if (adminCnt < 2) {
-        return say('Project ဖျက်ရန် Admin အနည်းဆုံး ၂ ဦး ရှိရမည်ဖြစ်ပြီး အခြား Admin တစ်ဦး၏ ထောက်ခံချက် လိုအပ်ပါသည်။ အဖွဲ့ဝင်များ စာမျက်နှာတွင် Admin ထပ်ခန့်ပါ။', 'err');
+        return say('အခြားအဖွဲ့ဝင်များ ရှိနေသော Project ဖြစ်၍ Admin အနည်းဆုံး ၂ ဦး ရှိပြီး အခြား Admin တစ်ဦး ထောက်ခံမှသာ ဖျက်နိုင်ပါမည်။ အဖွဲ့ဝင်များ စာမျက်နှာတွင် Admin ထပ်ခန့်ပါ။', 'err');
       }
 
       ask(
