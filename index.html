@@ -254,13 +254,13 @@
       </div>
     </div>
 
-    <!-- Pending Join Requests Quick Alert for Project Admins -->
+    <!-- Pending Join & Leave Requests Quick Alert for Project Admins -->
     <div id="req-alert-banner" class="setup-banner info" hidden>
       <div>
         <strong id="req-alert-title">အဖွဲ့ဝင်အသစ် Request ရှိနေပါသည်</strong>
-        <p>Settings ထဲတွင် စစ်ဆေးပြီး လက်ခံ / ငြင်းပယ်နိုင်ပါသည်။</p>
+        <p>အဖွဲ့ဝင်များ စာမျက်နှာတွင် စစ်ဆေးပြီး လက်ခံ / ငြင်းပယ်နိုင်ပါသည်။</p>
       </div>
-      <button type="button" class="btn btn-primary btn-sm btn-full" id="req-alert-go">Member Request များ စစ်ဆေးမည်</button>
+      <button type="button" class="btn btn-primary btn-sm btn-full" id="req-alert-go">အဖွဲ့ဝင်များ စာမျက်နှာ ဖွင့်မည်</button>
     </div>
 
     <!-- Empty No-Project Hub (Every Signed-In User Can Create OR Search & Request to Join!) -->
@@ -498,23 +498,8 @@
         </div>
       </section>
 
-      <!-- ============ TAB 5: SETTINGS, TEAM, REQUESTS & ROSTER (ဆက်တင်) ============ -->
-      <section class="tab-panel" id="tab-settings" hidden>
-        <!-- Profile Card -->
-        <div class="card">
-          <div class="profile-card">
-            <img class="profile-avatar" id="wimg" src="./icons/app-logo.png" alt="User">
-            <div class="profile-info">
-              <div class="profile-name-row">
-                <strong id="wname">အသုံးပြုသူ</strong>
-                <span class="role-badge" id="profile-role-badge">USER</span>
-              </div>
-              <span id="wemail">Cloud Account</span>
-            </div>
-            <button type="button" class="btn btn-danger btn-sm" id="out">ထွက်မည်</button>
-          </div>
-        </div>
-
+      <!-- ============ TAB 5: PROJECT MEMBERS, REQUESTS & LEAVE (အဖွဲ့ဝင်များ) ============ -->
+      <section class="tab-panel" id="tab-members" hidden>
         <!-- Pending Member Join Requests (Project Admin Only) -->
         <div class="card stack-12 admin-only" id="pending-requests-card" hidden>
           <div class="card-title" style="margin-bottom:0">
@@ -562,6 +547,24 @@
               <button type="button" class="btn btn-danger btn-full" id="leave-project-btn">Project မှ ထွက်မည် (Leave)</button>
               <button type="button" class="btn btn-soft btn-full" id="cancel-leave-btn" hidden>Leave တောင်းဆိုမှု ပြန်ရုပ်သိမ်းမည်</button>
             </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ TAB 6: SETTINGS (ဆက်တင်) ============ -->
+      <section class="tab-panel" id="tab-settings" hidden>
+        <!-- Profile Card -->
+        <div class="card">
+          <div class="profile-card">
+            <img class="profile-avatar" id="wimg" src="./icons/app-logo.png" alt="User">
+            <div class="profile-info">
+              <div class="profile-name-row">
+                <strong id="wname">အသုံးပြုသူ</strong>
+                <span class="role-badge" id="profile-role-badge">USER</span>
+              </div>
+              <span id="wemail">Cloud Account</span>
+            </div>
+            <button type="button" class="btn btn-danger btn-sm" id="out">ထွက်မည်</button>
           </div>
         </div>
 
@@ -730,6 +733,17 @@
         </button>
 
         <nav class="drawer-nav" aria-label="Primary Navigation">
+          <button type="button" class="nav-item" data-tab="members">
+            <span class="nav-icon-wrap">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            </span>
+            <span class="drawer-item-text">
+              <strong>အဖွဲ့ဝင်များ</strong>
+              <small>ID / အမည်၊ Request နှင့် Leave</small>
+            </span>
+            <span class="drawer-count" id="req-nav-badge" hidden>1</span>
+          </button>
+
           <button type="button" class="nav-item active" data-tab="statement">
             <span class="nav-icon-wrap">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
@@ -777,9 +791,8 @@
             </span>
             <span class="drawer-item-text">
               <strong>ဆက်တင်</strong>
-              <small>Admin / Members၊ Leave &amp; Theme</small>
+              <small>Project Profile၊ Sheet &amp; Theme</small>
             </span>
-            <span class="drawer-count" id="req-nav-badge" hidden>1</span>
           </button>
         </nav>
 

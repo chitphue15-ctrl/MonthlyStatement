@@ -3445,8 +3445,6 @@ dialog::backdrop {
   border-radius: 14px;
   overflow: hidden;
   background: var(--surface);
-  max-height: 360px;
-  overflow-y: auto;
 }
 
 .member-row {

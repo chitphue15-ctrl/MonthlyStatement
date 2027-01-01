@@ -748,9 +748,9 @@
     activeTab = tab;
     closeDrawer();
     document.querySelectorAll('.nav-item').forEach((n) => n.classList.toggle('active', n.dataset.tab === tab));
-    ['statement', 'yearly', 'chat', 'export', 'settings'].forEach((t) => { $('tab-' + t).hidden = t !== tab; });
+    ['statement', 'yearly', 'chat', 'export', 'members', 'settings'].forEach((t) => { $('tab-' + t).hidden = t !== tab; });
 
-    const needsProj = tab === 'statement' || tab === 'yearly' || tab === 'export' || tab === 'chat';
+    const needsProj = tab === 'statement' || tab === 'yearly' || tab === 'export' || tab === 'chat' || tab === 'members';
     if (!currentProjId && needsProj) {
       $('workspace').hidden = true;
       $('noproj-view').hidden = false;
@@ -777,7 +777,7 @@
   }
 
   document.querySelectorAll('.nav-item').forEach((btn) => { btn.onclick = () => switchTab(btn.dataset.tab); });
-  $('req-alert-go').onclick = () => switchTab('settings');
+  $('req-alert-go').onclick = () => switchTab('members');
 
   document.querySelectorAll('#view-toggle button').forEach((btn) => {
     btn.onclick = () => {
@@ -1908,7 +1908,7 @@
     const leaveCnt = getPendingLeaveRequests().length;
     const total = joinCnt + leaveCnt;
     const showAny = isAdmin && !!currentProjId && !legacyPersonalMode && total > 0;
-    $('req-alert-banner').hidden = !showAny || activeTab === 'settings';
+    $('req-alert-banner').hidden = !showAny || activeTab === 'members';
     $('req-nav-badge').hidden = !showAny;
     $('req-nav-badge').textContent = total > 99 ? '99+' : String(total);
     if (joinCnt > 0 && leaveCnt > 0) {
@@ -3586,7 +3586,7 @@
                     title: `Leave ခွင့်တောင်းဆိုမှု: ${mb.sheetName || mb.name || 'Member'}`,
                     text: nextLr.reason || 'Project မှ ထွက်ခွင့်တောင်းထားပါသည်',
                     avatar: mb.photo,
-                    onClick: () => switchTab('settings')
+                    onClick: () => switchTab('members')
                   });
                 }
               });
@@ -3597,7 +3597,7 @@
               showNotification({
                 title: 'Leave ခွင့်တောင်းဆိုမှု ငြင်းပယ်ခံရသည်',
                 text: `Admin (${nextMeLr.decidedBy || 'Admin'}) မှ သင်၏ Leave တောင်းဆိုမှုကို ငြင်းပယ်လိုက်ပါသည်။`,
-                onClick: () => switchTab('settings')
+                onClick: () => switchTab('members')
               });
             }
           }
@@ -3623,7 +3623,7 @@
                       title: `အဖွဲ့ဝင် Request အသစ်: ${r.name || 'User'}`,
                       text: r.note || r.email || 'Member အဖြစ် ဝင်ခွင့်တောင်းထားသည်',
                       avatar: r.photo,
-                      onClick: () => switchTab('settings')
+                      onClick: () => switchTab('members')
                     });
                   }
                 });
