@@ -413,10 +413,21 @@
 
     $('sheet-tip-text').textContent = admin
       ? 'အကွက်ကိုနှိပ်ပြီး တိုက်ရိုက်ပြင်နိုင် · ဖိထားပြီး အစီအစဉ်ရွှေ့/ဖျက်နိုင်'
-      : 'Project Admin တင်ထားသော လစဉ်စာရင်း (Save / Share နှင့် Comment ရေးနိုင်သည်)';
+      : 'Project Admin တင်ထားသော လစဉ်စာရင်း (ကြည့်ရှုရန်နှင့် Comment ရေးရန်သာ)';
+
+    const cardTip = $('card-view-tip');
+    if (cardTip) {
+      cardTip.textContent = admin
+        ? 'Member icon ကိုနှိပ်၍ ထိုသူ၏ လစဉ် / တစ်နှစ်စာ Slip Sheet ထုတ်ယူနိုင်ပါသည်'
+        : 'Member icon ကိုနှိပ်၍ ထိုသူ၏ လစဉ် / တစ်နှစ်စာ စာရင်းကို ကြည့်ရှုနိုင်ပါသည်';
+    }
 
     if (!admin && activeChatRoom === 'admins') {
       selectChatRoom('general');
+    }
+    if (!admin && activeTab === 'export') {
+      switchTab('statement');
+      return;
     }
     if (typeof renderProjectProfileCard === 'function') renderProjectProfileCard();
     if (typeof updateRequestAlerts === 'function') updateRequestAlerts();
@@ -745,6 +756,10 @@
   }, { passive: true });
 
   function switchTab(tab) {
+    if (tab === 'export' && !canEdit()) {
+      say('Admin များသာ Project Sheet ထုတ်ယူနိုင်ပါသည်။', 'err');
+      tab = 'statement';
+    }
     activeTab = tab;
     closeDrawer();
     document.querySelectorAll('.nav-item').forEach((n) => n.classList.toggle('active', n.dataset.tab === tab));
@@ -1052,9 +1067,9 @@
   });
   $('ms-close').onclick = () => { $('member-slip-modal').hidden = true; };
   $('member-slip-modal').addEventListener('click', (e) => { if (e.target === $('member-slip-modal')) $('member-slip-modal').hidden = true; });
-  $('ms-pdf').onclick = () => exportMemberSlip('pdf', false);
-  $('ms-jpg').onclick = () => exportMemberSlip('jpg', false);
-  $('ms-share').onclick = () => exportMemberSlip('jpg', true);
+  $('ms-pdf').onclick = () => { if (!canEdit()) return say('Admin များသာ Project Sheet ထုတ်ယူနိုင်ပါသည်။', 'err'); exportMemberSlip('pdf', false); };
+  $('ms-jpg').onclick = () => { if (!canEdit()) return say('Admin များသာ Project Sheet ထုတ်ယူနိုင်ပါသည်။', 'err'); exportMemberSlip('jpg', false); };
+  $('ms-share').onclick = () => { if (!canEdit()) return say('Admin များသာ Project Sheet ထုတ်ယူနိုင်ပါသည်။', 'err'); exportMemberSlip('jpg', true); };
 
   function renderYearly() {
     $('yr-hero-title').textContent = `${y} တစ်နှစ်တာ အနှစ်ချုပ်`;
@@ -3378,10 +3393,10 @@
     }
   }
 
-  $('spdf').onclick = () => saveOrShare('pdf', false);
-  $('sjpg').onclick = () => saveOrShare('jpg', false);
-  $('sboth').onclick = async () => { await saveOrShare('jpg', false); await saveOrShare('pdf', false); };
-  $('sshare').onclick = () => saveOrShare('jpg', true);
+  $('spdf').onclick = () => { if (!canEdit()) return say('Admin များသာ Project Sheet ထုတ်ယူနိုင်ပါသည်။', 'err'); saveOrShare('pdf', false); };
+  $('sjpg').onclick = () => { if (!canEdit()) return say('Admin များသာ Project Sheet ထုတ်ယူနိုင်ပါသည်။', 'err'); saveOrShare('jpg', false); };
+  $('sboth').onclick = async () => { if (!canEdit()) return say('Admin များသာ Project Sheet ထုတ်ယူနိုင်ပါသည်။', 'err'); await saveOrShare('jpg', false); await saveOrShare('pdf', false); };
+  $('sshare').onclick = () => { if (!canEdit()) return say('Admin များသာ Project Sheet ထုတ်ယူနိုင်ပါသည်။', 'err'); saveOrShare('jpg', true); };
 
   // =========================================================================
   // PWA & iOS Install Helpers + Service Worker

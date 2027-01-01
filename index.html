@@ -312,7 +312,7 @@
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
               ငွေလွှဲ Report ပို့မည်
             </button>
-            <button type="button" class="hero-btn" id="hero-export">
+            <button type="button" class="hero-btn admin-only" id="hero-export" hidden>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
               Save / Share
             </button>
@@ -334,7 +334,7 @@
 
         <!-- Card List View -->
         <div id="card-view" hidden>
-          <div class="card-view-tip">Member icon ကိုနှိပ်၍ ထိုသူ၏ လစဉ် / တစ်နှစ်စာ Slip Sheet ထုတ်ယူနိုင်ပါသည်</div>
+          <div class="card-view-tip" id="card-view-tip">Member icon ကိုနှိပ်၍ ထိုသူ၏ လစဉ် / တစ်နှစ်စာ စာရင်းကို ကြည့်ရှုနိုင်ပါသည်</div>
           <div class="entry-list" id="entry-list"></div>
         </div>
 
@@ -388,7 +388,7 @@
             <div class="hero-cur"><span class="hero-cur-code">¥ Yen</span><span class="hero-cur-val num" id="yr-tot-jpy">0</span></div>
             <div class="hero-cur"><span class="hero-cur-code">₩ Won</span><span class="hero-cur-val num" id="yr-tot-krw">0</span></div>
           </div>
-          <div class="hero-actions">
+          <div class="hero-actions admin-only" hidden>
             <button type="button" class="hero-btn primary" id="yr-export-btn">တစ်နှစ်စာ Sheet ထုတ်ယူမည်</button>
           </div>
         </div>
@@ -775,7 +775,7 @@
             <span class="drawer-count" id="chat-unread-badge" hidden>1</span>
           </button>
 
-          <button type="button" class="nav-item" data-tab="export">
+          <button type="button" class="nav-item admin-only" data-tab="export" hidden>
             <span class="nav-icon-wrap">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
             </span>
@@ -966,7 +966,7 @@
         </div>
       </div>
 
-      <div class="export-actions" style="margin-top:14px">
+      <div class="export-actions admin-only" style="margin-top:14px" hidden>
         <button type="button" class="btn btn-primary" id="ms-pdf">PDF သိမ်းမည်</button>
         <button type="button" class="btn btn-brand" id="ms-jpg">JPEG သိမ်းမည်</button>
         <button type="button" class="btn btn-secondary full" id="ms-share">Share မျှဝေမည်</button>
