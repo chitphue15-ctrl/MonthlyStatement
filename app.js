@@ -248,11 +248,20 @@
     } catch (e) {}
   };
 
+  function getPendingLeaveRequests() {
+    if (!currentProjId || legacyPersonalMode) return [];
+    return Object.values(projectMembersMap)
+      .filter((mb) => mb && mb.leaveRequest && mb.leaveRequest.status === 'pending')
+      .sort((a, b) => (b.leaveRequest.requestedAt || 0) - (a.leaveRequest.requestedAt || 0));
+  }
+
   function updateMenuBadge() {
     const mb = $('menu-badge');
     if (!mb) return;
     const chatCnt = (unreadChatCount > 0 && activeTab !== 'chat') ? unreadChatCount : 0;
-    const reqCnt = (isAdmin && !!currentProjId && !legacyPersonalMode) ? pendingRequests.length : 0;
+    const reqCnt = (isAdmin && !!currentProjId && !legacyPersonalMode)
+      ? (pendingRequests.length + getPendingLeaveRequests().length)
+      : 0;
     const total = chatCnt + reqCnt;
     if (total > 0) {
       mb.textContent = total > 99 ? '99+' : String(total);
@@ -373,14 +382,19 @@
     document.querySelectorAll('.admin-only').forEach((el) => {
       if (el.id === 'rtot') {
         el.hidden = !admin || !currentProjId || !(set.noTot || []).length;
-      } else if (el.id === 'project-profile-card' || el.id === 'admin-panel') {
+      } else if (el.id === 'project-profile-card') {
         el.hidden = !isAdmin || !currentProjId || legacyPersonalMode;
       } else if (el.id === 'pending-requests-card') {
         el.hidden = !isAdmin || !currentProjId || legacyPersonalMode || !pendingRequests.length;
+      } else if (el.id === 'pending-leave-card') {
+        el.hidden = !isAdmin || !currentProjId || legacyPersonalMode || !getPendingLeaveRequests().length;
       } else {
         el.hidden = !admin || !currentProjId;
       }
     });
+
+    const teamPanel = $('admin-panel');
+    if (teamPanel) teamPanel.hidden = !currentProjId || legacyPersonalMode;
 
     document.querySelectorAll('.member-only').forEach((el) => {
       el.hidden = admin || !currentProjId;
@@ -405,6 +419,7 @@
       selectChatRoom('general');
     }
     if (typeof renderProjectProfileCard === 'function') renderProjectProfileCard();
+    if (typeof updateRequestAlerts === 'function') updateRequestAlerts();
   }
 
   // =========================================================================
@@ -1886,18 +1901,32 @@
   };
 
   // =========================================================================
-  // Project Admin Panel: Pending Requests, 3+ Admins, Member ID/Name Roster
+  // Project Team Directory, Join Requests, Leave Requests (Yes/No) & Self-Leave
   // =========================================================================
+  function updateRequestAlerts() {
+    const joinCnt = pendingRequests.length;
+    const leaveCnt = getPendingLeaveRequests().length;
+    const total = joinCnt + leaveCnt;
+    const showAny = isAdmin && !!currentProjId && !legacyPersonalMode && total > 0;
+    $('req-alert-banner').hidden = !showAny || activeTab === 'settings';
+    $('req-nav-badge').hidden = !showAny;
+    $('req-nav-badge').textContent = total > 99 ? '99+' : String(total);
+    if (joinCnt > 0 && leaveCnt > 0) {
+      $('req-alert-title').textContent = `Join Request (${joinCnt}) နှင့် Leave Request (${leaveCnt}) စောင့်ဆိုင်းနေပါသည်`;
+    } else if (leaveCnt > 0) {
+      $('req-alert-title').textContent = `Project မှ Leave ခွင့်တောင်းဆိုမှု (${leaveCnt} ဦး) စောင့်ဆိုင်းနေပါသည်`;
+    } else {
+      $('req-alert-title').textContent = `အဖွဲ့ဝင် Request အသစ် (${joinCnt} ဦး) စောင့်ဆိုင်းနေပါသည်`;
+    }
+    updateMenuBadge();
+  }
+
   function renderPendingRequests() {
     const cnt = pendingRequests.length;
     const show = isAdmin && !!currentProjId && !legacyPersonalMode && cnt > 0;
     $('pending-requests-card').hidden = !show;
-    $('req-alert-banner').hidden = !show || activeTab === 'settings';
-    $('req-nav-badge').hidden = !show;
-    $('req-nav-badge').textContent = cnt > 99 ? '99+' : String(cnt);
     $('req-count-pill').textContent = String(cnt);
-    $('req-alert-title').textContent = `အဖွဲ့ဝင် Request အသစ် (${cnt} ဦး) စောင့်ဆိုင်းနေပါသည်`;
-    updateMenuBadge();
+    updateRequestAlerts();
 
     const box = $('request-list');
     box.textContent = '';
@@ -1921,6 +1950,62 @@
       card.querySelector('.req-reject').onclick = () => rejectJoinRequest(req);
       box.append(card);
     });
+  }
+
+  function renderLeaveRequests() {
+    const list = getPendingLeaveRequests();
+    const show = isAdmin && !!currentProjId && !legacyPersonalMode && list.length > 0;
+    $('pending-leave-card').hidden = !show;
+    $('leave-count-pill').textContent = String(list.length);
+    updateRequestAlerts();
+
+    const box = $('leave-request-list');
+    if (!box) return;
+    box.textContent = '';
+    list.forEach((mb) => {
+      const lr = mb.leaveRequest || {};
+      const card = document.createElement('div');
+      card.className = 'request-card';
+      card.innerHTML =
+        `<div class="request-top">` +
+          `<img src="${mb.photo || DEFAULT_LOGO}" alt="">` +
+          `<div><strong></strong><small></small></div>` +
+        `</div>` +
+        `<div class="leave-reason-pill"></div>` +
+        `<div class="row-8">` +
+          `<button type="button" class="btn btn-primary btn-sm leave-yes">Yes (ထွက်ခွင့်ပြု)</button>` +
+          `<button type="button" class="btn btn-danger btn-sm leave-no">No (ငြင်းပယ်)</button>` +
+        `</div>`;
+      card.querySelector('strong').textContent = mb.sheetName || mb.name || 'Member';
+      card.querySelector('small').textContent = `${mb.email || ''} · ${fmtTime(lr.requestedAt)}`;
+      card.querySelector('.leave-reason-pill').textContent = `အကြောင်းအရင်း: ${lr.reason || '—'}`;
+      card.querySelector('.leave-yes').onclick = () => approveLeaveRequest(mb);
+      card.querySelector('.leave-no').onclick = () => rejectLeaveRequest(mb);
+      box.append(card);
+    });
+  }
+
+  async function approveLeaveRequest(mb) {
+    if (!isAdmin || !currentProjId || !mb) return;
+    await removeProjectMember(mb, `${mb.sheetName || mb.name} အား Project မှ ထွက်ခွင့်ပြုပြီးပါပြီ (Yes)။`);
+  }
+
+  async function rejectLeaveRequest(mb) {
+    if (!isAdmin || !currentProjId || !mb) return;
+    try {
+      const prev = mb.leaveRequest || {};
+      await db.collection('projects').doc(currentProjId).collection('members').doc(mb.uid).set({
+        leaveRequest: {
+          ...prev,
+          status: 'rejected',
+          decidedAt: Date.now(),
+          decidedBy: myNameOf(currentUser)
+        }
+      }, { merge: true });
+      say(`${mb.sheetName || mb.name} ၏ Leave တောင်းဆိုမှုကို ငြင်းပယ်လိုက်ပါပြီ (No)။`, 'ok');
+    } catch (e) {
+      say('Leave တောင်းဆိုမှု မငြင်းပယ်နိုင်ပါ။', 'err');
+    }
   }
 
   async function approveJoinRequest(req) {
@@ -1959,48 +2044,86 @@
   }
 
   function renderAdminPanel() {
-    if (!currentProjData || !isAdmin || legacyPersonalMode) return;
+    if (!currentProjData || legacyPersonalMode) return;
     const admins = Array.isArray(currentProjData.adminEmails) ? currentProjData.adminEmails : [];
-    $('admin-count-pill').textContent = `${admins.length} Admin${admins.length > 1 ? 's' : ''}`;
-    $('admin-min-note').textContent = admins.length < 3
-      ? `ဒီ Project တွင် Admin ${admins.length} ဦး ရှိပါသည်။ Admin ၃ ဦးနှင့်အထက် ထပ်မံထည့်သွင်းနိုင်ပါသည်။`
-      : `ဒီ Project တွင် Admin ${admins.length} ဦး စီမံခန့်ခွဲနေပါသည်။`;
+    const adminUids = Array.isArray(currentProjData.adminUids) ? currentProjData.adminUids : [];
+    const allMembers = Object.values(projectMembersMap);
+
+    // Build deduplicated Admin display list (from adminEmails + adminUids + owner)
+    const adminEntries = [];
+    const seenAdminKeys = new Set();
+    const pushAdminEntry = (label, email, uid, isOwner) => {
+      const key = (email || uid || label).toLowerCase();
+      if (!key || seenAdminKeys.has(key)) return;
+      seenAdminKeys.add(key);
+      adminEntries.push({ label, email, uid, isOwner });
+    };
+    const ownerMb = allMembers.find((x) => x.uid === currentProjData.ownerUid);
+    if (currentProjData.ownerEmail || currentProjData.ownerUid) {
+      const oLabel = (ownerMb && ownerMb.name) || currentProjData.ownerName || currentProjData.ownerEmail || 'Owner';
+      pushAdminEntry(oLabel, (currentProjData.ownerEmail || '').toLowerCase(), currentProjData.ownerUid || '', true);
+    }
+    admins.forEach((email) => {
+      const em = String(email || '').toLowerCase();
+      const mb = allMembers.find((x) => (x.email || '').toLowerCase() === em);
+      const isOw = em === (currentProjData.ownerEmail || '').toLowerCase() || (mb && mb.uid === currentProjData.ownerUid);
+      pushAdminEntry((mb && mb.name) || em, em, (mb && mb.uid) || '', isOw);
+    });
+    adminUids.forEach((auid) => {
+      const mb = projectMembersMap[auid];
+      if (!mb) return;
+      pushAdminEntry(mb.name || mb.email || 'Admin', (mb.email || '').toLowerCase(), auid, auid === currentProjData.ownerUid);
+    });
+
+    $('admin-count-pill').textContent = `${adminEntries.length} Admin · ${allMembers.length} ဦး`;
+    if (isAdmin) {
+      $('admin-min-note').textContent = adminEntries.length < 3
+        ? `ဒီ Project တွင် Admin ${adminEntries.length} ဦး ရှိပါသည်။ Admin ၃ ဦးနှင့်အထက် ထပ်မံထည့်သွင်းနိုင်ပါသည်။`
+        : `ဒီ Project တွင် Admin ${adminEntries.length} ဦး စီမံခန့်ခွဲနေပါသည်။`;
+    }
 
     const listEl = $('admin-list');
     listEl.textContent = '';
-    admins.forEach((email) => {
-      const isOwner = email.toLowerCase() === (currentProjData.ownerEmail || '').toLowerCase();
+    adminEntries.forEach((adm) => {
       const row = document.createElement('div');
       row.className = 'admin-row';
       const sp = document.createElement('span');
-      sp.textContent = email + (isOwner ? ' (Owner)' : '');
+      const disp = adm.email && adm.label.toLowerCase() !== adm.email
+        ? `${adm.label} (${adm.email})`
+        : (adm.email || adm.label);
+      sp.textContent = disp + (adm.isOwner ? ' · Owner' : '');
       row.append(sp);
-      if (!isOwner && admins.length > 1) {
+      if (isAdmin && !adm.isOwner && adminEntries.length > 1) {
         const rm = document.createElement('button');
         rm.type = 'button';
         rm.className = 'btn btn-danger btn-sm';
-        rm.textContent = 'ဖြုတ်';
-        rm.onclick = () => removeProjectAdmin(email);
+        rm.textContent = 'Admin ဖြုတ်';
+        rm.onclick = () => removeProjectAdmin(adm.email, adm.uid);
         row.append(rm);
       }
       listEl.append(row);
     });
 
-    const members = Object.values(projectMembersMap).sort(
-      (a, b) => (b.role === 'admin') - (a.role === 'admin') || (a.sheetId || 'zzz').localeCompare(b.sheetId || 'zzz')
-    );
+    const members = allMembers.sort((a, b) => {
+      const aOwn = a.uid === currentProjData.ownerUid ? 2 : (isProjAdmin(currentProjData, { uid: a.uid, email: a.email }) ? 1 : 0);
+      const bOwn = b.uid === currentProjData.ownerUid ? 2 : (isProjAdmin(currentProjData, { uid: b.uid, email: b.email }) ? 1 : 0);
+      return (bOwn - aOwn) || (a.sheetId || 'zzz').localeCompare(b.sheetId || 'zzz') || (a.name || '').localeCompare(b.name || '');
+    });
     $('member-count-num').textContent = String(members.length);
     const dirEl = $('member-dir-list');
     dirEl.textContent = '';
     if (!members.length) {
-      dirEl.innerHTML = '<p class="muted-empty">Member မရှိသေးပါ။</p>';
-      return;
+      dirEl.innerHTML = '<p class="muted-empty">အဖွဲ့ဝင် မရှိသေးပါ။</p>';
     }
 
     members.forEach((mb) => {
       const mbEmail = (mb.email || '').toLowerCase();
+      const isMe = !!(currentUser && mb.uid === currentUser.uid);
       const isMbOwner = mb.uid === currentProjData.ownerUid;
-      const isMbAdmin = isMbOwner || admins.includes(mbEmail) || (currentProjData.adminUids || []).includes(mb.uid);
+      const isMbAdmin = isMbOwner
+        || (mbEmail && admins.map((x) => String(x).toLowerCase()).includes(mbEmail))
+        || adminUids.includes(mb.uid);
+      const lr = mb.leaveRequest;
 
       const card = document.createElement('div');
       card.className = 'member-card';
@@ -2011,36 +2134,49 @@
             `<strong><span></span><i class="role-badge ${isMbAdmin ? 'admin' : 'member'}">${isMbOwner ? 'OWNER' : (isMbAdmin ? 'ADMIN' : 'MEMBER')}</i></strong>` +
             `<small></small>` +
           `</div>` +
-        `</div>` +
-        `<div class="roster-tag"></div>` +
-        `<div class="member-card-btns"></div>`;
+        `</div>`;
 
-      card.querySelector('.member-card-meta span').textContent = mb.name || 'User';
+      card.querySelector('.member-card-meta span').textContent = (mb.name || 'User') + (isMe ? ' (သင်)' : '');
       card.querySelector('.member-card-meta small').textContent = mb.email || '';
-      const tagText = (mb.sheetId || mb.sheetName)
-        ? `Sheet → ID: ${mb.sheetId || '—'} · အမည်: ${mb.sheetName || mb.name} (${mb.defaultCur || 'MMK'})`
-        : 'Sheet ID မသတ်မှတ်ရသေးပါ';
-      card.querySelector('.roster-tag').textContent = tagText;
 
-      const btns = card.querySelector('.member-card-btns');
-
-      const mapBtn = document.createElement('button');
-      mapBtn.type = 'button';
-      mapBtn.className = 'btn btn-primary btn-sm';
-      mapBtn.textContent = 'ID / အမည် သတ်မှတ်';
-      mapBtn.onclick = () => openMemberEditModal(mb);
-      btns.append(mapBtn);
-
-      if (!isMbAdmin && mbEmail) {
-        const prom = document.createElement('button');
-        prom.type = 'button';
-        prom.className = 'btn btn-secondary btn-sm';
-        prom.textContent = 'Admin ခန့်';
-        prom.onclick = () => addProjectAdmin(mbEmail, mb.uid);
-        btns.append(prom);
+      if (isAdmin) {
+        const tag = document.createElement('div');
+        tag.className = 'roster-tag';
+        tag.textContent = (mb.sheetId || mb.sheetName)
+          ? `Sheet → ID: ${mb.sheetId || '—'} · အမည်: ${mb.sheetName || mb.name} (${mb.defaultCur || 'MMK'})`
+          : 'Sheet ID မသတ်မှတ်ရသေးပါ';
+        card.append(tag);
       }
 
-      if (currentUser && mb.uid !== currentUser.uid) {
+      if (lr && lr.status === 'pending' && (isAdmin || isMe)) {
+        const pill = document.createElement('div');
+        pill.className = 'leave-reason-pill';
+        pill.textContent = `⏳ Leave ခွင့်တောင်းထားသည် — ${lr.reason || ''}`;
+        card.append(pill);
+      }
+
+      const btns = document.createElement('div');
+      btns.className = 'member-card-btns';
+
+      if (isAdmin) {
+        const mapBtn = document.createElement('button');
+        mapBtn.type = 'button';
+        mapBtn.className = 'btn btn-primary btn-sm';
+        mapBtn.textContent = 'ID / အမည် သတ်မှတ်';
+        mapBtn.onclick = () => openMemberEditModal(mb);
+        btns.append(mapBtn);
+
+        if (!isMbAdmin) {
+          const prom = document.createElement('button');
+          prom.type = 'button';
+          prom.className = 'btn btn-secondary btn-sm';
+          prom.textContent = 'Admin ခန့်';
+          prom.onclick = () => addProjectAdmin(mbEmail, mb.uid);
+          btns.append(prom);
+        }
+      }
+
+      if (currentUser && !isMe) {
         const chatBtn = document.createElement('button');
         chatBtn.type = 'button';
         chatBtn.className = 'btn btn-soft btn-sm';
@@ -2048,60 +2184,236 @@
         chatBtn.onclick = () => { switchTab('chat'); selectChatRoom(dmRoomId(currentUser.uid, mb.uid), mb); };
         btns.append(chatBtn);
 
-        if (!isMbOwner) {
+        if (isAdmin && !isMbOwner) {
           const kickBtn = document.createElement('button');
           kickBtn.type = 'button';
           kickBtn.className = 'btn btn-danger btn-sm';
-          kickBtn.textContent = 'ဖြုတ်';
-          kickBtn.onclick = () => ask(`“${mb.sheetName || mb.name}” ကို ဒီ Project မှ ဖယ်ရှားမလား။`, () => removeProjectMember(mb));
+          kickBtn.textContent = 'ထုတ်မည်';
+          kickBtn.onclick = () => ask(
+            `“${mb.sheetName || mb.name}” ကို ဒီ Project မှ ထုတ်ပစ်မှာ သေချာပါသလား။`,
+            () => removeProjectMember(mb),
+            'ထုတ်မည်',
+            'မထုတ်ပါ'
+          );
           btns.append(kickBtn);
         }
       }
+
+      if (btns.children.length) card.append(btns);
       dirEl.append(card);
     });
+
+    // Update Leave Project Bar for the signed-in user (Member vs Admin)
+    const myMb = currentUser ? projectMembersMap[currentUser.uid] : null;
+    const myLr = myMb && myMb.leaveRequest;
+    const statusBox = $('my-leave-status');
+    const leaveBtn = $('leave-project-btn');
+    const cancelBtn = $('cancel-leave-btn');
+
+    if (isAdmin) {
+      statusBox.hidden = true;
+      cancelBtn.hidden = true;
+      leaveBtn.hidden = false;
+      leaveBtn.textContent = 'Project မှ ထွက်မည် (Admin Leave)';
+    } else if (myLr && myLr.status === 'pending') {
+      statusBox.className = 'leave-status-box pending';
+      statusBox.textContent = `⏳ Leave ခွင့်တောင်းဆိုထားပြီး Admin များ စစ်ဆေးနေဆဲဖြစ်ပါသည်။ အကြောင်းအရင်း: “${myLr.reason || ''}”`;
+      statusBox.hidden = false;
+      leaveBtn.hidden = true;
+      cancelBtn.hidden = false;
+    } else {
+      if (myLr && myLr.status === 'rejected') {
+        statusBox.className = 'leave-status-box rejected';
+        statusBox.textContent = `❌ သင်၏ Leave ခွင့်တောင်းဆိုမှုကို Admin (${myLr.decidedBy || 'Admin'}) မှ ငြင်းပယ်ထားပါသည်။ ထပ်မံတောင်းဆိုလိုပါက အောက်ပါခလုတ်ကို နှိပ်ပါ။`;
+        statusBox.hidden = false;
+      } else {
+        statusBox.hidden = true;
+      }
+      leaveBtn.hidden = false;
+      leaveBtn.textContent = 'Project မှ ထွက်ခွင့်တောင်းမည် (Leave)';
+      cancelBtn.hidden = true;
+    }
   }
+
+  function openLeaveModal() {
+    if (!currentProjId || !currentProjData || legacyPersonalMode) return;
+    $('leave-proj-label').textContent = currentProjData.name || 'Project';
+    $('leave-reason').value = '';
+    $('leave-modal').hidden = false;
+    setTimeout(() => $('leave-reason').focus(), 60);
+  }
+
+  $('leave-cancel').onclick = () => { $('leave-modal').hidden = true; };
+  $('leave-modal').addEventListener('click', (e) => {
+    if (e.target === $('leave-modal')) $('leave-modal').hidden = true;
+  });
+
+  $('leave-submit').onclick = async () => {
+    if (!db || !currentUser || !currentProjId || legacyPersonalMode) return;
+    const reason = $('leave-reason').value.trim();
+    if (!reason) return say('Project မှ ထွက်ခွာလိုသည့် အကြောင်းအရင်း ရေးထည့်ပါ။', 'err');
+    $('leave-submit').disabled = true;
+    try {
+      await db.collection('projects').doc(currentProjId).collection('members').doc(currentUser.uid).set({
+        uid: currentUser.uid,
+        name: myNameOf(currentUser),
+        email: myEmailOf(currentUser),
+        photo: currentUser.photoURL || '',
+        leaveRequest: {
+          status: 'pending',
+          reason,
+          requestedAt: Date.now()
+        }
+      }, { merge: true });
+      $('leave-modal').hidden = true;
+      say('Admin များထံ Leave ခွင့်တောင်းဆိုမှု ပို့ပြီးပါပြီ။', 'ok');
+    } catch (e) {
+      say('Leave ခွင့်တောင်းဆိုမှု မပို့နိုင်ပါ။', 'err');
+    }
+    $('leave-submit').disabled = false;
+  };
+
+  $('cancel-leave-btn').onclick = async () => {
+    if (!db || !currentUser || !currentProjId || legacyPersonalMode) return;
+    try {
+      await db.collection('projects').doc(currentProjId).collection('members').doc(currentUser.uid).set({
+        leaveRequest: null
+      }, { merge: true });
+      say('Leave ခွင့်တောင်းဆိုမှုကို ပြန်ရုပ်သိမ်းပြီးပါပြီ။', 'ok');
+    } catch (e) {
+      say('ပြန်မရုပ်သိမ်းနိုင်ပါ။', 'err');
+    }
+  };
+
+  function handleAdminSelfLeave() {
+    if (!db || !currentUser || !currentProjId || !currentProjData || legacyPersonalMode) return;
+    const pName = currentProjData.name || 'Project';
+    const myUid = currentUser.uid;
+    const myEm = myEmailOf(currentUser);
+    const owner = isProjOwner(currentProjData, currentUser);
+
+    if (!owner) {
+      ask(
+        `“${pName}” မှ Admin အဖြစ်မှ ထွက်ခွာမှာ သေချာပါသလား။`,
+        async () => {
+          say('Project မှ ထွက်ခွာနေပါတယ်…', 'busy');
+          try {
+            const upd = {
+              memberUids: firebase.firestore.FieldValue.arrayRemove(myUid),
+              adminUids: firebase.firestore.FieldValue.arrayRemove(myUid)
+            };
+            if (myEm) upd.adminEmails = firebase.firestore.FieldValue.arrayRemove(myEm);
+            await db.collection('projects').doc(currentProjId).update(upd);
+            await db.collection('projects').doc(currentProjId).collection('members').doc(myUid).delete().catch(() => {});
+            say(`“${pName}” မှ ထွက်ခွာပြီးပါပြီ။`, 'ok');
+          } catch (e) {
+            say('Project မှ မထွက်နိုင်ပါ။', 'err');
+          }
+        },
+        'ထွက်မည်',
+        'မထွက်ပါ'
+      );
+      return;
+    }
+
+    // Owner leaving: transfer ownership to another Admin (or first remaining Member)
+    const others = Object.values(projectMembersMap).filter((m_) => m_ && m_.uid !== myUid);
+    if (!others.length) {
+      return say('ဒီ Project တွင် သင်တစ်ဦးတည်းသာ ရှိပါသည်။ Project ဖျက်လိုပါက “ဒီ Project ကို ဖျက်မည်” ကို သုံးပါ။', 'err');
+    }
+    const otherAdmins = others.filter((m_) => isProjAdmin(currentProjData, { uid: m_.uid, email: m_.email }));
+    const nextOwner = otherAdmins[0] || others[0];
+    const nextLabel = nextOwner.name || nextOwner.email || 'Admin အသစ်';
+
+    ask(
+      `သင်သည် Owner ဖြစ်ပါသည်။ ထွက်ခွာပါက “${nextLabel}” ထံ Owner တာဝန် လွှဲပြောင်းပေးပါမည်။ “${pName}” မှ ထွက်ခွာမှာ သေချာပါသလား။`,
+      async () => {
+        say('Owner လွှဲပြောင်းပြီး ထွက်ခွာနေပါတယ်…', 'busy');
+        try {
+          const pid_ = currentProjId;
+          const nextEmail = (nextOwner.email || '').toLowerCase();
+          const curAdminUids = Array.isArray(currentProjData.adminUids) ? currentProjData.adminUids : [];
+          const curAdminEmails = Array.isArray(currentProjData.adminEmails) ? currentProjData.adminEmails : [];
+          const curMemberUids = Array.isArray(currentProjData.memberUids) ? currentProjData.memberUids : [];
+
+          const nextAdminUids = [...new Set([...curAdminUids.filter((x) => x !== myUid), nextOwner.uid])];
+          const nextMemberUids = [...new Set([...curMemberUids.filter((x) => x !== myUid), nextOwner.uid])];
+          const nextAdminEmails = [...new Set([
+            ...curAdminEmails.map((x) => String(x).toLowerCase()).filter((x) => x && x !== myEm),
+            ...(nextEmail ? [nextEmail] : [])
+          ])];
+
+          await db.collection('projects').doc(pid_).update({
+            ownerUid: nextOwner.uid,
+            ownerEmail: nextEmail,
+            ownerName: nextOwner.name || nextLabel,
+            adminUids: nextAdminUids,
+            adminEmails: nextAdminEmails,
+            memberUids: nextMemberUids
+          });
+          await db.collection('projects').doc(pid_).collection('members').doc(nextOwner.uid).set({ role: 'admin' }, { merge: true }).catch(() => {});
+          await db.collection('projects').doc(pid_).collection('members').doc(myUid).delete().catch(() => {});
+          say(`Owner တာဝန် လွှဲပြောင်းပြီး “${pName}” မှ ထွက်ခွာပြီးပါပြီ။`, 'ok');
+        } catch (e) {
+          say('Project မှ မထွက်နိုင်ပါ။', 'err');
+        }
+      },
+      'လွှဲပြောင်းပြီး ထွက်မည်',
+      'မထွက်ပါ'
+    );
+  }
+
+  $('leave-project-btn').onclick = () => {
+    if (!currentProjId || !currentProjData || legacyPersonalMode) return;
+    if (isAdmin) handleAdminSelfLeave();
+    else openLeaveModal();
+  };
 
   async function addProjectAdmin(rawEmail, knownUid = '') {
     const email = String(rawEmail || '').trim().toLowerCase();
-    if (!email || !email.includes('@')) return say('Email ပုံစံ မှန်အောင် ရိုက်ထည့်ပါ။', 'err');
+    if (!knownUid && (!email || !email.includes('@'))) return say('Email ပုံစံ မှန်အောင် ရိုက်ထည့်ပါ။', 'err');
     if (!isAdmin || !currentProjId || !currentProjData) return;
-    const updateObj = {
-      adminEmails: firebase.firestore.FieldValue.arrayUnion(email)
-    };
+    const updateObj = {};
+    if (email) updateObj.adminEmails = firebase.firestore.FieldValue.arrayUnion(email);
     const foundMb = knownUid
       ? projectMembersMap[knownUid]
       : Object.values(projectMembersMap).find((x) => (x.email || '').toLowerCase() === email);
-    if (foundMb) {
-      updateObj.adminUids = firebase.firestore.FieldValue.arrayUnion(foundMb.uid);
-      updateObj.memberUids = firebase.firestore.FieldValue.arrayUnion(foundMb.uid);
+    const targetUid = knownUid || (foundMb && foundMb.uid) || '';
+    if (targetUid) {
+      updateObj.adminUids = firebase.firestore.FieldValue.arrayUnion(targetUid);
+      updateObj.memberUids = firebase.firestore.FieldValue.arrayUnion(targetUid);
     }
     try {
       await db.collection('projects').doc(currentProjId).update(updateObj);
-      if (foundMb) {
-        await db.collection('projects').doc(currentProjId).collection('members').doc(foundMb.uid).update({ role: 'admin' });
+      if (targetUid) {
+        await db.collection('projects').doc(currentProjId).collection('members').doc(targetUid).set({ role: 'admin' }, { merge: true });
       }
       $('new-admin-email').value = '';
-      say(`${email} ကို ဒီ Project ၏ Admin အဖြစ် ခန့်အပ်ပြီးပါပြီ။`, 'ok');
+      const who = (foundMb && foundMb.name) || email || 'Member';
+      say(`${who} ကို ဒီ Project ၏ Admin အဖြစ် ခန့်အပ်ပြီးပါပြီ။`, 'ok');
     } catch (e) { say('Admin မထည့်နိုင်ပါ။', 'err'); }
   }
 
-  async function removeProjectAdmin(email) {
+  async function removeProjectAdmin(email, knownUid = '') {
     if (!isAdmin || !currentProjId || !currentProjData) return;
-    const foundMb = Object.values(projectMembersMap).find((x) => (x.email || '').toLowerCase() === email.toLowerCase());
-    const updateObj = {
-      adminEmails: firebase.firestore.FieldValue.arrayRemove(email.toLowerCase())
-    };
-    if (foundMb) updateObj.adminUids = firebase.firestore.FieldValue.arrayRemove(foundMb.uid);
+    const em = String(email || '').toLowerCase();
+    const foundMb = knownUid
+      ? projectMembersMap[knownUid]
+      : Object.values(projectMembersMap).find((x) => (x.email || '').toLowerCase() === em);
+    const targetUid = knownUid || (foundMb && foundMb.uid) || '';
+    const updateObj = {};
+    if (em) updateObj.adminEmails = firebase.firestore.FieldValue.arrayRemove(em);
+    if (targetUid) updateObj.adminUids = firebase.firestore.FieldValue.arrayRemove(targetUid);
     try {
       await db.collection('projects').doc(currentProjId).update(updateObj);
-      if (foundMb) {
-        await db.collection('projects').doc(currentProjId).collection('members').doc(foundMb.uid).update({ role: 'member' });
+      if (targetUid) {
+        await db.collection('projects').doc(currentProjId).collection('members').doc(targetUid).set({ role: 'member' }, { merge: true });
       }
-      say(`${email} ကို Admin မှ ဖြုတ်ပြီးပါပြီ။`, 'ok');
+      say(`${(foundMb && foundMb.name) || em} ကို Admin မှ ဖြုတ်ပြီးပါပြီ။`, 'ok');
     } catch (e) { say('Admin မဖြုတ်နိုင်ပါ။', 'err'); }
   }
 
-  async function removeProjectMember(mb) {
+  async function removeProjectMember(mb, customMsg = '') {
     if (!isAdmin || !currentProjId) return;
     try {
       const upd = {
@@ -2111,7 +2423,7 @@
       if (mb.email) upd.adminEmails = firebase.firestore.FieldValue.arrayRemove(mb.email.toLowerCase());
       await db.collection('projects').doc(currentProjId).update(upd);
       await db.collection('projects').doc(currentProjId).collection('members').doc(mb.uid).delete();
-      say(`${mb.sheetName || mb.name} ကို ဖယ်ရှားပြီးပါပြီ။`, 'ok');
+      say(customMsg || `${mb.sheetName || mb.name} ကို Project မှ ထုတ်ပယ်ပြီးပါပြီ။`, 'ok');
     } catch (e) { say('မဖယ်ရှားနိုင်ပါ။', 'err'); }
   }
 
@@ -2727,7 +3039,13 @@
   };
 
   let timer, held = null, moved = false, sx, sy, yes;
-  const ask = (t, fn) => { $('atext').textContent = t; yes = fn; $('act').showModal(); };
+  const ask = (t, fn, yesLabel = 'ဖျက်မည်', noLabel = 'မဖျက်ပါ') => {
+    $('atext').textContent = t;
+    $('ayes').textContent = yesLabel;
+    $('ano').textContent = noLabel;
+    yes = fn;
+    $('act').showModal();
+  };
   $('ayes').onclick = () => { $('act').close(); if (yes) yes(); };
   $('ano').onclick = () => $('act').close();
 
@@ -3050,6 +3368,7 @@
       unreadChatCount = 0;
       updateChatUnreadBadge();
       renderPendingRequests();
+      renderLeaveRequests();
     }
 
     async function open_(p) {
@@ -3092,12 +3411,44 @@
           role: isAdmin ? 'admin' : 'member'
         }, { merge: true }).catch(() => {});
 
-        // Live Project Members Roster
+        // Live Project Members Roster + Real-time Leave Request Notifications!
+        let membersReady = false;
         unsubProjectMembers = db.collection('projects').doc(p).collection('members').onSnapshot((snap) => {
-          projectMembersMap = {};
-          snap.docs.forEach((d) => { projectMembersMap[d.id] = d.data(); });
+          const prevMap = projectMembersMap;
+          const nextMap = {};
+          snap.docs.forEach((d) => { nextMap[d.id] = d.data(); });
+
+          if (membersReady) {
+            if (isAdmin) {
+              Object.values(nextMap).forEach((mb) => {
+                const prevLr = prevMap[mb.uid] && prevMap[mb.uid].leaveRequest;
+                const nextLr = mb.leaveRequest;
+                if (nextLr && nextLr.status === 'pending' && (!prevLr || prevLr.status !== 'pending' || prevLr.requestedAt !== nextLr.requestedAt)) {
+                  showNotification({
+                    title: `Leave ခွင့်တောင်းဆိုမှု: ${mb.sheetName || mb.name || 'Member'}`,
+                    text: nextLr.reason || 'Project မှ ထွက်ခွင့်တောင်းထားပါသည်',
+                    avatar: mb.photo,
+                    onClick: () => switchTab('settings')
+                  });
+                }
+              });
+            }
+            const prevMeLr = prevMap[u.uid] && prevMap[u.uid].leaveRequest;
+            const nextMeLr = nextMap[u.uid] && nextMap[u.uid].leaveRequest;
+            if (prevMeLr && prevMeLr.status === 'pending' && nextMeLr && nextMeLr.status === 'rejected') {
+              showNotification({
+                title: 'Leave ခွင့်တောင်းဆိုမှု ငြင်းပယ်ခံရသည်',
+                text: `Admin (${nextMeLr.decidedBy || 'Admin'}) မှ သင်၏ Leave တောင်းဆိုမှုကို ငြင်းပယ်လိုက်ပါသည်။`,
+                onClick: () => switchTab('settings')
+              });
+            }
+          }
+          membersReady = true;
+          projectMembersMap = nextMap;
           renderDmStrip();
+          renderLeaveRequests();
           renderAdminPanel();
+          applyRoleUI();
         }, () => {});
 
         // Live Pending Join Requests (Admin Only) + Real-time Notification!
@@ -3392,10 +3743,12 @@
             render();
           }
         } else {
+          const leftName = (currentProjId && prevMyIds.has(currentProjId) && currentProjData) ? currentProjData.name : '';
           let last = '';
           try { last = localStorage.getItem('proj-' + u.uid) || ''; } catch (e) {}
           const initial = myProjectsMap[last] ? last : (Object.keys(myProjectsMap)[0] || '');
           await open_(initial);
+          if (leftName) say(`“${leftName}” Project မှ ထွက်ခွာပြီးပါပြီ။`, 'ok');
         }
       }, (e) => {
         say(`Project များ ဖတ်မရပါ (${e.code})။`, 'err');

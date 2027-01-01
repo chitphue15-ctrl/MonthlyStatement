@@ -3371,4 +3371,63 @@ dialog::backdrop {
   border-top: 1px solid var(--line);
 }
 
+/* ==========================================================================
+   v4.5 Team Directory, Member Leave Request & Admin Approval Styles
+   ========================================================================== */
+.team-section-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--mute);
+  letter-spacing: 0.02em;
+  margin-bottom: -4px;
+}
+
+.leave-bar {
+  margin-top: 6px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.leave-status-box {
+  padding: 10px 12px;
+  border-radius: 12px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  color: var(--ink-2);
+}
+.leave-status-box.pending {
+  background: color-mix(in srgb, #f59e0b 12%, var(--surface));
+  border-color: color-mix(in srgb, #f59e0b 40%, var(--line));
+  color: var(--ink);
+}
+.leave-status-box.rejected {
+  background: var(--danger-soft);
+  border-color: color-mix(in srgb, var(--danger) 35%, var(--line));
+  color: var(--danger);
+}
+
+.leave-reason-pill {
+  font-size: 12px;
+  line-height: 1.45;
+  padding: 7px 10px;
+  border-radius: 10px;
+  background: color-mix(in srgb, #f59e0b 11%, var(--surface));
+  border: 1px solid color-mix(in srgb, #f59e0b 32%, var(--line));
+  color: var(--ink);
+}
+
+.textarea-input {
+  min-height: 92px;
+  resize: vertical;
+  padding: 10px 12px;
+  line-height: 1.55;
+  font-family: inherit;
+}
+
+
 
