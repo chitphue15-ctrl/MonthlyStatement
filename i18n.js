@@ -547,7 +547,8 @@
     [/^Sheet အမည် “(.+)” ကို အခြား Member \((.+)\) တွင် သုံးထားပြီးသားဖြစ်ပါသည်။ မတူညီသော အမည် ပြောင်းရေးပါ။$/, 'Sheet Name “$1” is already used by another member ($2). Please use a different name.', '시트 이름 “$1”은(는) 다른 멤버($2)가 사용 중입니다. 다른 이름을 입력해 주세요.'],
     [/^⚠️ ရှာဖွေမှုနှင့် ကိုက်ညီသော စာရင်း မတွေ့ပါ။$/, 'No matching rows found.', '일치하는 항목이 없습니다.'],
     [/^စာရင်း (\d+) ခု$/, '$1 entries', '$1건'],
-    [/^စာရင်း (\d+) ခု · သွင်းပြီး (\d+) ဦး$/, '$1 rows · $2 paid', '총 $1건 · 입금 완료 $2명']
+    [/^စာရင်း (\d+) ခု · သွင်းပြီး (\d+) ဦး$/, '$1 rows · $2 paid', '총 $1건 · 입금 완료 $2명'],
+    [/^✅ နောက်ဆုံးဗားရှင်း \((.+)\) ဖြစ်နေပါပြီ။$/, '✅ You are on the latest version ($1).', '✅ 최신 버전($1)을 사용 중입니다.']
   ];
 
   // Extra exact entries for edge-case toasts & hints
@@ -578,7 +579,19 @@
     'Column အသစ် ထည့်ရန်': ['Add New Column', '새 열 추가'],
     '+ အတန်းအသစ် ထည့်ရန် (Add Row)': ['+ Add New Row', '+ 새 행 추가'],
     'Yes (ဖျက်မည်)': ['Yes (Delete)', '예 (삭제)'],
-    'No (မဖျက်ပါ)': ['No (Cancel)', '아니오 (취소)']
+    'No (မဖျက်ပါ)': ['No (Cancel)', '아니오 (취소)'],
+    '✨ App ဗားရှင်းအသစ် ရရှိနိုင်ပါပြီ': ['✨ New App Update Available', '✨ 새 앱 업데이트 가능'],
+    'တစ်ချက်နှိပ်ပြီး ချက်ချင်း Update လုပ်နိုင်ပါသည်': ['Tap once to update automatically', '한 번의 탭으로 바로 업데이트하세요'],
+    'Update လုပ်မည်': ['Update', '업데이트'],
+    'App ဗားရှင်း & Update': ['App Version & Updates', '앱 버전 및 업데이트'],
+    '🔄 Update စစ်ဆေးမည်': ['🔄 Check for Updates', '🔄 업데이트 확인'],
+    '✨ App ဗားရှင်းအသစ် ထွက်ရှိပါပြီ': ['✨ New App Update Ready', '✨ 새 버전이 출시되었습니다'],
+    'Update နှိပ်လိုက်ရုံဖြင့် စာရင်းအချက်အလက်များ မပျောက်ဘဲ အလိုအလျောက် Update / Install လုပ်ပေးပါမည်။': ['Tap Update to install the latest version automatically without losing any data.', '업데이트를 누르면 데이터 손실 없이 최신 버전이 자동으로 설치됩니다.'],
+    '🚀 ယခု Update & Install လုပ်မည်': ['🚀 Update & Install Now', '🚀 지금 업데이트 및 설치'],
+    'နောက်မှ လုပ်မည်': ['Later', '나중에'],
+    'Update စစ်ဆေးနေပါသည်…': ['Checking for updates…', '업데이트 확인 중…'],
+    'Update လုပ်နေပါသည်…': ['Updating app…', '앱 업데이트 중…'],
+    'Update စစ်ဆေး၍ မရသေးပါ။ အင်တာနက် စစ်ပေးပါ။': ['Could not check for updates. Please check your internet.', '업데이트를 확인할 수 없습니다. 인터넷 연결을 확인하세요.']
   });
 
   // Translate any canonical Burmese UI string to target language
@@ -717,6 +730,7 @@
     if (document.title) {
       document.title = translateStr('MonthlyStatement — လစဉ်ငွေစာရင်း', lang);
     }
+    try { window.dispatchEvent(new CustomEvent('ms:langchange', { detail: lang })); } catch (e) {}
   }
 
   // Expose globals for app.js (say, ask, prompt, showNotification)

@@ -1,10 +1,10 @@
-const CACHE_NAME = 'monthlystatement-v24';
+const CACHE_NAME = 'monthlystatement-v25';
 const CORE_ASSETS = [
   './',
   './index.html',
-  './styles.css?v=54',
-  './i18n.js?v=54',
-  './app.js?v=54',
+  './styles.css?v=55',
+  './i18n.js?v=55',
+  './app.js?v=55',
   './manifest.json?v=52',
   './icons/icon-192.png?v=52',
   './icons/icon-512.png?v=52',
@@ -14,8 +14,14 @@ const CORE_ASSETS = [
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(CORE_ASSETS)).then(() => self.skipWaiting())
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(CORE_ASSETS))
   );
+});
+
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
 });
 
 self.addEventListener('activate', (event) => {
@@ -31,8 +37,9 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
 
   const url = new URL(req.url);
-  // Never intercept Firebase / Google APIs / Auth traffic
+  // Never intercept Firebase / Google APIs / Auth traffic or live version.json checks
   if (
+    url.pathname.endsWith('/version.json') ||
     url.hostname.includes('firebase') ||
     url.hostname.includes('googleapis.com') && !url.hostname.includes('fonts.googleapis.com') ||
     url.hostname.includes('gstatic.com') && !url.pathname.includes('firebasejs') && !url.hostname.includes('fonts.gstatic.com')

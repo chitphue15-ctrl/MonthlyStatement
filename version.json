@@ -1,0 +1,14 @@
+{
+  "webVersion": "5.5",
+  "webBuild": 55,
+  "apkVersionCode": 8,
+  "apkVersionName": "5.5",
+  "apkUrl": "https://chitphue15-ctrl.github.io/MonthlyStatement/downloads/MonthlyStatement-Android.apk",
+  "ipaVersion": "5.5",
+  "ipaUrl": "https://chitphue15-ctrl.github.io/MonthlyStatement/downloads/MonthlyStatement-iOS-unsigned.ipa",
+  "notes": {
+    "my": "App အတွင်းမှ တိုက်ရိုက် Update စစ်ဆေးပြီး အလိုအလျောက် Update / Install လုပ်နိုင်သည့်စနစ် ထည့်သွင်းပြီးပါပြီ။",
+    "en": "Added automatic in-app update checker and 1-tap update & install flow.",
+    "ko": "앱 내 자동 업데이트 확인 및 원터치 업데이트·설치 기능이 추가되었습니다."
+  }
+}

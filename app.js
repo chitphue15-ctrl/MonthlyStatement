@@ -4028,23 +4028,226 @@
   $('ios-modal-ok').onclick = () => { $('ios-modal').hidden = true; };
   $('ios-modal').addEventListener('click', (e) => { if (e.target === $('ios-modal')) $('ios-modal').hidden = true; });
 
+  // =========================================================================
+  // In-App Automatic Update Checker & Self-Installer (v5.5)
+  // - Web / PWA / iOS: fetches live version.json -> prompts 1-tap cache-clear & instant reload
+  // - Android APK (TWA): detects ?apk_vc=<N> -> launches native monthlystatement://update installer
+  // =========================================================================
+  const APP_VERSION = '5.5';
+  const APP_BUILD = 55;
+  let swReg = null;
+  let swRefreshing = false;
+  let swUserApprovedReload = false;
+  let pendingUpdate = null;
+  let lastUpdateCheckAt = 0;
+
+  const getNativeApkVc = () => {
+    try {
+      const sp = new URLSearchParams(location.search);
+      const qvc = parseInt(sp.get('apk_vc') || '0', 10);
+      if (qvc > 0) {
+        sessionStorage.setItem('ms_apk_vc', String(qvc));
+        return qvc;
+      }
+      return parseInt(sessionStorage.getItem('ms_apk_vc') || '0', 10) || 0;
+    } catch (e) { return 0; }
+  };
+  const nativeApkVc = getNativeApkVc();
+  try {
+    const spClean = new URLSearchParams(location.search);
+    if (spClean.has('u') || spClean.has('apk_vc')) {
+      spClean.delete('u');
+      spClean.delete('apk_vc');
+      const qs = spClean.toString();
+      history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + location.hash);
+    }
+  } catch (e) {}
+
+  if ($('app-ver-meta')) {
+    $('app-ver-meta').textContent = nativeApkVc > 0 ? `v${APP_VERSION} · APK #${nativeApkVc}` : `v${APP_VERSION}`;
+  }
+
+  function renderUpdateModalContent() {
+    if (!pendingUpdate) return;
+    const lang = window.msLang ? window.msLang() : 'my';
+    const verPill = $('upd-ver-pill');
+    if (verPill) {
+      const targetV = pendingUpdate.version ? `v${pendingUpdate.version}` : 'New';
+      verPill.textContent = pendingUpdate.kind === 'apk'
+        ? `v${APP_VERSION} → ${targetV} (Android APK)`
+        : (pendingUpdate.version && pendingUpdate.version !== APP_VERSION ? `v${APP_VERSION} → ${targetV}` : `${targetV} Update`);
+    }
+    const notesBox = $('upd-notes');
+    if (notesBox) {
+      const n = pendingUpdate.notes;
+      const txt = (n && typeof n === 'object') ? (n[lang] || n.my || n.en || '') : (typeof n === 'string' ? n : '');
+      notesBox.textContent = txt;
+      notesBox.hidden = !txt;
+    }
+  }
+  window.addEventListener('ms:langchange', renderUpdateModalContent);
+
+  function showUpdateUI(upd, forceModal = false) {
+    pendingUpdate = upd;
+    renderUpdateModalContent();
+    if ($('update-banner')) $('update-banner').hidden = false;
+    let dismissedKey = '';
+    try { dismissedKey = sessionStorage.getItem('ms_upd_dismissed') || ''; } catch (e) {}
+    if (forceModal || dismissedKey !== upd.key) {
+      if ($('update-modal')) $('update-modal').hidden = false;
+    }
+  }
+
+  async function checkForAppUpdate(manual = false) {
+    if (!/^https?:/.test(location.protocol)) {
+      if (manual) say(`✅ နောက်ဆုံးဗားရှင်း (v${APP_VERSION}) ဖြစ်နေပါပြီ။`, 'ok');
+      return;
+    }
+    const nowTs = Date.now();
+    if (!manual && nowTs - lastUpdateCheckAt < 180000) return;
+    lastUpdateCheckAt = nowTs;
+
+    const btn = $('check-update-btn');
+    if (manual) {
+      if (btn) btn.disabled = true;
+      say('Update စစ်ဆေးနေပါသည်…', 'busy');
+    }
+
+    try {
+      if (swReg) { try { await swReg.update(); } catch (e) {} }
+      const res = await fetch(`./version.json?t=${Date.now()}`, { cache: 'no-store' });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const remote = await res.json();
+
+      const remoteApkVc = Number(remote.apkVersionCode || 0);
+      const remoteBuild = Number(remote.webBuild || 0);
+      const swWaiting = !!(swReg && swReg.waiting);
+
+      if (nativeApkVc > 0 && remoteApkVc > nativeApkVc) {
+        showUpdateUI({
+          kind: 'apk',
+          key: `apk-${remoteApkVc}`,
+          version: remote.apkVersionName || remote.webVersion || APP_VERSION,
+          build: remoteApkVc,
+          apkUrl: remote.apkUrl || '',
+          notes: remote.notes || null
+        }, manual);
+      } else if (remoteBuild > APP_BUILD || swWaiting) {
+        showUpdateUI({
+          kind: 'web',
+          key: `web-${remoteBuild || 'sw'}`,
+          version: remote.webVersion || APP_VERSION,
+          build: remoteBuild || Date.now(),
+          notes: remote.notes || null
+        }, manual);
+      } else if (manual) {
+        say(`✅ နောက်ဆုံးဗားရှင်း (v${APP_VERSION}) ဖြစ်နေပါပြီ။`, 'ok');
+      }
+    } catch (e) {
+      if (swReg && swReg.waiting) {
+        showUpdateUI({ kind: 'web', key: 'web-sw', version: '', build: Date.now(), notes: null }, manual);
+      } else if (manual) {
+        say('Update စစ်ဆေး၍ မရသေးပါ။ အင်တာနက် စစ်ပေးပါ။', 'err');
+      }
+    } finally {
+      if (manual && btn) btn.disabled = false;
+    }
+  }
+
+  async function applyAppUpdate() {
+    if (!pendingUpdate) {
+      location.reload();
+      return;
+    }
+    if (pendingUpdate.kind === 'apk') {
+      say('Update လုပ်နေပါသည်…', 'busy');
+      if ($('update-modal')) $('update-modal').hidden = true;
+      const lang = window.msLang ? window.msLang() : 'my';
+      window.location.href = `monthlystatement://update?lang=${encodeURIComponent(lang)}`;
+      return;
+    }
+    const updBtn = $('upd-now-btn');
+    if (updBtn) {
+      updBtn.disabled = true;
+      updBtn.textContent = msTr('Update လုပ်နေပါသည်…');
+    }
+    say('Update လုပ်နေပါသည်…', 'busy');
+    try {
+      if ('caches' in window) {
+        const keys = await caches.keys();
+        await Promise.all(keys.map((k) => caches.delete(k)));
+      }
+    } catch (e) {}
+    try {
+      if (swReg && swReg.waiting) {
+        swUserApprovedReload = true;
+        swReg.waiting.postMessage({ type: 'SKIP_WAITING' });
+      }
+    } catch (e) {}
+    const nextUrl = `${location.origin}${location.pathname}?u=${encodeURIComponent(String(pendingUpdate.build || Date.now()))}`;
+    setTimeout(() => {
+      if (!swRefreshing) {
+        swRefreshing = true;
+        location.replace(nextUrl);
+      }
+    }, 650);
+  }
+
+  if ($('check-update-btn')) $('check-update-btn').onclick = () => checkForAppUpdate(true);
+  if ($('upd-banner-btn')) $('upd-banner-btn').onclick = () => {
+    renderUpdateModalContent();
+    if ($('update-modal')) $('update-modal').hidden = false;
+  };
+  if ($('upd-now-btn')) $('upd-now-btn').onclick = applyAppUpdate;
+  const dismissUpdateModal = () => {
+    if ($('update-modal')) $('update-modal').hidden = true;
+    if (pendingUpdate) {
+      try { sessionStorage.setItem('ms_upd_dismissed', pendingUpdate.key); } catch (e) {}
+    }
+  };
+  if ($('upd-later-btn')) $('upd-later-btn').onclick = dismissUpdateModal;
+  if ($('update-modal')) $('update-modal').addEventListener('click', (e) => {
+    if (e.target === $('update-modal')) dismissUpdateModal();
+  });
+
   if ('serviceWorker' in navigator && !isNative() && /^https?:/.test(location.protocol)) {
-    let swRefreshing = false;
     const hadController = !!navigator.serviceWorker.controller;
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (!hadController || swRefreshing) return;
+      if ((!hadController && !swUserApprovedReload) || swRefreshing) return;
       swRefreshing = true;
       location.reload();
     });
     window.addEventListener('load', () => {
       navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then((reg) => {
+        swReg = reg;
+        const watchInstalling = (w) => {
+          if (!w) return;
+          w.addEventListener('statechange', () => {
+            if (w.state === 'installed' && navigator.serviceWorker.controller) {
+              lastUpdateCheckAt = 0;
+              checkForAppUpdate(false);
+            }
+          });
+        };
+        if (reg.waiting) {
+          lastUpdateCheckAt = 0;
+          checkForAppUpdate(false);
+        }
+        reg.addEventListener('updatefound', () => watchInstalling(reg.installing));
         reg.update().catch(() => {});
-        document.addEventListener('visibilitychange', () => {
-          if (document.visibilityState === 'visible') reg.update().catch(() => {});
-        });
       }).catch(() => {});
     });
   }
+
+  window.addEventListener('load', () => {
+    setTimeout(() => checkForAppUpdate(false), 2200);
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+      if (swReg) swReg.update().catch(() => {});
+      checkForAppUpdate(false);
+    }
+  });
 
   // =========================================================================
   // Firebase Auth & Multi-Tenant Project Bootstrap

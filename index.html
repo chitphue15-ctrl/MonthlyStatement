@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800&family=Noto+Sans+Myanmar:wght@400;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=54">
+  <link rel="stylesheet" href="./styles.css?v=55">
   <script>
     try {
       const m = localStorage.getItem('ms_mode') || 'auto';
@@ -286,6 +286,15 @@
         <p id="del-alert-sub">အခြား Admin တစ်ဦး ထပ်မံထောက်ခံမှသာ Project အပြီးတိုင် ပျက်သွားပါမည်။</p>
       </div>
       <button type="button" class="btn btn-danger-solid btn-sm btn-full" id="del-alert-go">စစ်ဆေးပြီး ထောက်ခံ / ပယ်ဖျက်မည်</button>
+    </div>
+
+    <!-- Live In-App Update Available Banner -->
+    <div id="update-banner" class="update-banner" hidden>
+      <div class="upd-banner-info">
+        <strong id="upd-banner-title">✨ App ဗားရှင်းအသစ် ရရှိနိုင်ပါပြီ</strong>
+        <span id="upd-banner-sub">တစ်ချက်နှိပ်ပြီး ချက်ချင်း Update လုပ်နိုင်ပါသည်</span>
+      </div>
+      <button type="button" class="btn btn-primary btn-sm" id="upd-banner-btn" style="flex:none">Update လုပ်မည်</button>
     </div>
 
     <!-- Empty No-Project Hub (Every Signed-In User Can Create OR Search & Request to Join!) -->
@@ -734,8 +743,15 @@
           </div>
         </div>
 
-        <!-- App Extras -->
+        <!-- App Extras & Auto-Update -->
         <div class="card stack-10">
+          <div class="app-ver-row">
+            <div>
+              <strong>App ဗားရှင်း &amp; Update</strong>
+              <small id="app-ver-meta" class="no-i18n">v5.5</small>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" id="check-update-btn">🔄 Update စစ်ဆေးမည်</button>
+          </div>
           <button type="button" class="btn btn-primary btn-full" id="pwa-install" hidden>Home Screen တွင် App အဖြစ် ထည့်သွင်းမည်</button>
           <button type="button" class="btn btn-primary btn-full" id="ios-install-btn" hidden>iPhone / iPad တွင် App အဖြစ် ထည့်သွင်းနည်း</button>
           <button type="button" class="btn btn-secondary btn-full" id="replay-welcome">Welcome Screen ပြန်ကြည့်မည်</button>
@@ -1248,6 +1264,26 @@
     </div>
   </div>
 
+  <!-- ===================== IN-APP AUTO-UPDATE MODAL ===================== -->
+  <div class="sheet-backdrop" id="update-modal" hidden>
+    <div class="bottom-sheet" role="dialog" aria-modal="true" aria-labelledby="upd-h">
+      <div class="sheet-handle"></div>
+      <div class="upd-modal-head">
+        <div class="upd-modal-logo"><img src="./icons/app-logo.png?v=52" alt="MonthlyStatement"></div>
+        <div class="upd-modal-title">
+          <h2 id="upd-h">✨ App ဗားရှင်းအသစ် ထွက်ရှိပါပြီ</h2>
+          <span class="upd-ver-pill no-i18n" id="upd-ver-pill">v5.5</span>
+        </div>
+      </div>
+      <div class="upd-notes-box no-i18n" id="upd-notes"></div>
+      <p class="helper-note" id="upd-hint" style="margin-bottom:14px">Update နှိပ်လိုက်ရုံဖြင့် စာရင်းအချက်အလက်များ မပျောက်ဘဲ အလိုအလျောက် Update / Install လုပ်ပေးပါမည်။</p>
+      <div class="stack-10">
+        <button type="button" class="btn btn-primary btn-full" id="upd-now-btn">🚀 ယခု Update &amp; Install လုပ်မည်</button>
+        <button type="button" class="btn btn-soft btn-full" id="upd-later-btn">နောက်မှ လုပ်မည်</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ===================== FULLSCREEN IMAGE LIGHTBOX ===================== -->
   <div class="lightbox" id="img-modal" hidden>
     <button type="button" class="lightbox-close" id="img-modal-close" aria-label="Close">×</button>
@@ -1269,7 +1305,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-  <script src="./i18n.js?v=54"></script>
-  <script src="./app.js?v=54"></script>
+  <script src="./i18n.js?v=55"></script>
+  <script src="./app.js?v=55"></script>
 </body>
 </html>

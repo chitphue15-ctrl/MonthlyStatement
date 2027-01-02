@@ -4125,4 +4125,102 @@ dialog::backdrop {
   display: none !important;
 }
 
-
+/* ==========================================================================
+   v5.5 In-App Automatic Update Banner, Modal & Settings Version Row
+   ========================================================================== */
+.update-banner {
+  margin: 10px 16px 0;
+  padding: 11px 13px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, var(--brand) 0%, var(--brand-2) 100%);
+  color: #ffffff;
+  border-bottom: 2.5px solid var(--accent);
+  box-shadow: var(--shadow-md);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.upd-banner-info {
+  min-width: 0;
+  flex: 1;
+}
+.upd-banner-info strong {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.upd-banner-info span {
+  display: block;
+  font-size: 11.5px;
+  color: rgba(255, 255, 255, 0.78);
+}
+.app-ver-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+}
+.app-ver-row strong {
+  display: block;
+  font-size: 13.5px;
+  color: var(--ink);
+}
+.app-ver-row small {
+  display: block;
+  font-size: 12px;
+  color: var(--mute);
+  margin-top: 1px;
+}
+.upd-modal-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.upd-modal-logo {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  background: #ffffff;
+  border: 1px solid var(--line);
+  padding: 6px;
+  box-shadow: var(--shadow-sm);
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.upd-modal-logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.upd-modal-title h2 {
+  margin: 0 0 4px;
+  font-size: 16.5px;
+  font-weight: 800;
+  color: var(--ink);
+  line-height: 1.35;
+}
+.upd-ver-pill {
+  display: inline-block;
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 2px 9px;
+  border-radius: 99px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.upd-notes-box {
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--ink-2);
+  margin-bottom: 10px;
+}

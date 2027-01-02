@@ -3,4 +3,5 @@
     <files-path name="twa_splash" path="twa_splash/" />
     <external-path name="my_images" path="." />
     <cache-path name="my_cache_images" path="." />
+    <cache-path name="apk_updates" path="updates/" />
 </paths>
