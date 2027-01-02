@@ -1364,7 +1364,7 @@ button {
   color: #261a38;
   padding: 16px;
   min-width: 440px;
-  border-top: 8px solid var(--acc, #f59a23);
+  border-top: 8px solid var(--acc, #f9551f);
   font-family: 'Noto Sans Myanmar', 'Noto Sans KR', 'Plus Jakarta Sans', sans-serif;
 }
 #sheet .head {
@@ -1373,7 +1373,7 @@ button {
   align-items: center;
   gap: 10px;
   background: var(--hb, transparent);
-  color: var(--ht, #261a38);
+  color: var(--ht, #0f1c3a);
   padding: 10px;
   border-radius: 8px;
   margin-bottom: 6px;
@@ -1402,20 +1402,20 @@ button {
   margin-top: 8px;
 }
 #sheet th, #sheet td {
-  border: 1px solid #cfc4dc;
+  border: 1px solid #d7dce9;
   padding: 4px 5px;
   text-align: left;
   vertical-align: top;
   overflow-wrap: anywhere;
 }
 #sheet th {
-  background: var(--th, #4a2a6a);
+  background: var(--th, #0f1c3a);
   color: #ffffff;
   cursor: pointer;
 }
 #sheet td {
-  background: rgba(255, 255, 255, 0.88);
-  color: #1e293b;
+  background: rgba(255, 255, 255, 0.9);
+  color: #0f1c3a;
 }
 #sheet td.n, #sheet th.n {
   text-align: right;
@@ -1423,8 +1423,8 @@ button {
 }
 #sheet tfoot td {
   font-weight: 700;
-  background: var(--tot, #fdebd0);
-  color: #1e293b;
+  background: var(--tot, #fff1eb);
+  color: #0f1c3a;
 }
 #sheet tbody tr[data-i] {
   cursor: pointer;
@@ -3793,3 +3793,136 @@ dialog::backdrop {
   color: var(--mute);
   padding-left: 2px;
 }
+
+/* ==========================================================================
+   v5.3 Fast Sheet Search/Filter, Sticky Header, Performance & Duplicate Guards
+   ========================================================================== */
+.sheet-filter-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.sheet-search-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.sheet-search-input {
+  min-height: 40px;
+  padding: 8px 36px 8px 12px;
+  font-size: 13.5px;
+  border-radius: 12px;
+}
+.sheet-search-clear {
+  position: absolute;
+  right: 8px;
+  width: 24px;
+  height: 24px;
+  border-radius: 99px;
+  background: var(--surface-3);
+  color: var(--ink-2);
+  font-size: 15px;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+}
+.sheet-filter-pills {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+.sheet-filter-pills::-webkit-scrollbar { display: none; }
+.sf-pill {
+  flex: none;
+  padding: 5px 12px;
+  border-radius: 99px;
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--ink-2);
+  white-space: nowrap;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+.sf-pill.active {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: #ffffff;
+}
+.sf-pill.warn {
+  background: var(--danger-soft);
+  border-color: rgba(219, 37, 36, 0.3);
+  color: var(--danger);
+}
+.sf-pill.warn.active {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #ffffff;
+}
+
+/* Scrollable Sheet Panel with Sticky Header & Offscreen Row Skipping */
+#statement-sheet-slot #wrap {
+  max-height: 62dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+#statement-sheet-slot #sheet:not(.exp) thead th {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.12);
+}
+#sheet:not(.exp) tbody tr[data-i],
+.entry-card {
+  content-visibility: auto;
+  contain-intrinsic-size: 0 42px;
+}
+#sheet.exp tbody tr[data-i] {
+  content-visibility: visible;
+}
+
+/* Duplicate Row Visual Warning (Automatically cleared during A4 Export .exp) */
+#sheet:not(.exp) tbody tr.row-dup td {
+  background: #fff1f2 !important;
+  color: #991b1b;
+}
+#sheet:not(.exp) tbody tr.row-dup td:nth-child(2),
+#sheet:not(.exp) tbody tr.row-dup td:nth-child(3) {
+  font-weight: 700;
+}
+.entry-card.row-dup {
+  border-color: rgba(219, 37, 36, 0.48);
+  background: color-mix(in srgb, var(--danger-soft) 55%, var(--surface));
+}
+.dup-mini-badge {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 99px;
+  background: var(--danger-soft);
+  color: var(--danger);
+  margin-left: 5px;
+  vertical-align: middle;
+}
+
+/* Live Duplicate Alert inside Entry Form Modal */
+.form-dup-warn {
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--danger-soft);
+  border: 1px solid rgba(219, 37, 36, 0.35);
+  color: var(--danger);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.input.input-err {
+  border-color: var(--danger) !important;
+  box-shadow: 0 0 0 3px var(--danger-soft) !important;
+}
+

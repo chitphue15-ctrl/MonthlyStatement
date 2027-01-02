@@ -540,7 +540,12 @@
     [/^(.+) \[Member\]$/, '$1 [Member]', '$1 [멤버]'],
     [/^(.+) \(သင်\)$/, '$1 (You)', '$1 (나)'],
     [/^“(.+)” ကို ဖျက်ရန် အဆိုပြုလိုက်ပါပြီ။ နောက်ထပ် Admin ၁ ဦး ထောက်ခံပေးရန် လိုအပ်ပါသည်။$/, 'Proposed deleting “$1”. Waiting for 1 more Admin to confirm.', '“$1” 삭제를 제안했습니다. 다른 관리자 1명의 확인이 필요합니다.'],
-    [/^✅ “(.+)” ကို ဖျက်လိုက်ပါပြီ။ Deleted History တွင် ပြန်ရှာ၍ ပြန်ယူနိုင်ပါသည်။$/, '✅ Deleted “$1”. You can restore it anytime from Deleted History.', '✅ “$1”이(가) 삭제되었습니다. 삭제 내역에서 복구할 수 있습니다.']
+    [/^✅ “(.+)” ကို ဖျက်လိုက်ပါပြီ။ Deleted History တွင် ပြန်ရှာ၍ ပြန်ယူနိုင်ပါသည်။$/, '✅ Deleted “$1”. You can restore it anytime from Deleted History.', '✅ “$1”이(가) 삭제되었습니다. 삭제 내역에서 복구할 수 있습니다.'],
+    [/^ID “(.+)” သည် စဉ် (\d+) \((.+)\) တွင် ရှိပြီးသားဖြစ်ပါသည်။ Sheet တစ်ခုတည်းတွင် ID တူ နှစ်ခု ထည့်၍ မရပါ။$/, 'ID “$1” already exists at Row #$2 ($3). Duplicate IDs are not allowed on the same Sheet.', 'ID “$1”은(는) $2번 행($3)에 이미 있습니다. 같은 시트에 중복 ID를 추가할 수 없습니다.'],
+    [/^အမည် “(.+)” သည် စဉ် (\d+)(.*) တွင် ရှိပြီးသားဖြစ်ပါသည်။ မတူညီသော အမည် ပြောင်းရေးပါ။$/, 'Name “$1” already exists at Row #$2$3. Please enter a different name.', '이름 “$1”은(는) $2번 행$3에 이미 있습니다. 다른 이름으로 변경해 주세요.'],
+    [/^ID “(.+)” ကို အခြား Member \((.+)\) တွင် သုံးထားပြီးသားဖြစ်ပါသည်။$/, 'ID “$1” is already assigned to another member ($2).', 'ID “$1”은(는) 다른 멤버($2)에게 이미 배정되었습니다.'],
+    [/^Sheet အမည် “(.+)” ကို အခြား Member \((.+)\) တွင် သုံးထားပြီးသားဖြစ်ပါသည်။ မတူညီသော အမည် ပြောင်းရေးပါ။$/, 'Sheet Name “$1” is already used by another member ($2). Please use a different name.', '시트 이름 “$1”은(는) 다른 멤버($2)가 사용 중입니다. 다른 이름을 입력해 주세요.'],
+    [/^⚠️ ရှာဖွေမှုနှင့် ကိုက်ညီသော စာရင်း မတွေ့ပါ။$/, 'No matching rows found.', '일치하는 항목이 없습니다.']
   ];
 
   // Extra exact entries for edge-case toasts & hints
@@ -556,7 +561,13 @@
     'v4 Firestore Rules Copy ကူးပြီးပါပြီ။ Firebase Console တွင် Publish လုပ်ပါ။': ['v4 Firestore Rules copied. Publish them in Firebase Console.', 'v4 Firestore 규칙이 복사되었습니다. Firebase 콘솔에서 게시하세요.'],
     'Project ဖျက်ရန် သဘောတူညီမှု လိုအပ်နေပါသည်': ['Project deletion approval required', '프로젝트 삭제 승인 필요'],
     'တစ်ယောက်တည်းရှိသော Project ဖြစ်၍ တိုက်ရိုက် ဖျက်နိုင်ပြီး Deleted History တွင် ပြန်ယူနိုင်ပါသည်။': ['Solo Project: you can delete it directly and restore it later from Deleted History.', '1인 프로젝트는 바로 삭제할 수 있으며 삭제 내역에서 복구할 수 있습니다.'],
-    'Logo မူလအရောင်': ['Signature Logo Theme', '시그니처 로고 테마']
+    'Logo မူလအရောင်': ['Signature Logo Theme', '시그니처 로고 테마'],
+    '🔍 ID၊ အမည် သို့မဟုတ် မှတ်ချက် ရှာရန်…': ['🔍 Search ID, Name, or Note…', '🔍 ID, 이름 또는 메모 검색…'],
+    'အားလုံး': ['All', '전체'],
+    'သွင်းပြီး': ['Paid', '입금 완료'],
+    'မသွင်းသေး': ['Unpaid', '미입금'],
+    '⚠️ တူနေ (': ['⚠️ Duplicates (', '⚠️ 중복 ('],
+    'ရှာဖွေမှုနှင့် ကိုက်ညီသော စာရင်း မတွေ့ပါ။': ['No matching rows found.', '일치하는 항목이 없습니다.']
   });
 
   // Translate any canonical Burmese UI string to target language
@@ -597,8 +608,8 @@
     return raw;
   }
 
-  // Never alter user-generated data cells or user chat/comment bodies
-  const SKIP_SELECTOR = '#tb tbody td, .chat-text, .comment-body, .proj-sheet-title, .no-i18n, pre, code, script, style';
+  // Never alter user-generated data cells, large row lists, or user chat/comment bodies
+  const SKIP_SELECTOR = '#tb tbody td, #hr, .chat-text, .comment-body, .proj-sheet-title, .no-i18n, pre, code, script, style';
   const origNodeText = new WeakMap();
   const origAttrMap = new WeakMap();
   let isApplying = false;
@@ -653,6 +664,14 @@
 
   function translateSubtree(root) {
     if (!root || isApplying) return;
+    // Fast-exit before creating a TreeWalker for large data-only containers
+    if (root.nodeType === 1) {
+      if (root.tagName === 'TBODY' && root.parentElement && root.parentElement.id === 'tb') return;
+      if (root.tagName === 'TR' && root.parentElement && root.parentElement.tagName === 'TBODY' && root.closest('#tb')) return;
+      if (root.id === 'hr' || root.closest(SKIP_SELECTOR)) return;
+    } else if (root.nodeType === 3) {
+      if (shouldSkipNode(root)) return;
+    }
     isApplying = true;
     try {
       if (root.nodeType === 3) {
@@ -702,16 +721,20 @@
     });
 
     const mo = new MutationObserver((mutations) => {
-      if (isApplying || currentLang === 'my') {
-        // Even in 'my', record fresh Burmese text if needed when user switches later
-        if (isApplying) return;
-      }
+      // Zero-cost fast path in default Myanmar mode; setLang walks document.body on switch
+      if (isApplying || currentLang === 'my') return;
       for (const m of mutations) {
         if (m.type === 'characterData') {
           translateSubtree(m.target);
         } else if (m.type === 'attributes') {
           if (m.target.nodeType === 1) translateAttrs(m.target);
         } else if (m.addedNodes && m.addedNodes.length) {
+          // Fast skip when bulk rows are added to #tb tbody or #hr
+          const tgt = m.target;
+          if (tgt && tgt.nodeType === 1) {
+            if (tgt.id === 'hr') continue;
+            if (tgt.tagName === 'TBODY' && tgt.parentElement && tgt.parentElement.id === 'tb') continue;
+          }
           m.addedNodes.forEach((n) => translateSubtree(n));
         }
       }

@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800&family=Noto+Sans+Myanmar:wght@400;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=52">
+  <link rel="stylesheet" href="./styles.css?v=53">
   <script>
     try {
       const m = localStorage.getItem('ms_mode') || 'auto';
@@ -354,6 +354,20 @@
             <button type="button" class="btn btn-secondary btn-sm admin-only" id="addcol" hidden>+ Column</button>
             <button type="button" class="btn btn-soft btn-sm admin-only" id="rtot" hidden>စုစုပေါင်း ပြန်ပြ</button>
             <span class="readonly-pill member-only" hidden>ကြည့်ရှုရန်သာ</span>
+          </div>
+        </div>
+
+        <!-- Fast Sheet Search & Status Filter (Makes large 100+ row sheets light & effortless) -->
+        <div class="sheet-filter-bar" id="sheet-filter-bar">
+          <div class="sheet-search-wrap">
+            <input class="input sheet-search-input" id="sheet-search" placeholder="🔍 ID၊ အမည် သို့မဟုတ် မှတ်ချက် ရှာရန်…" autocomplete="off">
+            <button type="button" class="sheet-search-clear" id="sheet-search-clear" hidden aria-label="Clear search">×</button>
+          </div>
+          <div class="sheet-filter-pills" id="sheet-filter-pills">
+            <button type="button" class="sf-pill active" data-sfilter="all">အားလုံး</button>
+            <button type="button" class="sf-pill" data-sfilter="paid">သွင်းပြီး</button>
+            <button type="button" class="sf-pill" data-sfilter="unpaid">မသွင်းသေး</button>
+            <button type="button" class="sf-pill warn" data-sfilter="dup" id="sf-dup-pill" hidden>⚠️ တူနေ (<span id="sf-dup-cnt">0</span>)</button>
           </div>
         </div>
 
@@ -861,6 +875,7 @@
         <h2 id="fh">စာရင်းအသစ်</h2>
         <button type="button" class="btn-ghost-sm" id="cancel">ပိတ်မည်</button>
       </div>
+      <div class="form-dup-warn" id="form-dup-warn" hidden role="alert"></div>
       <div class="form-grid">
         <div id="sug"></div>
         <label class="field full">
@@ -1213,7 +1228,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-  <script src="./i18n.js?v=52"></script>
-  <script src="./app.js?v=52"></script>
+  <script src="./i18n.js?v=53"></script>
+  <script src="./app.js?v=53"></script>
 </body>
 </html>

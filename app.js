@@ -100,6 +100,13 @@
   const hist = [];
   const hideR = new Set();
   const hideC = new Set();
+  let sheetQuery = '';
+  let sheetFilter = 'all'; // 'all' | 'paid' | 'unpaid' | 'dup'
+  let lastCommentsView = '';
+  let suggestCacheKey = '';
+  let suggestCache = {};
+  let suggestTimer = null;
+  let sheetSearchTimer = null;
 
   const canEdit = () => (!!currentProjId && isAdmin) || legacyPersonalMode;
   const isNative = () => !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
@@ -620,6 +627,75 @@
   const tot = (a) => CUR.map((c) => a.reduce((s, r) => s + (curOf(r) === c ? r.amt : 0), 0));
   const fmt = (n) => n.toLocaleString('en-US');
   const norm = (v) => String(v || '').replace(/[၀-၉]/g, (d) => d.charCodeAt(0) - 4160).trim();
+  const normId = (v) => norm(v).toLowerCase();
+  const normName = (v) => String(v || '').trim().replace(/\s+/g, ' ').toLowerCase();
+
+  function checkSheetDuplicate(list, id, name, skipIndex = -1) {
+    const nid = normId(id);
+    const nname = normName(name);
+    for (let i = 0; i < list.length; i++) {
+      if (i === skipIndex) continue;
+      const r = list[i];
+      if (!r) continue;
+      if (nid && normId(r.id) === nid) {
+        return {
+          type: 'id',
+          index: i,
+          row: r,
+          msg: `ID “${String(id).trim()}” သည် စဉ် ${i + 1} (${r.name || '—'}) တွင် ရှိပြီးသားဖြစ်ပါသည်။ Sheet တစ်ခုတည်းတွင် ID တူ နှစ်ခု ထည့်၍ မရပါ။`
+        };
+      }
+      if (nname && normName(r.name) === nname) {
+        const idTag = r.id ? ` (ID: ${r.id})` : '';
+        return {
+          type: 'name',
+          index: i,
+          row: r,
+          msg: `အမည် “${String(name).trim()}” သည် စဉ် ${i + 1}${idTag} တွင် ရှိပြီးသားဖြစ်ပါသည်။ မတူညီသော အမည် ပြောင်းရေးပါ။`
+        };
+      }
+    }
+    return null;
+  }
+
+  function findDuplicateIndices(list) {
+    const idMap = new Map();
+    const nameMap = new Map();
+    const dupIdx = new Set();
+    for (let i = 0; i < list.length; i++) {
+      const r = list[i];
+      if (!r) continue;
+      const nid = normId(r.id);
+      const nname = normName(r.name);
+      if (nid) {
+        if (idMap.has(nid)) { dupIdx.add(idMap.get(nid)); dupIdx.add(i); }
+        else idMap.set(nid, i);
+      }
+      if (nname) {
+        if (nameMap.has(nname)) { dupIdx.add(nameMap.get(nname)); dupIdx.add(i); }
+        else nameMap.set(nname, i);
+      }
+    }
+    return dupIdx;
+  }
+
+  function matchesSheetFilter(r, idx, dupSet) {
+    if (activeTab !== 'statement' || m < 0) return true;
+    if (sheetFilter === 'paid' && !(r.amt > 0)) return false;
+    if (sheetFilter === 'unpaid' && (r.amt > 0)) return false;
+    if (sheetFilter === 'dup' && !dupSet.has(idx)) return false;
+    if (sheetQuery) {
+      const q = sheetQuery;
+      const hit =
+        normId(r.id).includes(q) ||
+        normName(r.name).includes(q) ||
+        String(r.note || '').toLowerCase().includes(q) ||
+        String(r.date || '').toLowerCase().includes(q) ||
+        (r.x && Object.values(r.x).some((v) => String(v || '').toLowerCase().includes(q)));
+      if (!hit) return false;
+    }
+    return true;
+  }
   const num = (v) => {
     const t = String(v || '').replace(/[၀-၉]/g, (d) => d.charCodeAt(0) - 4160).replace(/,/g, '').trim();
     return t && isFinite(t) ? Number(t) : NaN;
@@ -908,8 +984,46 @@
       document.querySelectorAll('#view-toggle button').forEach((b) => b.classList.toggle('active', b === btn));
       $('sheet-view').hidden = statementView !== 'sheet';
       $('card-view').hidden = statementView !== 'cards';
+      if (statementView === 'cards' && m >= 0) {
+        const list = rows(key());
+        renderCards(list, findDuplicateIndices(list));
+      }
     };
   });
+
+  // Fast Sheet Search & Status Filter (Debounced for 100+ row sheets)
+  if ($('sheet-search')) {
+    $('sheet-search').addEventListener('input', (e) => {
+      const raw = e.target.value || '';
+      if ($('sheet-search-clear')) $('sheet-search-clear').hidden = !raw.length;
+      clearTimeout(sheetSearchTimer);
+      sheetSearchTimer = setTimeout(() => {
+        sheetQuery = raw.trim().toLowerCase();
+        render();
+      }, 60);
+    });
+  }
+  if ($('sheet-search-clear')) {
+    $('sheet-search-clear').onclick = () => {
+      $('sheet-search').value = '';
+      $('sheet-search-clear').hidden = true;
+      sheetQuery = '';
+      render();
+      $('sheet-search').focus();
+    };
+  }
+  document.querySelectorAll('#sheet-filter-pills button').forEach((btn) => {
+    btn.onclick = () => {
+      sheetFilter = btn.dataset.sfilter || 'all';
+      document.querySelectorAll('#sheet-filter-pills button').forEach((b) => b.classList.toggle('active', b === btn));
+      render();
+    };
+  });
+  if ($('hp')) {
+    $('hp').addEventListener('toggle', () => {
+      if ($('hp').open) render();
+    });
+  }
 
   document.querySelectorAll('#export-scope button').forEach((btn) => {
     btn.onclick = () => {
@@ -956,7 +1070,7 @@
     });
   }
 
-  function renderCards(list) {
+  function renderCards(list, dupSet = findDuplicateIndices(list)) {
     const box = $('entry-list');
     box.textContent = '';
     if (!list.length) {
@@ -969,14 +1083,25 @@
       if (b) b.onclick = openNewForm;
       return;
     }
-    list.forEach((r, i) => {
+    const frag = document.createDocumentFragment();
+    let shownCards = 0;
+    const isAdminNow = canEdit();
+    const extraCols = set.cols || [];
+    for (let i = 0; i < list.length; i++) {
+      const r = list[i];
+      if (!matchesSheetFilter(r, i, dupSet)) continue;
+      shownCards++;
+      const isDup = dupSet.has(i);
       const card = document.createElement('div');
-      card.className = 'entry-card' + (r.c && !r.amt ? ' carried' : '');
+      card.className = 'entry-card' + (r.c && !r.amt ? ' carried' : '') + (isDup ? ' row-dup' : '');
       const cur = curOf(r);
       const metaBits = [];
       if (r.date) metaBits.push(r.date);
       if (r.note) metaBits.push(r.note);
-      (set.cols || []).forEach((c) => { if (r.x && r.x[c.k]) metaBits.push(c.name + ': ' + r.x[c.k]); });
+      for (let ci = 0; ci < extraCols.length; ci++) {
+        const c = extraCols[ci];
+        if (r.x && r.x[c.k]) metaBits.push(c.name + ': ' + r.x[c.k]);
+      }
 
       card.innerHTML =
         `<button type="button" class="member-icon-btn" title="တစ်ဦးချင်း Slip Sheet ထုတ်ရန်" aria-label="Member Slip Sheet">` +
@@ -984,7 +1109,7 @@
           `<span class="mi-num num">${i + 1}</span>` +
         `</button>` +
         `<div class="entry-body">` +
-          `<div class="entry-name"><span></span>${r.id ? '<span class="entry-id"></span>' : ''}</div>` +
+          `<div class="entry-name"><span class="no-i18n"></span>${r.id ? '<span class="entry-id no-i18n"></span>' : ''}${isDup ? '<span class="dup-mini-badge no-i18n">⚠️</span>' : ''}</div>` +
           `<div class="entry-meta"></div>` +
         `</div>` +
         `<div class="entry-amt">` +
@@ -995,19 +1120,24 @@
       if (r.id) card.querySelector('.entry-id').textContent = r.id;
       const metaEl = card.querySelector('.entry-meta');
       if (metaBits.length) {
-        metaBits.forEach((t) => { const sp = document.createElement('span'); sp.textContent = t; metaEl.append(sp); });
+        metaBits.forEach((t) => { const sp = document.createElement('span'); sp.className = 'no-i18n'; sp.textContent = t; metaEl.append(sp); });
       } else {
         const sp = document.createElement('span');
-        sp.textContent = r.c ? 'ရှေ့လမှ ကူးယူထားသည်' : (canEdit() ? 'ပြင်ဆင်ရန် နှိပ်ပါ' : 'Slip Sheet ကြည့်ရန် နှိပ်ပါ');
+        sp.textContent = r.c ? 'ရှေ့လမှ ကူးယူထားသည်' : (isAdminNow ? 'ပြင်ဆင်ရန် နှိပ်ပါ' : 'Slip Sheet ကြည့်ရန် နှိပ်ပါ');
         metaEl.append(sp);
       }
       card.querySelector('.member-icon-btn').onclick = (e) => {
         e.stopPropagation();
         openMemberSlipModal(r);
       };
-      card.onclick = () => (canEdit() ? openEditForm(i) : openMemberSlipModal(r));
-      box.append(card);
-    });
+      card.onclick = () => (isAdminNow ? openEditForm(i) : openMemberSlipModal(r));
+      frag.append(card);
+    }
+    if (!shownCards) {
+      box.innerHTML = `<div class="empty-state"><p>ရှာဖွေမှုနှင့် ကိုက်ညီသော စာရင်း မတွေ့ပါ။</p></div>`;
+      return;
+    }
+    box.append(frag);
   }
 
   // =========================================================================
@@ -1256,20 +1386,29 @@
   }
 
   function render() {
+    const wrapEl = $('wrap');
+    const prevScrollTop = wrapEl ? wrapEl.scrollTop : 0;
+    const prevScrollLeft = wrapEl ? wrapEl.scrollLeft : 0;
+
     theme();
     fields();
-    renderSettingsCols();
+    if (activeTab === 'settings') renderSettingsCols();
 
     $('rtot').hidden = !canEdit() || !(set.noTot || []).length;
     $('addcol').hidden = !canEdit() || m < 0;
 
     const v = (col && col.path || currentProjId) + '|' + y + '|' + m;
-    if (v !== view) { view = v; hideR.clear(); hideC.clear(); }
+    const viewChanged = v !== view;
+    if (viewChanged) {
+      view = v;
+      hideR.clear();
+      hideC.clear();
+    }
 
     [...$('tabs').children].forEach((b, i) => {
       const isOn = i === (m < 0 ? 12 : m);
       b.classList.toggle('on', isOn);
-      if (isOn && activeTab === 'statement') {
+      if (isOn && viewChanged && activeTab === 'statement') {
         b.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
       }
     });
@@ -1282,13 +1421,16 @@
     const projLogo = projLogoOf(currentProjData);
     const activeLogo = set.logo || projLogo;
     $('st').textContent = set.title || 'လစဉ်ငွေစာရင်း';
-    $('img').src = activeLogo;
-    $('bar-logo').src = projLogo;
-    $('logo-preview').src = activeLogo;
+    if ($('img').src !== activeLogo) $('img').src = activeLogo;
+    if ($('bar-logo').src !== projLogo) $('bar-logo').src = projLogo;
+    if ($('logo-preview').src !== activeLogo) $('logo-preview').src = activeLogo;
     $('sub').textContent = m < 0 ? `${y} တစ်နှစ်တာ အနှစ်ချုပ်` : `${M[m]} ${y} Slip Sheet`;
 
+    let list = [];
+    let dupSet = new Set();
     if (m >= 0) {
-      const list = rows(key());
+      list = rows(key());
+      dupSet = findDuplicateIndices(list);
       const sums = tot(list);
       const activeCount = list.filter((x) => x.amt || !x.c).length;
       $('hero-period').textContent = `${M[m]} ${y} Slip Sheet`;
@@ -1298,8 +1440,24 @@
       $('tot-mmk').textContent = fmt(sums[0]);
       $('tot-jpy').textContent = fmt(sums[1]);
       $('tot-krw').textContent = fmt(sums[2]);
-      renderCards(list);
-      renderComments();
+
+      // Update duplicate filter badge dynamically
+      if ($('sf-dup-pill')) {
+        $('sf-dup-pill').hidden = dupSet.size === 0;
+        if ($('sf-dup-cnt')) $('sf-dup-cnt').textContent = String(dupSet.size);
+        if (dupSet.size === 0 && sheetFilter === 'dup') {
+          sheetFilter = 'all';
+          document.querySelectorAll('#sheet-filter-pills button').forEach((b) =>
+            b.classList.toggle('active', b.dataset.sfilter === 'all')
+          );
+        }
+      }
+
+      if (statementView === 'cards') renderCards(list, dupSet);
+      if (lastCommentsView !== view) {
+        lastCommentsView = view;
+        renderComments();
+      }
     }
 
     if (activeTab === 'yearly') renderYearly();
@@ -1313,65 +1471,106 @@
     if (m < 0) {
       h.append(tr(['လ', 'အရေအတွက်', ...CUR], 'th', [1, 2, 3, 4]));
       let all = [];
+      const frag = document.createDocumentFragment();
       M.forEach((n, i) => {
         const r = rows(y + '-' + String(i + 1).padStart(2, '0'));
         if (shown(n, i)) all = all.concat(r);
-        b.append(tr([n + ' ' + y, r.filter((x) => x.amt || !x.c).length, ...tot(r).map(fmt)], 'td', [1, 2, 3, 4]));
+        frag.append(tr([n + ' ' + y, r.filter((x) => x.amt || !x.c).length, ...tot(r).map(fmt)], 'td', [1, 2, 3, 4]));
       });
+      b.append(frag);
       f.append(tr(['စုစုပေါင်း', all.filter((x) => x.amt || !x.c).length, ...tot(all).map(fmt)], 'td', [1, 2, 3, 4]));
     } else {
       const K = keys();
       const nIdx = K.indexOf('amt');
       h.append(tr(K.map(lab), 'th', [nIdx]));
       [...h.rows[0].cells].forEach((c, i) => { c.dataset.k = K[i]; });
-      rows(key()).forEach((r, i) => {
+
+      const frag = document.createDocumentFragment();
+      let matchedCount = 0;
+      for (let i = 0; i < list.length; i++) {
+        const r = list[i];
         const e = tr(K.map((k) => (k === 'no' ? i + 1 : val(r, k))), 'td', [nIdx]);
         e.dataset.i = i;
-        b.append(e);
-      });
-      if (!rows(key()).length) {
+        if (dupSet.has(i)) e.classList.add('row-dup');
+        if (!matchesSheetFilter(r, i, dupSet)) {
+          e.dataset.filteredOut = '1';
+          e.hidden = true;
+        } else {
+          matchedCount++;
+        }
+        frag.append(e);
+      }
+      if (!list.length) {
         const e = tr(['စာရင်း မရှိသေးပါ။'], 'td', []);
         e.firstChild.colSpan = K.length;
-        b.append(e);
+        frag.append(e);
+      } else if (!matchedCount && activeTab === 'statement') {
+        const e = tr(['ရှာဖွေမှုနှင့် ကိုက်ညီသော စာရင်း မတွေ့ပါ။'], 'td', []);
+        e.firstChild.colSpan = K.length;
+        frag.append(e);
       }
-      tot(rows(key()).filter(shown)).forEach((v_, i) => {
+      b.append(frag);
+
+      const fFrag = document.createDocumentFragment();
+      tot(list.filter(shown)).forEach((v_, i) => {
         if ((set.noTot || []).includes(CUR[i])) return;
         const e = tr(['စုစုပေါင်း', fmt(v_), CUR[i], ''], 'td', [1]);
         e.dataset.c = CUR[i];
         e.firstChild.colSpan = 3;
         e.lastChild.colSpan = K.length - 5;
-        f.append(e);
+        fFrag.append(e);
       });
+      f.append(fFrag);
     }
     applyHide(h, b, f);
     applyRoleUI();
+
+    if (wrapEl && !viewChanged) {
+      wrapEl.scrollTop = prevScrollTop;
+      wrapEl.scrollLeft = prevScrollLeft;
+    }
   }
 
   function applyHide(h, b, f) {
     const heads = [...h.rows[0].cells];
     const data_ = [...b.rows].filter((r) => r.cells.length > 1);
-    const box = (el, list, set_, label) => {
-      el.textContent = '';
-      list.forEach((x, i) => {
-        const l = document.createElement('label');
-        const c = document.createElement('input');
-        c.type = 'checkbox';
-        c.checked = !set_.has(i);
-        c.onchange = () => { c.checked ? set_.delete(i) : set_.add(i); render(); };
-        const sp = document.createElement('span');
-        sp.textContent = label(x, i);
-        l.append(c, sp);
-        el.append(l);
-      });
-    };
-    box($('hc'), heads, hideC, (x) => (x.textContent === '¤' ? 'ငွေအမျိုးအစား' : x.textContent));
-    box($('hr'), data_, hideR, (r, i) => (m < 0 ? r.cells[0].textContent : (i + 1) + '. ' + r.cells[2].textContent));
+
+    // Only build Export-tab Hide Row/Col checkboxes when Export tab is active & panel is open
+    if (activeTab === 'export' && $('hp') && $('hp').open) {
+      const box = (el, list, set_, label) => {
+        el.textContent = '';
+        const frag = document.createDocumentFragment();
+        list.forEach((x, i) => {
+          const l = document.createElement('label');
+          const c = document.createElement('input');
+          c.type = 'checkbox';
+          c.checked = !set_.has(i);
+          c.onchange = () => { c.checked ? set_.delete(i) : set_.add(i); render(); };
+          const sp = document.createElement('span');
+          sp.textContent = label(x, i);
+          l.append(c, sp);
+          frag.append(l);
+        });
+        el.append(frag);
+      };
+      box($('hc'), heads, hideC, (x) => (x.textContent === '¤' ? 'ငွေအမျိုးအစား' : x.textContent));
+      box($('hr'), data_, hideR, (r, i) => (m < 0 ? r.cells[0].textContent : (i + 1) + '. ' + r.cells[2].textContent));
+    }
+
     let n = 0;
-    data_.forEach((r, i) => {
-      r.hidden = hideR.has(i);
-      if (m >= 0 && !r.hidden) r.cells[0].textContent = ++n;
-    });
-    [h.rows[0], ...data_].forEach((r) => [...r.cells].forEach((c, i) => { c.hidden = hideC.has(i); }));
+    const hasFilter = activeTab === 'statement' && (sheetQuery || sheetFilter !== 'all');
+    for (let i = 0; i < data_.length; i++) {
+      const r = data_[i];
+      const isFiltered = hasFilter && r.dataset.filteredOut === '1';
+      r.hidden = hideR.has(i) || isFiltered;
+      if (m >= 0 && !hideR.has(i)) {
+        n++;
+        if (!hasFilter) r.cells[0].textContent = n;
+      }
+    }
+    if (hideC.size) {
+      [h.rows[0], ...data_].forEach((r) => [...r.cells].forEach((c, i) => { c.hidden = hideC.has(i); }));
+    }
     [...f.rows].forEach((r) => {
       const c = [...r.cells];
       if (m < 0) return c.forEach((x, i) => { x.hidden = hideC.has(i); });
@@ -1926,6 +2125,7 @@
       $('fdate').value = todayStr;
       $('fh').textContent = 'Chat Report မှ Sheet ထဲဖြည့်နေသည်';
     }
+    updateFormDupWarn();
   }
 
   async function sendChatMessage({ text = '', image = '', report = null }) {
@@ -2733,6 +2933,33 @@
     const defaultNote = $('me-note').value.trim();
     if (!sheetName) return say('Sheet အမည် ဖြည့်ပါ။', 'err');
 
+    // Enforce unique Sheet ID & Sheet Name across project members
+    for (const other of Object.values(projectMembersMap)) {
+      if (!other || other.uid === editingMemberUid) continue;
+      if (sheetId && normId(other.sheetId) === normId(sheetId)) {
+        return say(`ID “${sheetId}” ကို အခြား Member (${other.sheetName || other.name || '—'}) တွင် သုံးထားပြီးသားဖြစ်ပါသည်။`, 'err');
+      }
+      if (normName(other.sheetName || other.name) === normName(sheetName)) {
+        return say(`Sheet အမည် “${sheetName}” ကို အခြား Member (${other.sheetId ? 'ID: ' + other.sheetId : other.email || other.name}) တွင် သုံးထားပြီးသားဖြစ်ပါသည်။ မတူညီသော အမည် ပြောင်းရေးပါ။`, 'err');
+      }
+    }
+
+    // Also validate against current month's Slip Sheet before saving
+    const targetM = m < 0 ? lastMonth : m;
+    const mk = y + '-' + String(targetM + 1).padStart(2, '0');
+    const prevMb = projectMembersMap[editingMemberUid] || {};
+    let syncList = null;
+    let syncIdx = -1;
+    if ($('me-sync-sheet').checked && col) {
+      syncList = [...rows(mk)];
+      syncIdx = syncList.findIndex((r) =>
+        (prevMb.sheetId && normId(r.id) === normId(prevMb.sheetId)) ||
+        (prevMb.sheetName && normName(r.name) === normName(prevMb.sheetName))
+      );
+      const dup = checkSheetDuplicate(syncList, sheetId, sheetName, syncIdx);
+      if (dup) return say(dup.msg, 'err');
+    }
+
     $('me-save').disabled = true;
     try {
       await db.collection('projects').doc(currentProjId)
@@ -2742,23 +2969,14 @@
       if (sheetId) learn(sheetId, sheetName);
 
       // Optionally insert or update Member directly inside current month's Slip Sheet!
-      if ($('me-sync-sheet').checked && col) {
-        const targetM = m < 0 ? lastMonth : m;
-        const mk = y + '-' + String(targetM + 1).padStart(2, '0');
-        const list = [...rows(mk)];
-        const prevMb = projectMembersMap[editingMemberUid] || {};
-        const idx = list.findIndex((r) =>
-          (sheetId && norm(r.id) === norm(sheetId)) ||
-          (prevMb.sheetId && norm(r.id) === norm(prevMb.sheetId)) ||
-          (r.name || '').trim().toLowerCase() === (prevMb.sheetName || sheetName).trim().toLowerCase()
-        );
+      if (syncList && col) {
         const effCur = noteCur(defaultNote) || defaultCur;
-        if (idx >= 0) {
-          list[idx] = { ...list[idx], id: sheetId, name: sheetName, cur: list[idx].amt ? list[idx].cur : effCur, note: defaultNote || list[idx].note || '' };
+        if (syncIdx >= 0) {
+          syncList[syncIdx] = { ...syncList[syncIdx], id: sheetId, name: sheetName, cur: syncList[syncIdx].amt ? syncList[syncIdx].cur : effCur, note: defaultNote || syncList[syncIdx].note || '' };
         } else {
-          list.push({ id: sheetId, name: sheetName, amt: 0, date: '', cur: effCur, note: defaultNote, x: {} });
+          syncList.push({ id: sheetId, name: sheetName, amt: 0, date: '', cur: effCur, note: defaultNote, x: {} });
         }
-        await put(mk, { rows: list });
+        await put(mk, { rows: syncList });
       }
       $('member-edit-modal').hidden = true;
       editingMemberUid = null;
@@ -3101,6 +3319,25 @@
   // =========================================================================
   // Entry Add / Edit Bottom Sheet & Inline Sheet Editing (Project Admin Only)
   // =========================================================================
+  function updateFormDupWarn() {
+    const box = $('form-dup-warn');
+    if (!box) return null;
+    const list = m >= 0 ? rows(key()) : [];
+    const dup = checkSheetDuplicate(list, $('fid').value, $('fname').value, edit);
+    if (dup) {
+      box.textContent = dup.msg;
+      box.hidden = false;
+      $('fid').classList.toggle('input-err', dup.type === 'id');
+      $('fname').classList.toggle('input-err', dup.type === 'name');
+    } else {
+      box.textContent = '';
+      box.hidden = true;
+      $('fid').classList.remove('input-err');
+      $('fname').classList.remove('input-err');
+    }
+    return dup;
+  }
+
   function clearForm() {
     edit = -1;
     auto = false;
@@ -3115,6 +3352,7 @@
     $('del').dataset.armed = '';
     $('del').textContent = 'ဖျက်မည်';
     $('sug').textContent = '';
+    updateFormDupWarn();
   }
 
   function openNewForm() {
@@ -3148,6 +3386,7 @@
     $('sug').textContent = '';
     open = true;
     $('form-modal').hidden = false;
+    updateFormDupWarn();
     applyRoleUI();
   }
 
@@ -3166,8 +3405,12 @@
     const n = known($('fid').value);
     if (n && (auto || !$('fname').value)) { $('fname').value = n; auto = true; }
     else if (!n && auto) { $('fname').value = ''; auto = false; }
+    updateFormDupWarn();
   };
-  $('fname').oninput = () => { auto = false; };
+  $('fname').oninput = () => {
+    auto = false;
+    updateFormDupWarn();
+  };
   $('fnote').addEventListener('input', () => {
     const c = noteCur($('fnote').value);
     if (c) $('fcur').value = c;
@@ -3186,16 +3429,26 @@
       date: $('fdate').value.trim(),
       note: $('fnote').value.trim()
     };
+    const a = [...rows(key())];
+    // Strict unique ID & unique Name guard on the same Sheet
+    const dup = checkSheetDuplicate(a, r.id, r.name, edit);
+    if (dup) {
+      updateFormDupWarn();
+      say(dup.msg, 'err');
+      (dup.type === 'id' ? $('fid') : $('fname')).focus();
+      return;
+    }
+
     r.cur = noteCur(r.note) || $('fcur').value;
     r.x = {};
     (set.cols || []).forEach((c) => { r.x[c.k] = $('x_' + c.k).value.trim(); });
-    const a = [...rows(key())];
     if (edit >= 0) {
       const o = a[edit];
       if (o.c && o.id === r.id && o.name === r.name && o.note === r.note && xs(o.x) === xs(r.x)) r.c = 1;
     }
     edit < 0 ? a.push(r) : (a[edit] = r);
     learn(r.id, r.name);
+    suggestCacheKey = '';
 
     const chatRec = pendingChatRecord;
     const was = edit;
@@ -3221,14 +3474,20 @@
     $('del').dataset.armed = '';
     const a = rows(key()).filter((_, i) => i !== edit);
     hideR.clear();
+    suggestCacheKey = '';
     closeForm();
     put(key(), { rows: a });
     render();
   };
 
   const F = { fid: 'id', fname: 'name', famt: 'amt', fdate: 'date', fnote: 'note' };
-  function suggest(el) {
-    const f = F[el.id];
+  function getSuggestMap(f) {
+    const cacheSig = (col && col.path || currentProjId) + '|' + Object.keys(data).length + '|' + rows(key()).length + '|' + Object.keys(projectMembersMap).length;
+    if (cacheSig !== suggestCacheKey) {
+      suggestCacheKey = cacheSig;
+      suggestCache = {};
+    }
+    if (suggestCache[f]) return suggestCache[f];
     const n = {};
     for (const k in data) for (const r of rows(k)) { const v = String(r[f] ?? ''); if (v && v !== '0') n[v] = (n[v] || 0) + 1; }
     if (f === 'id' || f === 'name') {
@@ -3241,9 +3500,16 @@
         n[v] = n[v] || 1;
       }
     }
+    suggestCache[f] = n;
+    return n;
+  }
+  function suggest(el) {
+    const f = F[el.id];
+    const n = getSuggestMap(f);
     const q = el.value.trim().toLowerCase();
     const box = $('sug');
     box.textContent = '';
+    const frag = document.createDocumentFragment();
     Object.keys(n)
       .filter((v) => v.toLowerCase().includes(q) && v.toLowerCase() !== q)
       .sort((a, b) => n[b] - n[a] || a.localeCompare(b))
@@ -3251,16 +3517,21 @@
       .forEach((v) => {
         const b = document.createElement('button');
         b.type = 'button';
+        b.className = 'no-i18n';
         b.textContent = f === 'id' && known(v) ? v + ' ' + known(v) : v;
         b.onpointerdown = (e) => e.preventDefault();
         b.onclick = () => { el.value = v; el.dispatchEvent(new Event('input')); box.textContent = ''; };
-        box.append(b);
+        frag.append(b);
       });
+    box.append(frag);
     (el.id === 'fname' ? $('famt') : el).closest('.field').after(box);
   }
   for (const i in F) {
     $(i).addEventListener('focus', () => suggest($(i)));
-    $(i).addEventListener('input', () => suggest($(i)));
+    $(i).addEventListener('input', () => {
+      clearTimeout(suggestTimer);
+      suggestTimer = setTimeout(() => suggest($(i)), 60);
+    });
     $(i).autocomplete = 'off';
   }
 
@@ -3309,9 +3580,21 @@
         return render();
       }
       const a = [...rows(k)];
-      a[i] = own ? { ...a[i], x: { ...a[i].x, [f]: v } } : { ...a[i], [f]: v };
-      if (f === 'id' && known(v)) a[i].name = known(v);
+      const nextRow = own ? { ...a[i], x: { ...a[i].x, [f]: v } } : { ...a[i], [f]: v };
+      if (f === 'id' && known(v)) {
+        const kn = known(v);
+        if (!checkSheetDuplicate(a, nextRow.id, kn, i)) nextRow.name = kn;
+      }
+      if (f === 'id' || f === 'name') {
+        const dup = checkSheetDuplicate(a, nextRow.id, nextRow.name, i);
+        if (dup) {
+          say(dup.msg, 'err');
+          return render();
+        }
+      }
+      a[i] = nextRow;
       if (!['amt', 'date', 'cur'].includes(f)) delete a[i].c;
+      suggestCacheKey = '';
       put(k, { rows: a });
       if (f === 'id' || f === 'name') learn(a[i].id, a[i].name);
       clearForm();
