@@ -107,6 +107,9 @@
   let suggestCache = {};
   let suggestTimer = null;
   let sheetSearchTimer = null;
+  let sheetScreenOpen = false;
+  let dragRenderPending = false;
+  let lastReleaseAt = 0;
 
   const canEdit = () => (!!currentProjId && isAdmin) || legacyPersonalMode;
   const isNative = () => !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
@@ -431,7 +434,7 @@
   function applyRoleUI() {
     const admin = canEdit();
     document.querySelectorAll('.admin-only').forEach((el) => {
-      if (el.id === 'rtot') {
+      if (el.id === 'rtot' || el.id === 'sheet-screen-rtot') {
         el.hidden = !admin || !currentProjId || !(set.noTot || []).length;
       } else if (el.id === 'project-profile-card') {
         el.hidden = !isAdmin || !currentProjId || legacyPersonalMode;
@@ -447,6 +450,10 @@
         el.hidden = !admin || !currentProjId;
       }
     });
+
+    if ($('sheet-screen-undo') && $('undo')) {
+      $('sheet-screen-undo').disabled = $('undo').disabled;
+    }
 
     const teamPanel = $('admin-panel');
     if (teamPanel) teamPanel.hidden = !currentProjId || legacyPersonalMode;
@@ -466,9 +473,11 @@
       }
     }
 
-    $('sheet-tip-text').textContent = admin
-      ? 'အကွက်ကိုနှိပ်ပြီး တိုက်ရိုက်ပြင်နိုင် · ဖိထားပြီး အစီအစဉ်ရွှေ့/ဖျက်နိုင်'
-      : 'Project Admin တင်ထားသော လစဉ်စာရင်း (ကြည့်ရှုရန်နှင့် Comment ရေးရန်သာ)';
+    if ($('sheet-tip-text')) {
+      $('sheet-tip-text').textContent = admin
+        ? 'အကွက်ကိုနှိပ်ပြင် · ဘေး/အောက် (+) ဖြင့် Column/Row တိုး · ဖိထား၍ ဖျက် (Yes/No)'
+        : 'Project Admin တင်ထားသော လစဉ်စာရင်း (ကြည့်ရှုရန်နှင့် Comment ရေးရန်သာ)';
+    }
 
     const cardTip = $('card-view-tip');
     if (cardTip) {
@@ -814,6 +823,7 @@
       hist.push({ c, id, prev: data[id] || { rows: [] } });
       if (hist.length > 50) hist.shift();
       $('undo').disabled = false;
+      if ($('sheet-screen-undo')) $('sheet-screen-undo').disabled = false;
     }
     data[id] = val_;
     say('သိမ်းနေပါတယ်…', 'busy');
@@ -828,6 +838,7 @@
         return false;
       }
     }).then((ok) => {
+      if (held) { dragRenderPending = true; return ok; }
       if (!$('tb').querySelector('input')) render();
       return ok;
     }));
@@ -960,6 +971,10 @@
 
     applyRoleUI();
 
+    if (tab !== 'statement' && sheetScreenOpen) {
+      closeSheetScreen(false);
+    }
+
     if (tab === 'statement') {
       if (m < 0) m = lastMonth;
       mountSheetTo('statement-sheet-slot');
@@ -975,8 +990,56 @@
     window.scrollTo({ top: 0, behavior: 'instant' });
   }
 
+  function openSheetScreen(initialFilter = null) {
+    if (!currentProjId && !legacyPersonalMode) return;
+    if (m < 0) m = lastMonth;
+    if (initialFilter) {
+      sheetFilter = initialFilter;
+      document.querySelectorAll('#sheet-filter-pills button').forEach((b) =>
+        b.classList.toggle('active', b.dataset.sfilter === initialFilter)
+      );
+    }
+    sheetScreenOpen = true;
+    mountSheetTo('statement-sheet-slot');
+    $('sheet-screen').hidden = false;
+    document.body.style.overflow = 'hidden';
+    render();
+  }
+
+  function closeSheetScreen(shouldRender = true) {
+    if (held) {
+      held.classList.remove('held');
+      held = null;
+      clearTimeout(timer);
+    }
+    sheetScreenOpen = false;
+    if ($('sheet-screen')) $('sheet-screen').hidden = true;
+    document.body.style.overflow = '';
+    if (shouldRender) render();
+  }
+
   document.querySelectorAll('.nav-item').forEach((btn) => { btn.onclick = () => switchTab(btn.dataset.tab); });
   $('req-alert-go').onclick = () => switchTab('members');
+
+  if ($('sheet-view')) {
+    $('sheet-view').onclick = (e) => {
+      if (e.target.closest('#launch-dup-pill')) { openSheetScreen('dup'); return; }
+      openSheetScreen();
+    };
+  }
+  if ($('open-sheet-btn')) {
+    $('open-sheet-btn').onclick = (e) => { e.stopPropagation(); openSheetScreen(); };
+  }
+  if ($('sheet-screen-close')) {
+    $('sheet-screen-close').onclick = () => closeSheetScreen();
+  }
+  if ($('sheet-screen-export')) {
+    $('sheet-screen-export').onclick = () => {
+      closeSheetScreen(false);
+      if (m < 0) m = lastMonth;
+      switchTab('export');
+    };
+  }
 
   document.querySelectorAll('#view-toggle button').forEach((btn) => {
     btn.onclick = () => {
@@ -991,27 +1054,36 @@
     };
   });
 
-  // Fast Sheet Search & Status Filter (Debounced for 100+ row sheets)
-  if ($('sheet-search')) {
-    $('sheet-search').addEventListener('input', (e) => {
-      const raw = e.target.value || '';
-      if ($('sheet-search-clear')) $('sheet-search-clear').hidden = !raw.length;
-      clearTimeout(sheetSearchTimer);
-      sheetSearchTimer = setTimeout(() => {
-        sheetQuery = raw.trim().toLowerCase();
-        render();
-      }, 60);
-    });
-  }
-  if ($('sheet-search-clear')) {
-    $('sheet-search-clear').onclick = () => {
-      $('sheet-search').value = '';
-      $('sheet-search-clear').hidden = true;
-      sheetQuery = '';
+  // Fast Sheet & Card Search + Status Filter (Debounced for 100+ row sheets)
+  function syncSearchQuery(raw, sourceEl) {
+    if ($('sheet-search') && sourceEl !== $('sheet-search')) $('sheet-search').value = raw;
+    if ($('card-search') && sourceEl !== $('card-search')) $('card-search').value = raw;
+    if ($('sheet-search-clear')) $('sheet-search-clear').hidden = !raw.length;
+    if ($('card-search-clear')) $('card-search-clear').hidden = !raw.length;
+    clearTimeout(sheetSearchTimer);
+    sheetSearchTimer = setTimeout(() => {
+      sheetQuery = raw.trim().toLowerCase();
       render();
-      $('sheet-search').focus();
-    };
+    }, 60);
   }
+  if ($('sheet-search')) {
+    $('sheet-search').addEventListener('input', (e) => syncSearchQuery(e.target.value || '', $('sheet-search')));
+  }
+  if ($('card-search')) {
+    $('card-search').addEventListener('input', (e) => syncSearchQuery(e.target.value || '', $('card-search')));
+  }
+  const clearSearchFn = (focusEl) => {
+    if ($('sheet-search')) $('sheet-search').value = '';
+    if ($('card-search')) $('card-search').value = '';
+    if ($('sheet-search-clear')) $('sheet-search-clear').hidden = true;
+    if ($('card-search-clear')) $('card-search-clear').hidden = true;
+    sheetQuery = '';
+    render();
+    if (focusEl) focusEl.focus();
+  };
+  if ($('sheet-search-clear')) $('sheet-search-clear').onclick = () => clearSearchFn($('sheet-search'));
+  if ($('card-search-clear')) $('card-search-clear').onclick = () => clearSearchFn($('card-search'));
+
   document.querySelectorAll('#sheet-filter-pills button').forEach((btn) => {
     btn.onclick = () => {
       sheetFilter = btn.dataset.sfilter || 'all';
@@ -1386,6 +1458,10 @@
   }
 
   function render() {
+    if (held) {
+      dragRenderPending = true;
+      return;
+    }
     const wrapEl = $('wrap');
     const prevScrollTop = wrapEl ? wrapEl.scrollTop : 0;
     const prevScrollLeft = wrapEl ? wrapEl.scrollLeft : 0;
@@ -1394,8 +1470,9 @@
     fields();
     if (activeTab === 'settings') renderSettingsCols();
 
-    $('rtot').hidden = !canEdit() || !(set.noTot || []).length;
-    $('addcol').hidden = !canEdit() || m < 0;
+    const noTotHidden = !canEdit() || !(set.noTot || []).length;
+    if ($('rtot')) $('rtot').hidden = noTotHidden;
+    if ($('sheet-screen-rtot')) $('sheet-screen-rtot').hidden = noTotHidden;
 
     const v = (col && col.path || currentProjId) + '|' + y + '|' + m;
     const viewChanged = v !== view;
@@ -1433,7 +1510,9 @@
       dupSet = findDuplicateIndices(list);
       const sums = tot(list);
       const activeCount = list.filter((x) => x.amt || !x.c).length;
-      $('hero-period').textContent = `${M[m]} ${y} Slip Sheet`;
+      const paidCount = list.filter((x) => x.amt > 0).length;
+      const periodLabel = `${M[m]} ${y} Slip Sheet`;
+      $('hero-period').textContent = periodLabel;
       $('hero-title').textContent = set.title || 'လစဉ်ငွေစာရင်း';
       $('hero-count').textContent =
         list.length > activeCount ? `${activeCount}/${list.length} ဦး` : `${activeCount} ဦး`;
@@ -1441,7 +1520,21 @@
       $('tot-jpy').textContent = fmt(sums[1]);
       $('tot-krw').textContent = fmt(sums[2]);
 
-      // Update duplicate filter badge dynamically
+      // Update lightweight Sheet Launcher Card & Sheet Screen Header
+      if ($('launch-sheet-title')) $('launch-sheet-title').textContent = periodLabel;
+      if ($('launch-sheet-meta')) {
+        $('launch-sheet-meta').textContent = paidCount
+          ? `စာရင်း ${list.length} ခု · သွင်းပြီး ${paidCount} ဦး`
+          : `စာရင်း ${list.length} ခု`;
+      }
+      if ($('launch-dup-pill')) {
+        $('launch-dup-pill').hidden = dupSet.size === 0;
+        if ($('launch-dup-cnt')) $('launch-dup-cnt').textContent = String(dupSet.size);
+      }
+      if ($('sheet-screen-title')) $('sheet-screen-title').textContent = periodLabel;
+      if ($('sheet-screen-sub')) $('sheet-screen-sub').textContent = set.title || 'လစဉ်ငွေစာရင်း';
+
+      // Update duplicate filter badge dynamically inside Sheet Screen
       if ($('sf-dup-pill')) {
         $('sf-dup-pill').hidden = dupSet.size === 0;
         if ($('sf-dup-cnt')) $('sf-dup-cnt').textContent = String(dupSet.size);
@@ -1461,6 +1554,13 @@
     }
 
     if (activeTab === 'yearly') renderYearly();
+
+    // Only build the heavy Sheet Table DOM when the user opened the Sheet Screen or Export tab!
+    const shouldBuildTable = sheetScreenOpen || activeTab === 'export';
+    if (!shouldBuildTable) {
+      applyRoleUI();
+      return;
+    }
 
     const tb = $('tb');
     tb.textContent = '';
@@ -1482,8 +1582,18 @@
     } else {
       const K = keys();
       const nIdx = K.indexOf('amt');
+      const showEdgeAdd = canEdit() && sheetScreenOpen && activeTab !== 'export';
+
       h.append(tr(K.map(lab), 'th', [nIdx]));
       [...h.rows[0].cells].forEach((c, i) => { c.dataset.k = K[i]; });
+      if (showEdgeAdd) {
+        const addTh = document.createElement('th');
+        addTh.className = 'sheet-add-col-th no-i18n';
+        addTh.dataset.addCol = '1';
+        addTh.title = 'Column အသစ် ထည့်ရန်';
+        addTh.textContent = '+';
+        h.rows[0].append(addTh);
+      }
 
       const frag = document.createDocumentFragment();
       let matchedCount = 0;
@@ -1492,6 +1602,11 @@
         const e = tr(K.map((k) => (k === 'no' ? i + 1 : val(r, k))), 'td', [nIdx]);
         e.dataset.i = i;
         if (dupSet.has(i)) e.classList.add('row-dup');
+        if (showEdgeAdd) {
+          const spTd = document.createElement('td');
+          spTd.className = 'sheet-add-col-td';
+          e.append(spTd);
+        }
         if (!matchesSheetFilter(r, i, dupSet)) {
           e.dataset.filteredOut = '1';
           e.hidden = true;
@@ -1502,12 +1617,26 @@
       }
       if (!list.length) {
         const e = tr(['စာရင်း မရှိသေးပါ။'], 'td', []);
-        e.firstChild.colSpan = K.length;
+        e.firstChild.colSpan = K.length + (showEdgeAdd ? 1 : 0);
         frag.append(e);
       } else if (!matchedCount && activeTab === 'statement') {
         const e = tr(['ရှာဖွေမှုနှင့် ကိုက်ညီသော စာရင်း မတွေ့ပါ။'], 'td', []);
-        e.firstChild.colSpan = K.length;
+        e.firstChild.colSpan = K.length + (showEdgeAdd ? 1 : 0);
         frag.append(e);
+      }
+      if (showEdgeAdd) {
+        const addTr = document.createElement('tr');
+        addTr.className = 'sheet-add-row-tr';
+        const addTd = document.createElement('td');
+        addTd.colSpan = K.length + 1;
+        const addBtn = document.createElement('button');
+        addBtn.type = 'button';
+        addBtn.className = 'sheet-add-row-btn';
+        addBtn.dataset.addRow = '1';
+        addBtn.textContent = '+ အတန်းအသစ် ထည့်ရန် (Add Row)';
+        addTd.append(addBtn);
+        addTr.append(addTd);
+        frag.append(addTr);
       }
       b.append(frag);
 
@@ -1518,6 +1647,11 @@
         e.dataset.c = CUR[i];
         e.firstChild.colSpan = 3;
         e.lastChild.colSpan = K.length - 5;
+        if (showEdgeAdd) {
+          const spTd = document.createElement('td');
+          spTd.className = 'sheet-add-col-td';
+          e.append(spTd);
+        }
         fFrag.append(e);
       });
       f.append(fFrag);
@@ -1532,8 +1666,8 @@
   }
 
   function applyHide(h, b, f) {
-    const heads = [...h.rows[0].cells];
-    const data_ = [...b.rows].filter((r) => r.cells.length > 1);
+    const heads = [...h.rows[0].cells].filter((c) => !c.classList.contains('sheet-add-col-th'));
+    const data_ = [...b.rows].filter((r) => m < 0 ? r.cells.length > 1 : r.dataset.i !== undefined);
 
     // Only build Export-tab Hide Row/Col checkboxes when Export tab is active & panel is open
     if (activeTab === 'export' && $('hp') && $('hp').open) {
@@ -1569,15 +1703,18 @@
       }
     }
     if (hideC.size) {
-      [h.rows[0], ...data_].forEach((r) => [...r.cells].forEach((c, i) => { c.hidden = hideC.has(i); }));
+      [h.rows[0], ...data_].forEach((r) => [...r.cells].forEach((c, i) => {
+        if (c.classList.contains('sheet-add-col-th') || c.classList.contains('sheet-add-col-td')) return;
+        c.hidden = hideC.has(i);
+      }));
     }
     [...f.rows].forEach((r) => {
-      const c = [...r.cells];
+      const c = [...r.cells].filter((x) => !x.classList.contains('sheet-add-col-td'));
       if (m < 0) return c.forEach((x, i) => { x.hidden = hideC.has(i); });
       const span = (a) => a.filter((i) => !hideC.has(i)).length;
       const put_ = (x, k) => { x.hidden = !k; if (k) x.colSpan = k; };
       put_(c[0], span([0, 1, 2]));
-      put_(c[3], span([...Array(h.rows[0].cells.length).keys()].slice(5)));
+      put_(c[3], span([...Array(heads.length).keys()].slice(5)));
       c[1].hidden = hideC.has(3);
       c[2].hidden = hideC.has(4);
       if (hideC.has(4)) c[1].textContent += ' ' + c[2].textContent;
@@ -3537,6 +3674,18 @@
 
   $('tb').onclick = (e) => {
     if (!canEdit()) return;
+    if (Date.now() - lastReleaseAt < 350) return;
+
+    if (e.target.closest('[data-add-col]')) {
+      promptAddCol();
+      return;
+    }
+    if (e.target.closest('[data-add-row]')) {
+      pendingChatRecord = null;
+      openNewForm();
+      return;
+    }
+
     const th = e.target.closest('th');
     if (th && th.dataset.k) {
       const k = th.dataset.k;
@@ -3549,14 +3698,17 @@
       return;
     }
     const td = e.target.closest('td');
-    const t = td && td.closest('tr[data-i]');
+    if (!td || td.classList.contains('sheet-add-col-td')) return;
+    const t = td.closest('tr[data-i]');
     if (!t || td.querySelector('input,select')) return;
     const i = +t.dataset.i;
     const k = key();
     const col_ = td.cellIndex;
     const r = rows(k)[i];
+    if (!r) return;
     if (!col_) { openEditForm(i); return; }
     const f = keys()[col_];
+    if (!f) return;
     const own = !(f in LB);
     const old = own ? (r.x || {})[f] || '' : r[f];
     if (f === 'cur' && noteCur(r.note)) return say('ဒီအတန်းက မှတ်ချက်ထဲက နိုင်ငံအလိုက် ငွေအမျိုးအစား သတ်မှတ်ထားပါတယ်။');
@@ -3606,7 +3758,7 @@
   };
 
   let timer, held = null, moved = false, sx, sy, yes;
-  const ask = (t, fn, yesLabel = 'ဖျက်မည်', noLabel = 'မဖျက်ပါ') => {
+  const ask = (t, fn, yesLabel = 'Yes (ဖျက်မည်)', noLabel = 'No (မဖျက်ပါ)') => {
     $('atext').textContent = t;
     $('ayes').textContent = yesLabel;
     $('ano').textContent = noLabel;
@@ -3616,21 +3768,38 @@
   $('ayes').onclick = () => { $('act').close(); if (yes) yes(); };
   $('ano').onclick = () => $('act').close();
 
-  const target = (el) => el.closest('tbody tr[data-i],tfoot tr[data-c],th[data-k]');
+  const target = (el) => el && el.closest ? el.closest('tbody tr[data-i],tfoot tr[data-c],th[data-k]') : null;
   function remove(el) {
     if (!canEdit() || !el || m < 0) return;
     const k = key();
     if (el.dataset.i !== undefined) {
       const i = +el.dataset.i;
-      ask(`စဉ် ${i + 1} “${rows(k)[i].name}” ကို ဖျက်မလား။`, () => {
-        hideR.clear(); closeForm(); put(k, { rows: rows(k).filter((_, j) => j !== i) }); render();
-      });
+      const rowObj = rows(k)[i];
+      if (!rowObj) return;
+      ask(
+        `စဉ် ${i + 1} “${rowObj.name}” ကို ဖျက်မလား။`,
+        () => {
+          hideR.clear(); closeForm(); suggestCacheKey = '';
+          put(k, { rows: rows(k).filter((_, j) => j !== i) });
+          render();
+        },
+        'Yes (ဖျက်မည်)',
+        'No (မဖျက်ပါ)'
+      );
     } else if (el.dataset.c) {
-      ask(`${el.dataset.c} စုစုပေါင်း row ကို ဖျက်မလား။`, () => setS({ noTot: [...(set.noTot || []), el.dataset.c] }));
-    } else if (!(el.dataset.k in LB)) {
-      ask(`“${lab(el.dataset.k)}” column ကို ဖျက်မလား။`, () => {
-        hideC.clear(); setS({ cols: set.cols.filter((c) => c.k !== el.dataset.k) });
-      });
+      ask(
+        `${el.dataset.c} စုစုပေါင်း row ကို ဖျက်မလား။`,
+        () => setS({ noTot: [...(set.noTot || []), el.dataset.c] }),
+        'Yes (ဖျက်မည်)',
+        'No (မဖျက်ပါ)'
+      );
+    } else if (el.dataset.k && !(el.dataset.k in LB)) {
+      ask(
+        `“${lab(el.dataset.k)}” column ကို ဖျက်မလား။`,
+        () => { hideC.clear(); setS({ cols: set.cols.filter((c) => c.k !== el.dataset.k) }); },
+        'Yes (ဖျက်မည်)',
+        'No (မဖျက်ပါ)'
+      );
     }
   }
 
@@ -3639,23 +3808,32 @@
     if (!canEdit()) return;
     touched = Date.now();
     clearTimeout(timer);
+    if (e.target.closest('input,select,[data-add-col],[data-add-row]')) return;
     const el = target(e.target);
-    if (!el || e.target.closest('input,select') || e.touches.length > 1) return;
+    if (!el || e.touches.length > 1) return;
     sx = e.touches[0].clientX; sy = e.touches[0].clientY; moved = false;
-    timer = setTimeout(() => { held = el; el.classList.add('held'); navigator.vibrate && navigator.vibrate(30); }, 500);
+    timer = setTimeout(() => {
+      if (!el.isConnected) return;
+      held = el;
+      el.classList.add('held');
+      navigator.vibrate && navigator.vibrate(30);
+    }, 500);
   }, { passive: true });
   $('tb').addEventListener('touchmove', (e) => {
     if (!canEdit()) return;
     const p = e.touches[0];
     const far = Math.hypot(p.clientX - sx, p.clientY - sy) > 10;
     if (!held) { if (far) clearTimeout(timer); return; }
+    if (!held.isConnected) { held = null; return; }
     e.preventDefault();
     if (far) moved = true;
     if (!moved || held.dataset.i === undefined) return;
     const o = document.elementFromPoint(p.clientX, p.clientY);
     const r = o && o.closest('#tb tbody tr[data-i]');
-    if (r && r !== held) {
-      const b = held.parentNode, a = [...b.children];
+    // Only reorder within the exact same tbody so a detached node can NEVER be duplicated!
+    if (r && r !== held && r.parentNode === held.parentNode) {
+      const b = held.parentNode;
+      const a = [...b.children].filter((tr_) => tr_.dataset.i !== undefined);
       a.indexOf(r) > a.indexOf(held) ? r.after(held) : r.before(held);
     }
   }, { passive: false });
@@ -3663,19 +3841,53 @@
     clearTimeout(timer);
     if (!held) return;
     if (e.cancelable) e.preventDefault();
-    const el = held; held = null; el.classList.remove('held');
-    if (cancel) return render();
-    if (!moved) return remove(el);
-    if (el.dataset.i === undefined) return;
-    const k = key(), old = rows(k), a = [...el.parentNode.children].map((t) => old[+t.dataset.i]);
-    hideR.clear(); closeForm();
-    if (a.some((r, i) => r !== old[i])) put(k, { rows: a });
+    lastReleaseAt = Date.now();
+    const el = held;
+    const wasMoved = moved;
+    held = null;
+    moved = false;
+    el.classList.remove('held');
+
+    if (cancel || !el.isConnected) {
+      dragRenderPending = false;
+      return render();
+    }
+    if (!wasMoved) {
+      if (dragRenderPending) { dragRenderPending = false; }
+      return remove(el);
+    }
+    if (el.dataset.i === undefined) {
+      dragRenderPending = false;
+      return render();
+    }
+
+    // Strict mathematical permutation check: guarantees dragging can NEVER duplicate or drop a row!
+    const k = key();
+    const old = rows(k);
+    const domRows = [...el.parentNode.children].filter((t) => t.dataset.i !== undefined);
+    const seen = new Set();
+    const reordered = [];
+    for (let j = 0; j < domRows.length; j++) {
+      const idx = +domRows[j].dataset.i;
+      if (Number.isInteger(idx) && idx >= 0 && idx < old.length && !seen.has(idx)) {
+        seen.add(idx);
+        reordered.push(old[idx]);
+      }
+    }
+    dragRenderPending = false;
+    if (reordered.length === old.length && reordered.some((r, idx) => r !== old[idx])) {
+      hideR.clear();
+      closeForm();
+      suggestCacheKey = '';
+      put(k, { rows: reordered });
+    }
     render();
   }
   $('tb').addEventListener('touchend', (e) => release(e));
   $('tb').addEventListener('touchcancel', (e) => release(e, true));
   $('tb').addEventListener('contextmenu', (e) => {
     if (!canEdit()) return;
+    if (e.target.closest('[data-add-col],[data-add-row]')) return;
     e.preventDefault();
     if (Date.now() - touched > 2000) remove(target(e.target));
   });
@@ -3686,20 +3898,25 @@
     const n = prompt(msTr('Column အမည်'));
     if (n && n.trim()) { hideC.clear(); setS({ cols: [...(set.cols || []), { k: 'c' + Date.now(), name: n.trim() }] }); }
   }
-  $('addcol').onclick = promptAddCol;
-  $('addcol-set').onclick = promptAddCol;
-  $('rtot').onclick = () => { if (canEdit()) setS({ noTot: [] }); };
+  if ($('addcol-set')) $('addcol-set').onclick = promptAddCol;
+  const restoreTotalsFn = () => { if (canEdit()) setS({ noTot: [] }); };
+  if ($('rtot')) $('rtot').onclick = restoreTotalsFn;
+  if ($('sheet-screen-rtot')) $('sheet-screen-rtot').onclick = restoreTotalsFn;
   $('hinc').onchange = () => render();
   $('hall').onclick = () => { hideR.clear(); hideC.clear(); render(); };
 
-  $('undo').onclick = () => {
+  const undoFn = () => {
     if (!canEdit()) return;
     const h = hist.pop();
-    $('undo').disabled = !hist.length;
+    const isEmpty = !hist.length;
+    $('undo').disabled = isEmpty;
+    if ($('sheet-screen-undo')) $('sheet-screen-undo').disabled = isEmpty;
     if (!h || !col || h.c.path !== col.path) return;
     if (h.id === 'settings') { set = h.prev; $('title').value = set.title || ''; }
-    hideR.clear(); hideC.clear(); closeForm(); put(h.id, h.prev, true); carry(); render();
+    hideR.clear(); hideC.clear(); closeForm(); suggestCacheKey = ''; put(h.id, h.prev, true); carry(); render();
   };
+  $('undo').onclick = undoFn;
+  if ($('sheet-screen-undo')) $('sheet-screen-undo').onclick = undoFn;
 
   $('title').onchange = () => { if (canEdit()) { set = { ...set, title: $('title').value.trim() || 'လစဉ်ငွေစာရင်း' }; render(); put('settings', set); } };
   $('logo').onchange = () => {
@@ -3980,6 +4197,8 @@
       col = getStatementsCol(p);
       hist.length = 0;
       $('undo').disabled = true;
+      if ($('sheet-screen-undo')) $('sheet-screen-undo').disabled = true;
+      if (sheetScreenOpen) closeSheetScreen(false);
       try { localStorage.setItem('proj-' + u.uid, p); } catch (e) {}
 
       if (!legacyPersonalMode) {

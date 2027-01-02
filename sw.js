@@ -1,10 +1,10 @@
-const CACHE_NAME = 'monthlystatement-v23';
+const CACHE_NAME = 'monthlystatement-v24';
 const CORE_ASSETS = [
   './',
   './index.html',
-  './styles.css?v=53',
-  './i18n.js?v=53',
-  './app.js?v=53',
+  './styles.css?v=54',
+  './i18n.js?v=54',
+  './app.js?v=54',
   './manifest.json?v=52',
   './icons/icon-192.png?v=52',
   './icons/icon-512.png?v=52',

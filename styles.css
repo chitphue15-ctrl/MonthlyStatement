@@ -3865,9 +3865,12 @@ dialog::backdrop {
 
 /* Scrollable Sheet Panel with Sticky Header & Offscreen Row Skipping */
 #statement-sheet-slot #wrap {
-  max-height: 62dvh;
+  flex: 1;
+  min-height: 0;
+  height: 100%;
   overflow: auto;
   overscroll-behavior: contain;
+  border-radius: 14px;
 }
 #statement-sheet-slot #sheet:not(.exp) thead th {
   position: sticky;
@@ -3925,4 +3928,201 @@ dialog::backdrop {
   border-color: var(--danger) !important;
   box-shadow: 0 0 0 3px var(--danger-soft) !important;
 }
+
+/* ==========================================================================
+   v5.4 Lightweight Sheet Launcher Card + Fullscreen Sheet Screen + Edge (+)
+   ========================================================================== */
+.sheet-launch-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: 16px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 14px;
+  cursor: pointer;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+.sheet-launch-card:hover {
+  border-color: var(--line-strong);
+  box-shadow: var(--shadow-md);
+}
+.slc-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.slc-icon {
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.slc-info {
+  flex: 1;
+  min-width: 0;
+}
+.slc-info strong {
+  display: block;
+  font-size: 15.5px;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.3;
+}
+.slc-info span {
+  display: block;
+  font-size: 12.5px;
+  color: var(--mute);
+  margin-top: 2px;
+}
+.slc-dup-badge {
+  flex: none;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 9px;
+  border-radius: 99px;
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+.slc-desc {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--mute);
+}
+
+/* Dedicated Fullscreen Sheet Screen */
+.sheet-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  animation: sheetScreenIn 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes sheetScreenIn {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.sheet-screen-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: calc(var(--safe-top) + 8px) 12px 10px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+  flex: none;
+}
+.sheet-screen-meta {
+  flex: 1;
+  min-width: 0;
+}
+.sheet-screen-meta strong {
+  display: block;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sheet-screen-meta small {
+  display: block;
+  font-size: 11.5px;
+  color: var(--mute);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sheet-screen-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+.sheet-screen-tools {
+  padding: 10px 12px 8px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: none;
+}
+.sheet-screen-tools .sheet-filter-bar {
+  margin-bottom: 0;
+}
+.sheet-screen-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 10px 10px calc(var(--safe-bottom) + 10px);
+}
+
+/* In-Sheet (+) Add Column Header & (+) Add Row Bottom Controls (Hidden during A4 Export .exp) */
+#sheet th.sheet-add-col-th {
+  width: 34px;
+  min-width: 34px;
+  text-align: center;
+  background: var(--accent) !important;
+  color: #ffffff !important;
+  font-size: 16px;
+  font-weight: 800;
+  padding: 4px 6px;
+  cursor: pointer;
+  user-select: none;
+}
+#statement-sheet-slot #sheet:not(.exp) th.sheet-add-col-th {
+  position: sticky;
+  top: 0;
+  right: 0;
+  z-index: 4;
+  box-shadow: -2px 0 6px rgba(15, 28, 58, 0.16);
+}
+#sheet td.sheet-add-col-td {
+  width: 34px;
+  min-width: 34px;
+  background: rgba(249, 85, 31, 0.04) !important;
+  border-style: dashed;
+  padding: 0;
+}
+#sheet tr.sheet-add-row-tr td {
+  padding: 4px !important;
+  background: #fff7f4 !important;
+  border-top: 1.5px dashed var(--accent);
+}
+.sheet-add-row-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.sheet-add-row-btn:active {
+  transform: scale(0.99);
+}
+#sheet.exp .sheet-add-col-th,
+#sheet.exp .sheet-add-col-td,
+#sheet.exp .sheet-add-row-tr,
+#export-sheet-slot .sheet-add-col-th,
+#export-sheet-slot .sheet-add-col-td,
+#export-sheet-slot .sheet-add-row-tr {
+  display: none !important;
+}
+
 

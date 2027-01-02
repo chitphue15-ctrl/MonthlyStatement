@@ -545,7 +545,9 @@
     [/^အမည် “(.+)” သည် စဉ် (\d+)(.*) တွင် ရှိပြီးသားဖြစ်ပါသည်။ မတူညီသော အမည် ပြောင်းရေးပါ။$/, 'Name “$1” already exists at Row #$2$3. Please enter a different name.', '이름 “$1”은(는) $2번 행$3에 이미 있습니다. 다른 이름으로 변경해 주세요.'],
     [/^ID “(.+)” ကို အခြား Member \((.+)\) တွင် သုံးထားပြီးသားဖြစ်ပါသည်။$/, 'ID “$1” is already assigned to another member ($2).', 'ID “$1”은(는) 다른 멤버($2)에게 이미 배정되었습니다.'],
     [/^Sheet အမည် “(.+)” ကို အခြား Member \((.+)\) တွင် သုံးထားပြီးသားဖြစ်ပါသည်။ မတူညီသော အမည် ပြောင်းရေးပါ။$/, 'Sheet Name “$1” is already used by another member ($2). Please use a different name.', '시트 이름 “$1”은(는) 다른 멤버($2)가 사용 중입니다. 다른 이름을 입력해 주세요.'],
-    [/^⚠️ ရှာဖွေမှုနှင့် ကိုက်ညီသော စာရင်း မတွေ့ပါ။$/, 'No matching rows found.', '일치하는 항목이 없습니다.']
+    [/^⚠️ ရှာဖွေမှုနှင့် ကိုက်ညီသော စာရင်း မတွေ့ပါ။$/, 'No matching rows found.', '일치하는 항목이 없습니다.'],
+    [/^စာရင်း (\d+) ခု$/, '$1 entries', '$1건'],
+    [/^စာရင်း (\d+) ခု · သွင်းပြီး (\d+) ဦး$/, '$1 rows · $2 paid', '총 $1건 · 입금 완료 $2명']
   ];
 
   // Extra exact entries for edge-case toasts & hints
@@ -567,7 +569,16 @@
     'သွင်းပြီး': ['Paid', '입금 완료'],
     'မသွင်းသေး': ['Unpaid', '미입금'],
     '⚠️ တူနေ (': ['⚠️ Duplicates (', '⚠️ 중복 ('],
-    'ရှာဖွေမှုနှင့် ကိုက်ညီသော စာရင်း မတွေ့ပါ။': ['No matching rows found.', '일치하는 항목이 없습니다.']
+    'ရှာဖွေမှုနှင့် ကိုက်ညီသော စာရင်း မတွေ့ပါ။': ['No matching rows found.', '일치하는 항목이 없습니다.'],
+    'Sheet ကို ဖွင့်ပြီး ဇယားအပြည့်ဖြင့် ကြည့်ရှု၊ တိုက်ရိုက်ပြင်ဆင်၊ (+) ဖြင့် Row/Column တိုးခြင်းနှင့် ဖိထား၍ ဖျက်ခြင်းများ လုပ်ဆောင်နိုင်ပါသည်။': ['Open the full-screen Sheet to view, edit cells, add Rows/Columns with (+), or long-press to delete.', '전체 화면 시트를 열어 셀을 수정하거나 (+) 버튼으로 행/열을 추가하고 길게 눌러 삭제할 수 있습니다.'],
+    'လစဉ် Slip Sheet ဇယားကို မျက်နှာပြင်အပြည့်ဖြင့် ကြည်လင်စွာ ဖွင့်ကြည့်နိုင်ပါသည်။': ['Open the full-screen Monthly Slip Sheet table for a clear, comfortable view.', '월간 명세서 표를 전체 화면으로 선명하게 확인할 수 있습니다.'],
+    '📝 Sheet ဖွင့်ပြီး ကြည့် / ပြင်မည်': ['📝 Open & Edit Sheet', '📝 시트 열기 / 편집'],
+    '📄 လစဉ် Sheet ဖွင့်ကြည့်မည်': ['📄 Open Monthly Sheet', '📄 월간 시트 보기'],
+    'အကွက်ကိုနှိပ်ပြင် · ဘေး/အောက် (+) ဖြင့် Column/Row တိုး · ဖိထား၍ ဖျက် (Yes/No)': ['Tap cell to edit · Use (+) to add Column/Row · Long-press to delete (Yes/No)', '셀 탭하여 수정 · (+)로 열/행 추가 · 길게 눌러 삭제 (예/아니오)'],
+    'Column အသစ် ထည့်ရန်': ['Add New Column', '새 열 추가'],
+    '+ အတန်းအသစ် ထည့်ရန် (Add Row)': ['+ Add New Row', '+ 새 행 추가'],
+    'Yes (ဖျက်မည်)': ['Yes (Delete)', '예 (삭제)'],
+    'No (မဖျက်ပါ)': ['No (Cancel)', '아니오 (취소)']
   });
 
   // Translate any canonical Burmese UI string to target language

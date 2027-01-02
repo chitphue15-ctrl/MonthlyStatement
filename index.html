@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800&family=Noto+Sans+Myanmar:wght@400;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=53">
+  <link rel="stylesheet" href="./styles.css?v=54">
   <script>
     try {
       const m = localStorage.getItem('ms_mode') || 'auto';
@@ -344,56 +344,46 @@
           </div>
         </div>
 
-        <!-- View Mode & Quick Table Actions -->
+        <!-- View Mode & Quick Actions -->
         <div class="section-bar">
           <div class="view-toggle" id="view-toggle">
             <button type="button" class="active" data-view="sheet">Sheet ဇယား</button>
             <button type="button" data-view="cards">Card စာရင်း</button>
           </div>
           <div class="toolbar-mini">
-            <button type="button" class="btn btn-secondary btn-sm admin-only" id="addcol" hidden>+ Column</button>
             <button type="button" class="btn btn-soft btn-sm admin-only" id="rtot" hidden>စုစုပေါင်း ပြန်ပြ</button>
             <span class="readonly-pill member-only" hidden>ကြည့်ရှုရန်သာ</span>
           </div>
         </div>
 
-        <!-- Fast Sheet Search & Status Filter (Makes large 100+ row sheets light & effortless) -->
-        <div class="sheet-filter-bar" id="sheet-filter-bar">
-          <div class="sheet-search-wrap">
-            <input class="input sheet-search-input" id="sheet-search" placeholder="🔍 ID၊ အမည် သို့မဟုတ် မှတ်ချက် ရှာရန်…" autocomplete="off">
-            <button type="button" class="sheet-search-clear" id="sheet-search-clear" hidden aria-label="Clear search">×</button>
+        <!-- Lightweight Monthly Sheet Launcher Card (Opens Fullscreen Sheet Screen on Tap) -->
+        <div id="sheet-view" class="sheet-launch-card" role="button" tabindex="0">
+          <div class="slc-top">
+            <div class="slc-icon">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
+            </div>
+            <div class="slc-info">
+              <strong id="launch-sheet-title">Jan 2027 Slip Sheet</strong>
+              <span id="launch-sheet-meta">စာရင်း 0 ခု</span>
+            </div>
+            <span class="slc-dup-badge" id="launch-dup-pill" hidden>⚠️ တူနေ (<span id="launch-dup-cnt">0</span>)</span>
           </div>
-          <div class="sheet-filter-pills" id="sheet-filter-pills">
-            <button type="button" class="sf-pill active" data-sfilter="all">အားလုံး</button>
-            <button type="button" class="sf-pill" data-sfilter="paid">သွင်းပြီး</button>
-            <button type="button" class="sf-pill" data-sfilter="unpaid">မသွင်းသေး</button>
-            <button type="button" class="sf-pill warn" data-sfilter="dup" id="sf-dup-pill" hidden>⚠️ တူနေ (<span id="sf-dup-cnt">0</span>)</button>
-          </div>
+          <p class="slc-desc admin-only" hidden>Sheet ကို ဖွင့်ပြီး ဇယားအပြည့်ဖြင့် ကြည့်ရှု၊ တိုက်ရိုက်ပြင်ဆင်၊ (+) ဖြင့် Row/Column တိုးခြင်းနှင့် ဖိထား၍ ဖျက်ခြင်းများ လုပ်ဆောင်နိုင်ပါသည်။</p>
+          <p class="slc-desc member-only" hidden>လစဉ် Slip Sheet ဇယားကို မျက်နှာပြင်အပြည့်ဖြင့် ကြည်လင်စွာ ဖွင့်ကြည့်နိုင်ပါသည်။</p>
+          <button type="button" class="btn btn-primary btn-full" id="open-sheet-btn">
+            <span class="admin-only" hidden>📝 Sheet ဖွင့်ပြီး ကြည့် / ပြင်မည်</span>
+            <span class="member-only" hidden>📄 လစဉ် Sheet ဖွင့်ကြည့်မည်</span>
+          </button>
         </div>
 
         <!-- Card List View -->
         <div id="card-view" hidden>
+          <div class="sheet-search-wrap" style="margin-bottom:8px">
+            <input class="input sheet-search-input" id="card-search" placeholder="🔍 ID၊ အမည် သို့မဟုတ် မှတ်ချက် ရှာရန်…" autocomplete="off">
+            <button type="button" class="sheet-search-clear" id="card-search-clear" hidden aria-label="Clear search">×</button>
+          </div>
           <div class="card-view-tip" id="card-view-tip">Member icon ကိုနှိပ်၍ ထိုသူ၏ လစဉ် / တစ်နှစ်စာ စာရင်းကို ကြည့်ရှုနိုင်ပါသည်</div>
           <div class="entry-list" id="entry-list"></div>
-        </div>
-
-        <!-- Interactive Slip Sheet Host -->
-        <div id="sheet-view" class="sheet-shell">
-          <div class="sheet-tip">
-            <span id="sheet-tip-text">အကွက်ကိုနှိပ်ပြီး တိုက်ရိုက်ပြင်နိုင် · ဖိထားပြီး အစီအစဉ်ရွှေ့/ဖျက်နိုင်</span>
-          </div>
-          <div id="statement-sheet-slot">
-            <div id="wrap">
-              <div id="sheet">
-                <div class="head">
-                  <h1 id="st">လစဉ်ငွေစာရင်း</h1>
-                  <img id="img" src="./icons/app-logo.png?v=52" alt="Logo">
-                </div>
-                <div id="sub"></div>
-                <table id="tb"></table>
-              </div>
-            </div>
-          </div>
         </div>
 
         <!-- Sheet Comments Section -->
@@ -867,6 +857,57 @@
 
   </div>
 
+  <!-- ===================== FULLSCREEN MONTHLY SHEET SCREEN (TAP TO OPEN / EDIT) ===================== -->
+  <section id="sheet-screen" class="sheet-screen" hidden role="dialog" aria-modal="true" aria-labelledby="sheet-screen-title">
+    <header class="sheet-screen-bar">
+      <button type="button" class="icon-btn" id="sheet-screen-close" aria-label="Back">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+      </button>
+      <div class="sheet-screen-meta">
+        <strong id="sheet-screen-title">Jan 2027 Slip Sheet</strong>
+        <small id="sheet-screen-sub">လစဉ်ငွေစာရင်း</small>
+      </div>
+      <div class="sheet-screen-actions">
+        <button type="button" class="icon-btn admin-only" id="sheet-screen-undo" disabled hidden title="ပြန်ယူမည်" aria-label="Undo">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>
+        </button>
+        <button type="button" class="btn btn-soft btn-sm admin-only" id="sheet-screen-rtot" hidden>စုစုပေါင်း ပြန်ပြ</button>
+        <button type="button" class="btn btn-primary btn-sm admin-only" id="sheet-screen-export" hidden>Save / Share</button>
+      </div>
+    </header>
+
+    <div class="sheet-screen-tools">
+      <div class="sheet-filter-bar" id="sheet-filter-bar">
+        <div class="sheet-search-wrap">
+          <input class="input sheet-search-input" id="sheet-search" placeholder="🔍 ID၊ အမည် သို့မဟုတ် မှတ်ချက် ရှာရန်…" autocomplete="off">
+          <button type="button" class="sheet-search-clear" id="sheet-search-clear" hidden aria-label="Clear search">×</button>
+        </div>
+        <div class="sheet-filter-pills" id="sheet-filter-pills">
+          <button type="button" class="sf-pill active" data-sfilter="all">အားလုံး</button>
+          <button type="button" class="sf-pill" data-sfilter="paid">သွင်းပြီး</button>
+          <button type="button" class="sf-pill" data-sfilter="unpaid">မသွင်းသေး</button>
+          <button type="button" class="sf-pill warn" data-sfilter="dup" id="sf-dup-pill" hidden>⚠️ တူနေ (<span id="sf-dup-cnt">0</span>)</button>
+        </div>
+      </div>
+      <div class="sheet-tip" style="margin:0">
+        <span id="sheet-tip-text">အကွက်ကိုနှိပ်ပြင် · ဘေး/အောက် (+) ဖြင့် Column/Row တိုး · ဖိထား၍ ဖျက် (Yes/No)</span>
+      </div>
+    </div>
+
+    <div class="sheet-screen-body" id="statement-sheet-slot">
+      <div id="wrap">
+        <div id="sheet">
+          <div class="head">
+            <h1 id="st">လစဉ်ငွေစာရင်း</h1>
+            <img id="img" src="./icons/app-logo.png?v=52" alt="Logo">
+          </div>
+          <div id="sub"></div>
+          <table id="tb"></table>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- ===================== ENTRY ADD / EDIT BOTTOM SHEET (ADMIN) ===================== -->
   <div class="sheet-backdrop" id="form-modal" hidden>
     <div class="bottom-sheet" id="form" role="dialog" aria-modal="true" aria-labelledby="fh">
@@ -1228,7 +1269,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-  <script src="./i18n.js?v=53"></script>
-  <script src="./app.js?v=53"></script>
+  <script src="./i18n.js?v=54"></script>
+  <script src="./app.js?v=54"></script>
 </body>
 </html>
