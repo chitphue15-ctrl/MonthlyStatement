@@ -548,7 +548,11 @@
     [/^⚠️ ရှာဖွေမှုနှင့် ကိုက်ညီသော စာရင်း မတွေ့ပါ။$/, 'No matching rows found.', '일치하는 항목이 없습니다.'],
     [/^စာရင်း (\d+) ခု$/, '$1 entries', '$1건'],
     [/^စာရင်း (\d+) ခု · သွင်းပြီး (\d+) ဦး$/, '$1 rows · $2 paid', '총 $1건 · 입금 완료 $2명'],
-    [/^✅ နောက်ဆုံးဗားရှင်း \((.+)\) ဖြစ်နေပါပြီ။$/, '✅ You are on the latest version ($1).', '✅ 최신 버전($1)을 사용 중입니다.']
+    [/^✅ နောက်ဆုံးဗားရှင်း \((.+)\) ဖြစ်နေပါပြီ။$/, '✅ You are on the latest version ($1).', '✅ 최신 버전($1)을 사용 중입니다.'],
+    [/^(.+) \((A→Z|Z→A)\) စီပြီးပါပြီ။$/, 'Sorted by $1 ($2).', '$1 기준($2) 정렬 완료.'],
+    [/^📋 ([A-Z]+\d+) Copy ကူးပြီးပါပြီ။$/, '📋 Copied cell $1.', '📋 $1 셀을 복사했습니다.'],
+    [/^📌 ([A-Z]+\d+) သို့ Paste ကပ်ပြီးပါပြီ။$/, '📌 Pasted into $1.', '📌 $1 셀에 붙여넣었습니다.'],
+    [/^⬇️ ([A-Z]+\d+) သို့ Fill Down လုပ်ပြီးပါပြီ။$/, '⬇️ Filled down into $1.', '⬇️ $1 셀로 아래 채우기 완료.']
   ];
 
   // Extra exact entries for edge-case toasts & hints
@@ -571,8 +575,8 @@
     'မသွင်းသေး': ['Unpaid', '미입금'],
     '⚠️ တူနေ (': ['⚠️ Duplicates (', '⚠️ 중복 ('],
     'ရှာဖွေမှုနှင့် ကိုက်ညီသော စာရင်း မတွေ့ပါ။': ['No matching rows found.', '일치하는 항목이 없습니다.'],
-    'Sheet ကို ဖွင့်ပြီး ဇယားအပြည့်ဖြင့် ကြည့်ရှု၊ တိုက်ရိုက်ပြင်ဆင်၊ (+) ဖြင့် Row/Column တိုးခြင်းနှင့် ဖိထား၍ ဖျက်ခြင်းများ လုပ်ဆောင်နိုင်ပါသည်။': ['Open the full-screen Sheet to view, edit cells, add Rows/Columns with (+), or long-press to delete.', '전체 화면 시트를 열어 셀을 수정하거나 (+) 버튼으로 행/열을 추가하고 길게 눌러 삭제할 수 있습니다.'],
-    'လစဉ် Slip Sheet ဇယားကို မျက်နှာပြင်အပြည့်ဖြင့် ကြည်လင်စွာ ဖွင့်ကြည့်နိုင်ပါသည်။': ['Open the full-screen Monthly Slip Sheet table for a clear, comfortable view.', '월간 명세서 표를 전체 화면으로 선명하게 확인할 수 있습니다.'],
+    'Sheet ကို ဖွင့်ပြီး ဇယားအပြည့်ဖြင့် ကြည့်ရှု၊ တိုက်ရိုက်ပြင်ဆင်၊ (+) ဖြင့် Row/Column တိုးခြင်းနှင့် ဖိထား၍ ဖျက်ခြင်းများ လုပ်ဆောင်နိုင်ပါသည်။': ['Open the full-screen Excel Sheet to view, edit cells, use formulas (=SUM), Sort, Freeze, Copy/Paste, or long-press to delete.', '전체 화면 Excel 시트를 열어 셀 편집, 수식(=SUM), 정렬, 틀 고정, 복사/붙여넣기 및 길게 눌러 삭제 기능을 사용할 수 있습니다.'],
+    'လစဉ် Slip Sheet ဇယားကို မျက်နှာပြင်အပြည့်ဖြင့် ကြည်လင်စွာ ဖွင့်ကြည့်နိုင်ပါသည်။': ['Open the full-screen Excel Monthly Slip Sheet for a clear, comfortable view.', '전체 화면 Excel 월간 명세서 시트를 선명하고 편리하게 확인할 수 있습니다.'],
     '📝 Sheet ဖွင့်ပြီး ကြည့် / ပြင်မည်': ['📝 Open & Edit Sheet', '📝 시트 열기 / 편집'],
     '📄 လစဉ် Sheet ဖွင့်ကြည့်မည်': ['📄 Open Monthly Sheet', '📄 월간 시트 보기'],
     'အကွက်ကိုနှိပ်ပြင် · ဘေး/အောက် (+) ဖြင့် Column/Row တိုး · ဖိထား၍ ဖျက် (Yes/No)': ['Tap cell to edit · Use (+) to add Column/Row · Long-press to delete (Yes/No)', '셀 탭하여 수정 · (+)로 열/행 추가 · 길게 눌러 삭제 (예/아니오)'],
@@ -591,7 +595,33 @@
     'နောက်မှ လုပ်မည်': ['Later', '나중에'],
     'Update စစ်ဆေးနေပါသည်…': ['Checking for updates…', '업데이트 확인 중…'],
     'Update လုပ်နေပါသည်…': ['Updating app…', '앱 업데이트 중…'],
-    'Update စစ်ဆေး၍ မရသေးပါ။ အင်တာနက် စစ်ပေးပါ။': ['Could not check for updates. Please check your internet.', '업데이트를 확인할 수 없습니다. 인터넷 연결을 확인하세요.']
+    'Update စစ်ဆေး၍ မရသေးပါ။ အင်တာနက် စစ်ပေးပါ။': ['Could not check for updates. Please check your internet.', '업데이트를 확인할 수 없습니다. 인터넷 연결을 확인하세요.'],
+    'ပြန်လုပ်မည်': ['Redo', '다시 실행'],
+    'Excel (.xls) ထုတ်မည်': ['Export Excel (.xls)', 'Excel (.xls) 내보내기'],
+    'ရှာဖွေ / စစ်ထုတ်': ['Search / Filter', '검색 / 필터'],
+    'ရှာ': ['Find', '찾기'],
+    'ခေါင်းစဉ်နှင့် ID ကို ပုံသေထားမည်': ['Freeze Headers & ID Column', '머리글 및 ID 열 고정'],
+    'အတန်းအသစ် ထည့်မည်': ['Insert New Row', '새 행 삽입'],
+    'Column အသစ် ထည့်မည်': ['Add New Column', '새 열 추가'],
+    'ရွေးထားသော Column အလိုက် စီမည်': ['Sort by Selected Column', '선택한 열 기준 정렬'],
+    'အကွက် Copy ကူးမည်': ['Copy Cell', '셀 복사'],
+    'Paste ကပ်မည်': ['Paste Cell', '셀 붙여넣기'],
+    'အောက်အကွက်သို့ ဖြည့်မည်': ['Fill Down to Next Row', '아래 행으로 채우기'],
+    'AutoSum တွက်ချက်မည်': ['Calculate AutoSum', '자동 합계 계산'],
+    'အကွက် ရှင်းမည်': ['Clear Cell', '셀 내용 지우기'],
+    'ရွေးထားသော Row/Col ဖျက်မည်': ['Delete Selected Row/Column', '선택한 행/열 삭제'],
+    'ဖျက်': ['Delete', '삭제'],
+    'အကွက်ကိုနှိပ်ရွေးပါ · ဥပမာ =SUM(D1:D10) သို့ =1500+500': ['Tap a cell · e.g. =SUM(D1:D10) or =1500+500', '셀을 선택하세요 · 예: =SUM(D1:D10) 또는 =1500+500'],
+    'Formula မှားနေပါသည်။ ဥပမာ =SUM(D1:D10) သို့မဟုတ် =1500+500 ဟု ရိုက်ပါ။': ['Invalid formula. Try =SUM(D1:D10) or =1500+500.', '수식이 올바르지 않습니다. 예: =SUM(D1:D10) 또는 =1500+500'],
+    'ငွေအမျိုးအစား MMK, ¥ သို့မဟုတ် ₩ ရွေးပေးပါ။': ['Please choose MMK, ¥, or ₩ for currency.', '통화는 MMK, ¥, ₩ 중에서 선택해 주세요.'],
+    'Copy ကူးရန် အကွက်တစ်ခုကို အရင်နှိပ်ရွေးပါ။': ['Select a cell first to copy.', '복사할 셀을 먼저 선택하세요.'],
+    'Paste ကပ်ရန် အကွက်တစ်ခုကို အရင်နှိပ်ရွေးပါ။': ['Select a cell first to paste.', '붙여넣을 셀을 먼저 선택하세요.'],
+    'Copy ကူးထားသော အချက်အလက် မရှိသေးပါ။': ['Nothing copied yet.', '복사된 내용이 없습니다.'],
+    'အောက်သို့ဖြည့်ရန် အကွက်တစ်ခုကို ရွေးပေးပါ။': ['Select a cell above another row to Fill Down.', '아래로 채울 셀을 먼저 선택하세요.'],
+    'ID နှင့် အမည် တူညီ၍ မရသောကြောင့် Fill Down မလုပ်နိုင်ပါ။': ['Cannot Fill Down on ID or Name because duplicates are not allowed.', 'ID와 이름은 중복될 수 없어 아래로 채우기를 사용할 수 없습니다.'],
+    'ရှင်းလင်းရန် အကွက်တစ်ခုကို အရင်ရွေးပါ။': ['Select a cell first to clear.', '지울 셀을 먼저 선택하세요.'],
+    'ဖျက်လိုသော အတန်း သို့မဟုတ် Column ကို အရင်နှိပ်ရွေးပါ။': ['Select a row or column first to delete.', '삭제할 행 또는 열을 먼저 선택하세요.'],
+    'Excel (.xls) file သိမ်းပြီးပါပြီ။': ['Excel (.xls) file saved.', 'Excel (.xls) 파일이 저장되었습니다.']
   });
 
   // Translate any canonical Burmese UI string to target language

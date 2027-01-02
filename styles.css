@@ -4224,3 +4224,483 @@ dialog::backdrop {
   color: var(--ink-2);
   margin-bottom: 10px;
 }
+
+/* ==========================================================================
+   v5.6 Microsoft Excel-Style Fullscreen Spreadsheet Workspace
+   ========================================================================== */
+.sheet-screen.xl-mode {
+  background: #f3f5f9;
+}
+.sheet-screen.xl-mode .xl-topbar {
+  background: linear-gradient(135deg, #107c41 0%, #0d6836 100%);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.14);
+  color: #ffffff;
+  gap: 8px;
+}
+.sheet-screen.xl-mode .xl-topbar .sheet-screen-meta strong {
+  color: #ffffff;
+  font-size: 14.5px;
+}
+.sheet-screen.xl-mode .xl-topbar .sheet-screen-meta small {
+  color: rgba(255, 255, 255, 0.8);
+}
+.xl-top-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+}
+.xl-top-btn:disabled {
+  opacity: 0.38;
+}
+.xl-xls-btn {
+  background: rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  font-weight: 700;
+  padding: 6px 10px;
+}
+.xl-xls-btn:active {
+  background: rgba(255, 255, 255, 0.28);
+}
+
+/* Compact Excel Ribbon Toolbar */
+.xl-ribbon {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 8px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+  overflow-x: auto;
+  scrollbar-width: none;
+  flex: none;
+  -webkit-overflow-scrolling: touch;
+}
+.xl-ribbon::-webkit-scrollbar { display: none; }
+.xl-tool-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 9px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--ink);
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  flex: none;
+  cursor: pointer;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+.xl-tool-btn:active {
+  transform: scale(0.97);
+}
+.xl-tool-btn.active {
+  background: #e6f4ec;
+  border-color: #107c41;
+  color: #0c6233;
+}
+.xl-tool-btn.danger {
+  color: var(--danger);
+}
+.xl-tool-btn.xl-xls-ribbon {
+  background: #e6f4ec;
+  border-color: #107c41;
+  color: #0c6233;
+  font-weight: 700;
+}
+.xl-tool-sep {
+  width: 1px;
+  height: 20px;
+  background: var(--line);
+  margin: 0 2px;
+  flex: none;
+}
+
+/* Excel Formula Bar (Name Box + fx + Input) */
+.xl-fx-bar {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  background: var(--surface);
+  border-bottom: 1.5px solid #cbd5e1;
+  height: 38px;
+  flex: none;
+}
+.xl-cell-ref {
+  min-width: 56px;
+  max-width: 72px;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 8px;
+  font-size: 12px;
+  font-weight: 800;
+  color: #107c41;
+  background: #f1f5f9;
+  border-right: 1px solid #cbd5e1;
+  font-variant-numeric: tabular-nums;
+  flex: none;
+}
+.xl-fx-badge {
+  padding: 0 9px;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-style: italic;
+  font-weight: 700;
+  font-size: 14px;
+  color: #64748b;
+  border-right: 1px solid #e2e8f0;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  flex: none;
+}
+.xl-fx-input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 500;
+  padding: 0 10px;
+}
+.xl-fx-input::placeholder {
+  color: var(--mute);
+  font-size: 11.5px;
+}
+.xl-fx-act {
+  width: 34px;
+  height: 30px;
+  margin-right: 4px;
+  border-radius: 7px;
+  font-size: 14px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  cursor: pointer;
+}
+.xl-fx-act.cancel {
+  background: #fee2e2;
+  color: #dc2626;
+}
+.xl-fx-act.ok {
+  background: #107c41;
+  color: #ffffff;
+}
+
+/* Edge-to-Edge Zero-Bleed Excel Grid Body */
+.sheet-screen-body.xl-grid-body {
+  padding: 0;
+  background: #ffffff;
+}
+#statement-sheet-slot #wrap {
+  border-radius: 0;
+  border: none;
+  background: #ffffff;
+}
+#statement-sheet-slot #sheet:not(.exp) {
+  padding: 0;
+  border-top: none;
+  min-width: max-content;
+  background: #ffffff;
+}
+#statement-sheet-slot #sheet:not(.exp) .head,
+#statement-sheet-slot #sheet:not(.exp) #sub {
+  display: none;
+}
+#statement-sheet-slot #sheet:not(.exp) table {
+  margin-top: 0;
+  width: max-content;
+  min-width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 12.5px;
+}
+#statement-sheet-slot #sheet:not(.exp) th,
+#statement-sheet-slot #sheet:not(.exp) td {
+  border: none;
+  border-right: 1px solid #d7dce8;
+  border-bottom: 1px solid #d7dce8;
+  padding: 7px 8px;
+  vertical-align: middle;
+  background: #ffffff;
+}
+
+/* Sticky Excel Column Letters Row (A, B, C, D...) */
+#statement-sheet-slot #sheet:not(.exp) thead tr.xl-letters-row th {
+  position: sticky;
+  top: 0;
+  height: 24px;
+  padding: 2px 6px;
+  z-index: 6;
+  background: #edf1f7 !important;
+  color: #475569 !important;
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center !important;
+  border-bottom: 1px solid #cbd5e1;
+  box-shadow: none;
+}
+#statement-sheet-slot #sheet:not(.exp) thead tr.xl-letters-row th.xl-col-active {
+  background: #d8f3e3 !important;
+  color: #107c41 !important;
+  border-bottom: 2px solid #107c41 !important;
+}
+#statement-sheet-slot #sheet:not(.exp) thead tr.xl-letters-row th.xl-corner {
+  background: #e2e8f0 !important;
+  color: #64748b !important;
+  font-size: 10px;
+}
+
+/* Sticky Field Headers Row (No., ID, Name, Amount...) directly below Column Letters */
+#statement-sheet-slot #sheet:not(.exp) thead tr.xl-headers-row th {
+  position: sticky;
+  top: 24px;
+  z-index: 5;
+  height: 32px;
+  padding: 6px 14px 6px 8px;
+  background: var(--th, #0f1c3a);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+  box-shadow: 0 2px 4px rgba(15, 28, 58, 0.1);
+}
+#statement-sheet-slot #sheet:not(.exp) thead tr.xl-letters-row th.sheet-add-col-th,
+#statement-sheet-slot #sheet:not(.exp) thead th.sheet-add-col-th {
+  position: sticky;
+  top: 0;
+  right: 0;
+  z-index: 9;
+  width: 36px;
+  min-width: 36px;
+  font-size: 18px;
+  font-weight: 800;
+  vertical-align: middle;
+  background: #107c41 !important;
+  color: #ffffff !important;
+  border-left: 1px solid rgba(255, 255, 255, 0.25);
+  box-shadow: -2px 0 6px rgba(15, 28, 58, 0.14);
+}
+#statement-sheet-slot #sheet:not(.exp) thead tr.xl-headers-row th.sheet-add-col-th {
+  top: 24px;
+}
+
+/* Column Width Resize Grip */
+.xl-resize {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 11px;
+  height: 100%;
+  cursor: col-resize;
+  touch-action: none;
+  z-index: 2;
+}
+.xl-resize::after {
+  content: '';
+  position: absolute;
+  right: 2px;
+  top: 24%;
+  bottom: 24%;
+  width: 2px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.28);
+}
+.xl-sort-ind {
+  display: inline-block;
+  margin-left: 4px;
+  font-size: 9.5px;
+  opacity: 0.92;
+}
+
+/* Sticky Left Freeze Panes (Col A = Row No. + Col B = ID) */
+#statement-sheet-slot.xl-frozen #sheet:not(.exp) th:first-child,
+#statement-sheet-slot.xl-frozen #sheet:not(.exp) td:first-child {
+  position: sticky;
+  left: 0;
+  width: 42px;
+  min-width: 42px;
+  max-width: 42px;
+  text-align: center;
+}
+#statement-sheet-slot.xl-frozen #sheet:not(.exp) tbody td:first-child {
+  z-index: 3;
+  background: #f1f5f9;
+  color: #475569;
+  font-weight: 700;
+  font-size: 11.5px;
+}
+#statement-sheet-slot.xl-frozen #sheet:not(.exp) thead th:first-child {
+  z-index: 8;
+}
+#statement-sheet-slot.xl-frozen #sheet:not(.exp) th:nth-child(2),
+#statement-sheet-slot.xl-frozen #sheet:not(.exp) td:nth-child(2) {
+  position: sticky;
+  left: 42px;
+  min-width: 60px;
+  box-shadow: 2px 0 5px rgba(15, 28, 58, 0.08);
+}
+#statement-sheet-slot.xl-frozen #sheet:not(.exp) tbody td:nth-child(2) {
+  z-index: 3;
+  background: #ffffff;
+}
+#statement-sheet-slot.xl-frozen #sheet:not(.exp) thead th:nth-child(2) {
+  z-index: 8;
+}
+#statement-sheet-slot.xl-frozen #sheet:not(.exp) tfoot td:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 3;
+  width: auto;
+  max-width: none;
+  text-align: left;
+  background: var(--tot, #fff1eb);
+}
+
+/* Active Excel Cell Selection Ring (Microsoft Excel Green #107C41) */
+#statement-sheet-slot #sheet:not(.exp) tbody td.xl-row-active {
+  background: #d8f3e3 !important;
+  color: #107c41 !important;
+  border-right: 2px solid #107c41 !important;
+}
+#statement-sheet-slot #sheet:not(.exp) tbody td.xl-active {
+  outline: 2px solid #107c41;
+  outline-offset: -2px;
+  background: #eefaf3 !important;
+  position: relative;
+  z-index: 4;
+}
+#statement-sheet-slot #sheet:not(.exp) tbody td.xl-active::after {
+  content: '';
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 7px;
+  height: 7px;
+  background: #107c41;
+  border: 1px solid #ffffff;
+  pointer-events: none;
+}
+#statement-sheet-slot #sheet:not(.exp) tbody td.xl-copied {
+  outline: 2px dashed #107c41;
+  outline-offset: -2px;
+}
+#statement-sheet-slot #sheet:not(.exp) tbody td.xl-has-formula {
+  color: #0b5d31;
+  font-weight: 600;
+}
+#statement-sheet-slot #sheet:not(.exp) tbody td input,
+#statement-sheet-slot #sheet:not(.exp) tbody td select {
+  border: 2px solid #107c41;
+  border-radius: 3px;
+  padding: 4px 6px;
+  font-size: 13px;
+  min-width: 70px;
+  box-shadow: 0 2px 8px rgba(16, 124, 65, 0.18);
+}
+#statement-sheet-slot #sheet:not(.exp) tbody tr:nth-child(even):not(.row-dup):not(.sheet-add-row-tr) td:not(:first-child):not(.xl-active) {
+  background: #fafbfd;
+}
+#statement-sheet-slot #sheet:not(.exp) tr.sheet-add-row-tr td {
+  background: #f0fdf4 !important;
+  border-top: 1.5px dashed #107c41;
+}
+#statement-sheet-slot #sheet:not(.exp) .sheet-add-row-btn {
+  background: #dcfce7;
+  color: #0f6d39;
+}
+
+/* Excel Bottom Status Strip & Workbook Month Sheet Tabs */
+.xl-bottom-bar {
+  flex: none;
+  background: var(--surface);
+  border-top: 1px solid #cbd5e1;
+  padding-bottom: var(--safe-bottom);
+}
+.xl-status-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 10px;
+  background: #107c41;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 600;
+}
+.xl-status-left {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.xl-status-right {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  flex: none;
+}
+.xl-sheet-tabs {
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  padding: 4px 6px 5px;
+  background: #e9eef5;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.xl-sheet-tabs::-webkit-scrollbar { display: none; }
+.xl-sheet-tab {
+  padding: 6px 12px;
+  border-radius: 6px 6px 2px 2px;
+  background: #dce3ee;
+  color: #334155;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  border-bottom: 2.5px solid transparent;
+  cursor: pointer;
+  flex: none;
+}
+.xl-sheet-tab.active {
+  background: #ffffff;
+  color: #107c41;
+  font-weight: 800;
+  border-bottom-color: #107c41;
+  box-shadow: 0 1px 3px rgba(15, 28, 58, 0.1);
+}
+
+/* Guarantee A4 Slip Sheet Export (.exp / #export-sheet-slot) stays 100% pure */
+#sheet.exp .xl-letters-row,
+#sheet.exp .xl-resize,
+#sheet.exp .xl-sort-ind,
+#export-sheet-slot .xl-letters-row,
+#export-sheet-slot .xl-resize,
+#export-sheet-slot .xl-sort-ind {
+  display: none !important;
+}
+#sheet.exp td.xl-active,
+#sheet.exp td.xl-copied,
+#export-sheet-slot td.xl-active,
+#export-sheet-slot td.xl-copied {
+  outline: none !important;
+  background: rgba(255, 255, 255, 0.9) !important;
+}
+#sheet.exp td.xl-active::after,
+#export-sheet-slot td.xl-active::after {
+  display: none !important;
+}
+body:has(#sheet-screen:not([hidden])) #toast {
+  top: auto;
+  bottom: calc(var(--safe-bottom) + 80px);
+}
+

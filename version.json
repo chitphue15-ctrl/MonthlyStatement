@@ -1,14 +1,14 @@
 {
-  "webVersion": "5.5",
-  "webBuild": 55,
+  "webVersion": "5.6",
+  "webBuild": 56,
   "apkVersionCode": 8,
   "apkVersionName": "5.5",
   "apkUrl": "https://chitphue15-ctrl.github.io/MonthlyStatement/downloads/MonthlyStatement-Android.apk",
   "ipaVersion": "5.5",
   "ipaUrl": "https://chitphue15-ctrl.github.io/MonthlyStatement/downloads/MonthlyStatement-iOS-unsigned.ipa",
   "notes": {
-    "my": "App အတွင်းမှ တိုက်ရိုက် Update စစ်ဆေးပြီး အလိုအလျောက် Update / Install လုပ်နိုင်သည့်စနစ် ထည့်သွင်းပြီးပါပြီ။",
-    "en": "Added automatic in-app update checker and 1-tap update & install flow.",
-    "ko": "앱 내 자동 업데이트 확인 및 원터치 업데이트·설치 기능이 추가되었습니다."
+    "my": "Microsoft Excel အတိုင်း သုံးနိုင်သော Sheet စနစ်အသစ် (Column A,B,C.., Formula Bar fx, =SUM/တွက်ချက်မှု, Freeze Panes, Sort, Copy/Paste, Fill Down, Undo/Redo, Column Resize, အောက်တန်း လစဉ် Sheet Tabs နှင့် Excel .xls ထုတ်ယူမှု) ထည့်သွင်းပြီးပါပြီ။",
+    "en": "Upgraded the Sheet to a full Microsoft Excel-style workspace: A/B/C column headers, Formula Bar (fx) with =SUM/formulas, Freeze Panes, Sort, Copy/Paste, Fill Down, Undo/Redo, Column Resize, bottom Month Sheet Tabs & Excel (.xls) export.",
+    "ko": "Microsoft Excel 스타일의 시트 작업 환경(A/B/C 열 헤더, 수식 입력줄 fx 및 =SUM 수식, 틀 고정, 정렬, 복사/붙여넣기, 아래로 채우기, 실행 취소/다시 실행, 열 너비 조절, 하단 월별 시트 탭, Excel .xls 내보내기)이 추가되었습니다."
   }
 }

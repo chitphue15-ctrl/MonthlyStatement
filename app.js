@@ -111,6 +111,16 @@
   let dragRenderPending = false;
   let lastReleaseAt = 0;
 
+  // Microsoft Excel Workspace State
+  const redoHist = [];
+  let xlSel = { r: -1, c: -1 };
+  let xlClip = null;
+  let xlSort = { colKey: '', dir: 1 };
+  let xlFreeze = true;
+  let xlResizing = false;
+  let xlColWidths = {};
+  try { xlColWidths = JSON.parse(localStorage.getItem('ms_xl_widths') || '{}') || {}; } catch (e) { xlColWidths = {}; }
+
   const canEdit = () => (!!currentProjId && isAdmin) || legacyPersonalMode;
   const isNative = () => !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 
@@ -822,8 +832,10 @@
     if (!quiet) {
       hist.push({ c, id, prev: data[id] || { rows: [] } });
       if (hist.length > 50) hist.shift();
+      redoHist.length = 0;
       $('undo').disabled = false;
       if ($('sheet-screen-undo')) $('sheet-screen-undo').disabled = false;
+      if ($('sheet-screen-redo')) $('sheet-screen-redo').disabled = true;
     }
     data[id] = val_;
     say('သိမ်းနေပါတယ်…', 'busy');
@@ -1582,17 +1594,68 @@
     } else {
       const K = keys();
       const nIdx = K.indexOf('amt');
-      const showEdgeAdd = canEdit() && sheetScreenOpen && activeTab !== 'export';
+      const isExcelView = sheetScreenOpen && activeTab !== 'export';
+      const showEdgeAdd = canEdit() && isExcelView;
 
-      h.append(tr(K.map(lab), 'th', [nIdx]));
-      [...h.rows[0].cells].forEach((c, i) => { c.dataset.k = K[i]; });
-      if (showEdgeAdd) {
+      if (isExcelView) {
+        const letterTr = document.createElement('tr');
+        letterTr.className = 'xl-letters-row';
+        K.forEach((colKey, idx) => {
+          const lth = document.createElement('th');
+          lth.className = idx === 0 ? 'xl-corner no-i18n' : 'no-i18n';
+          lth.dataset.xlCol = String(idx);
+          lth.textContent = xlColLetter(idx);
+          if (xlColWidths[colKey]) {
+            lth.style.width = xlColWidths[colKey] + 'px';
+            lth.style.minWidth = xlColWidths[colKey] + 'px';
+          }
+          letterTr.append(lth);
+        });
+        if (showEdgeAdd) {
+          const addLth = document.createElement('th');
+          addLth.className = 'sheet-add-col-th no-i18n';
+          addLth.rowSpan = 2;
+          addLth.dataset.addCol = '1';
+          addLth.title = msTr('Column အသစ် ထည့်ရန်');
+          addLth.textContent = '+';
+          letterTr.append(addLth);
+        }
+        h.append(letterTr);
+      }
+
+      const headTr = tr(K.map(lab), 'th', [nIdx]);
+      if (isExcelView) headTr.className = 'xl-headers-row';
+      h.append(headTr);
+      [...headTr.cells].forEach((c, i) => {
+        const colKey = K[i];
+        c.dataset.k = colKey;
+        c.dataset.c = String(i);
+        if (isExcelView) {
+          if (xlColWidths[colKey]) {
+            c.style.width = xlColWidths[colKey] + 'px';
+            c.style.minWidth = xlColWidths[colKey] + 'px';
+          }
+          if (xlSort.colKey === colKey) {
+            const ind = document.createElement('span');
+            ind.className = 'xl-sort-ind no-i18n';
+            ind.textContent = xlSort.dir >= 0 ? '▲' : '▼';
+            c.append(ind);
+          }
+          if (i > 0) {
+            const grip = document.createElement('span');
+            grip.className = 'xl-resize';
+            grip.dataset.resizeKey = colKey;
+            c.append(grip);
+          }
+        }
+      });
+      if (showEdgeAdd && !isExcelView) {
         const addTh = document.createElement('th');
         addTh.className = 'sheet-add-col-th no-i18n';
         addTh.dataset.addCol = '1';
-        addTh.title = 'Column အသစ် ထည့်ရန်';
+        addTh.title = msTr('Column အသစ် ထည့်ရန်');
         addTh.textContent = '+';
-        h.rows[0].append(addTh);
+        headTr.append(addTh);
       }
 
       const frag = document.createDocumentFragment();
@@ -1602,6 +1665,18 @@
         const e = tr(K.map((k) => (k === 'no' ? i + 1 : val(r, k))), 'td', [nIdx]);
         e.dataset.i = i;
         if (dupSet.has(i)) e.classList.add('row-dup');
+        if (isExcelView) {
+          for (let ci = 0; ci < K.length; ci++) {
+            const td = e.cells[ci];
+            const ck = K[ci];
+            td.dataset.c = String(ci);
+            if (xlColWidths[ck]) {
+              td.style.width = xlColWidths[ck] + 'px';
+              td.style.minWidth = xlColWidths[ck] + 'px';
+            }
+            if (r._f && r._f[ck]) td.classList.add('xl-has-formula');
+          }
+        }
         if (showEdgeAdd) {
           const spTd = document.createElement('td');
           spTd.className = 'sheet-add-col-td';
@@ -1616,11 +1691,11 @@
         frag.append(e);
       }
       if (!list.length) {
-        const e = tr(['စာရင်း မရှိသေးပါ။'], 'td', []);
+        const e = tr([msTr('စာရင်း မရှိသေးပါ။')], 'td', []);
         e.firstChild.colSpan = K.length + (showEdgeAdd ? 1 : 0);
         frag.append(e);
       } else if (!matchedCount && activeTab === 'statement') {
-        const e = tr(['ရှာဖွေမှုနှင့် ကိုက်ညီသော စာရင်း မတွေ့ပါ။'], 'td', []);
+        const e = tr([msTr('ရှာဖွေမှုနှင့် ကိုက်ညီသော စာရင်း မတွေ့ပါ။')], 'td', []);
         e.firstChild.colSpan = K.length + (showEdgeAdd ? 1 : 0);
         frag.append(e);
       }
@@ -1633,7 +1708,7 @@
         addBtn.type = 'button';
         addBtn.className = 'sheet-add-row-btn';
         addBtn.dataset.addRow = '1';
-        addBtn.textContent = '+ အတန်းအသစ် ထည့်ရန် (Add Row)';
+        addBtn.textContent = msTr('+ အတန်းအသစ် ထည့်ရန် (Add Row)');
         addTd.append(addBtn);
         addTr.append(addTd);
         frag.append(addTr);
@@ -1663,10 +1738,17 @@
       wrapEl.scrollTop = prevScrollTop;
       wrapEl.scrollLeft = prevScrollLeft;
     }
+    if (sheetScreenOpen && activeTab !== 'export' && m >= 0) {
+      xlRenderBottomTabs();
+      xlUpdateStatusBar(list);
+      xlSyncSelectionUI();
+    }
   }
 
   function applyHide(h, b, f) {
-    const heads = [...h.rows[0].cells].filter((c) => !c.classList.contains('sheet-add-col-th'));
+    const headerRow = h.querySelector('tr.xl-headers-row') || h.rows[0];
+    const letterRow = h.querySelector('tr.xl-letters-row');
+    const heads = [...headerRow.cells].filter((c) => !c.classList.contains('sheet-add-col-th'));
     const data_ = [...b.rows].filter((r) => m < 0 ? r.cells.length > 1 : r.dataset.i !== undefined);
 
     // Only build Export-tab Hide Row/Col checkboxes when Export tab is active & panel is open
@@ -1703,7 +1785,8 @@
       }
     }
     if (hideC.size) {
-      [h.rows[0], ...data_].forEach((r) => [...r.cells].forEach((c, i) => {
+      const targetRows = letterRow ? [letterRow, headerRow, ...data_] : [headerRow, ...data_];
+      targetRows.forEach((r) => [...r.cells].forEach((c, i) => {
         if (c.classList.contains('sheet-add-col-th') || c.classList.contains('sheet-add-col-td')) return;
         c.hidden = hideC.has(i);
       }));
@@ -3672,22 +3755,808 @@
     $(i).autocomplete = 'off';
   }
 
+  // =========================================================================
+  // Microsoft Excel Engine (Formulas, Selection, fx Bar, Ribbon, Keyboard,
+  // Sort, Copy/Paste, Fill Down, AutoSum, Resize, Freeze, Redo & .xls Export)
+  // =========================================================================
+  function xlColLetter(idx) {
+    let n = idx + 1, s = '';
+    while (n > 0) {
+      const rem = (n - 1) % 26;
+      s = String.fromCharCode(65 + rem) + s;
+      n = Math.floor((n - 1) / 26);
+    }
+    return s;
+  }
+
+  function xlColIndex(letters) {
+    let n = 0;
+    const up = String(letters || '').toUpperCase();
+    for (let i = 0; i < up.length; i++) n = n * 26 + (up.charCodeAt(i) - 64);
+    return n - 1;
+  }
+
+  function xlCellNumVal(row, colKey) {
+    if (!row || !colKey) return 0;
+    if (colKey === 'amt') return Number(row.amt) || 0;
+    if (colKey === 'no') return 0;
+    const raw = (colKey in LB) ? row[colKey] : (row.x || {})[colKey];
+    const parsed = num(raw);
+    return isNaN(parsed) ? 0 : parsed;
+  }
+
+  // Safe recursive-descent arithmetic evaluator (zero eval/Function)
+  function xlEvalMath(str) {
+    const tokens = [];
+    let i = 0;
+    while (i < str.length) {
+      const ch = str[i];
+      if (/\s/.test(ch)) { i++; continue; }
+      if (/[0-9.]/.test(ch)) {
+        let j = i;
+        while (j < str.length && /[0-9.]/.test(str[j])) j++;
+        const v = parseFloat(str.slice(i, j));
+        if (isNaN(v)) return NaN;
+        tokens.push({ t: 'n', v });
+        i = j;
+        continue;
+      }
+      if ('+-*/()'.includes(ch)) { tokens.push({ t: ch }); i++; continue; }
+      return NaN;
+    }
+    let p = 0;
+    const peek = () => tokens[p];
+    const next = () => tokens[p++];
+    const parseExpr = () => {
+      let left = parseTerm();
+      while (peek() && (peek().t === '+' || peek().t === '-')) {
+        const op = next().t;
+        const right = parseTerm();
+        left = op === '+' ? left + right : left - right;
+      }
+      return left;
+    };
+    const parseTerm = () => {
+      let left = parseFactor();
+      while (peek() && (peek().t === '*' || peek().t === '/')) {
+        const op = next().t;
+        const right = parseFactor();
+        left = op === '*' ? left * right : (right === 0 ? NaN : left / right);
+      }
+      return left;
+    };
+    const parseFactor = () => {
+      const tok = peek();
+      if (!tok) return NaN;
+      if (tok.t === '+') { next(); return parseFactor(); }
+      if (tok.t === '-') { next(); return -parseFactor(); }
+      if (tok.t === '(') {
+        next();
+        const v = parseExpr();
+        if (!peek() || peek().t !== ')') return NaN;
+        next();
+        return v;
+      }
+      if (tok.t === 'n') { next(); return tok.v; }
+      return NaN;
+    };
+    const out = parseExpr();
+    if (p !== tokens.length || !isFinite(out)) return NaN;
+    return Math.round(out * 1000000) / 1000000;
+  }
+
+  function xlEvalFormula(expr, rowList, colKeys, depth = 0) {
+    if (typeof expr !== 'string' || !expr.trim().startsWith('=') || depth > 8) return { ok: false };
+    let body = expr.trim().slice(1).trim();
+    if (!body) return { ok: false };
+
+    const getCellNum = (colLetters, row1) => {
+      const ci = xlColIndex(colLetters);
+      const ri = parseInt(row1, 10) - 1;
+      if (ri < 0 || ri >= rowList.length || ci < 0 || ci >= colKeys.length) return 0;
+      const rObj = rowList[ri];
+      const ck = colKeys[ci];
+      if (ck === 'no') return ri + 1;
+      if (rObj && rObj._f && rObj._f[ck]) {
+        const sub = xlEvalFormula(rObj._f[ck], rowList, colKeys, depth + 1);
+        if (sub.ok) return sub.value;
+      }
+      return xlCellNumVal(rObj, ck);
+    };
+
+    const collectArgs = (argStr) => {
+      const vals = [];
+      for (const part of argStr.split(',')) {
+        const s = part.trim();
+        if (!s) continue;
+        const rng = s.match(/^([A-Za-z]+)(\d+)\s*:\s*([A-Za-z]+)(\d+)$/);
+        if (rng) {
+          const c1 = xlColIndex(rng[1]), r1 = parseInt(rng[2], 10) - 1;
+          const c2 = xlColIndex(rng[3]), r2 = parseInt(rng[4], 10) - 1;
+          const rMin = Math.max(0, Math.min(r1, r2)), rMax = Math.min(rowList.length - 1, Math.max(r1, r2));
+          const cMin = Math.max(0, Math.min(c1, c2)), cMax = Math.min(colKeys.length - 1, Math.max(c1, c2));
+          for (let ri = rMin; ri <= rMax; ri++) {
+            for (let ci = cMin; ci <= cMax; ci++) {
+              vals.push(getCellNum(xlColLetter(ci), ri + 1));
+            }
+          }
+          continue;
+        }
+        const single = s.match(/^([A-Za-z]+)(\d+)$/);
+        if (single) { vals.push(getCellNum(single[1], single[2])); continue; }
+        const nVal = xlEvalMath(s);
+        if (!isNaN(nVal)) vals.push(nVal);
+      }
+      return vals;
+    };
+
+    // Evaluate Excel functions: SUM, AVERAGE/AVG, MIN, MAX, COUNT
+    body = body.replace(/\b(SUM|AVERAGE|AVG|MIN|MAX|COUNT)\s*\(([^()]*)\)/gi, (_, fn, args) => {
+      const vs = collectArgs(args);
+      const name = fn.toUpperCase();
+      if (!vs.length) return '0';
+      if (name === 'SUM') return String(vs.reduce((s, x) => s + x, 0));
+      if (name === 'AVERAGE' || name === 'AVG') return String(vs.reduce((s, x) => s + x, 0) / vs.length);
+      if (name === 'MIN') return String(Math.min(...vs));
+      if (name === 'MAX') return String(Math.max(...vs));
+      if (name === 'COUNT') return String(vs.filter((x) => x !== 0).length);
+      return '0';
+    });
+
+    // Replace standalone cell references like D2, H5
+    body = body.replace(/\b([A-Za-z]+)(\d+)\b/g, (_, cl, rn) => String(getCellNum(cl, rn)));
+    const result = xlEvalMath(body);
+    if (isNaN(result)) return { ok: false };
+    return { ok: true, value: result };
+  }
+
+  function xlRecalcSheet(rowList, colKeys) {
+    let any = false;
+    for (let i = 0; i < rowList.length; i++) {
+      const r = rowList[i];
+      if (!r || !r._f) continue;
+      for (const ck of Object.keys(r._f)) {
+        const expr = r._f[ck];
+        if (!expr) continue;
+        const res = xlEvalFormula(expr, rowList, colKeys);
+        if (!res.ok) continue;
+        if (ck === 'amt') {
+          if (r.amt !== res.value) { rowList[i] = { ...r, amt: res.value }; any = true; }
+        } else if (!(ck in LB)) {
+          const nextVal = fmt(res.value);
+          if ((r.x || {})[ck] !== nextVal) {
+            rowList[i] = { ...r, x: { ...(r.x || {}), [ck]: nextVal } };
+            any = true;
+          }
+        }
+      }
+    }
+    return any;
+  }
+
+  function xlCellRaw(r, f) {
+    if (!r || !f) return '';
+    if (r._f && r._f[f]) return r._f[f];
+    if (f === 'cur') return curOf(r);
+    if (f in LB) return r[f] === undefined || r[f] === null ? '' : String(r[f]);
+    return (r.x || {})[f] || '';
+  }
+
+  function xlGetVisibleRowIndices() {
+    return [...$('tb').querySelectorAll('tbody tr[data-i]')].filter((tr_) => !tr_.hidden).map((tr_) => +tr_.dataset.i);
+  }
+
+  function xlSyncSelectionUI(scroll = false) {
+    if (!sheetScreenOpen || activeTab === 'export' || m < 0) return;
+    const tb = $('tb');
+    tb.querySelectorAll('.xl-active, .xl-col-active, .xl-row-active, .xl-copied').forEach((el) => {
+      el.classList.remove('xl-active', 'xl-col-active', 'xl-row-active', 'xl-copied');
+    });
+
+    const K = keys();
+    const list = rows(key());
+    if (xlClip && xlClip.r >= 0 && xlClip.c >= 0) {
+      const clipTd = tb.querySelector(`tbody tr[data-i="${xlClip.r}"] td[data-c="${xlClip.c}"]`);
+      if (clipTd) clipTd.classList.add('xl-copied');
+    }
+
+    const refEl = $('xl-cell-ref');
+    const fxEl = $('xl-fx-input');
+    const fxOk = $('xl-fx-ok');
+    const fxCan = $('xl-fx-cancel');
+    if (fxOk) fxOk.hidden = true;
+    if (fxCan) fxCan.hidden = true;
+
+    if (xlSel.r < 0 || xlSel.r >= list.length || xlSel.c < 0 || xlSel.c >= K.length) {
+      if (refEl) refEl.textContent = '—';
+      if (fxEl && document.activeElement !== fxEl) {
+        fxEl.value = '';
+        fxEl.readOnly = true;
+      }
+      return;
+    }
+
+    const rowEl = tb.querySelector(`tbody tr[data-i="${xlSel.r}"]`);
+    const td = rowEl && rowEl.querySelector(`td[data-c="${xlSel.c}"]`);
+    const lth = tb.querySelector(`thead tr.xl-letters-row th[data-xl-col="${xlSel.c}"]`);
+    const rth = rowEl && rowEl.cells[0];
+    if (td) td.classList.add('xl-active');
+    if (lth) lth.classList.add('xl-col-active');
+    if (rth) rth.classList.add('xl-row-active');
+    if (scroll && td) td.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+
+    const addr = xlColLetter(xlSel.c) + (xlSel.r + 1);
+    const colKey = K[xlSel.c];
+    const rowObj = list[xlSel.r];
+    if (refEl) refEl.textContent = addr;
+    if (fxEl && document.activeElement !== fxEl) {
+      fxEl.value = colKey === 'no' ? String(xlSel.r + 1) : xlCellRaw(rowObj, colKey);
+      fxEl.readOnly = !canEdit() || colKey === 'no';
+    }
+    if ($('xl-status-left')) {
+      const colLabel = msTr(lab(colKey));
+      $('xl-status-left').textContent = canEdit()
+        ? `${addr} · ${colLabel}`
+        : `${addr} · ${colLabel} (Read-Only)`;
+    }
+  }
+
+  function xlSelectCell(rIdx, cIdx, { scroll = true, focusFx = false } = {}) {
+    const list = rows(key());
+    const K = keys();
+    if (!list.length || !K.length) {
+      xlSel = { r: -1, c: -1 };
+      xlSyncSelectionUI(false);
+      return;
+    }
+    xlSel = {
+      r: Math.max(0, Math.min(list.length - 1, rIdx)),
+      c: Math.max(0, Math.min(K.length - 1, cIdx))
+    };
+    xlSyncSelectionUI(scroll);
+    if (focusFx && $('xl-fx-input') && canEdit() && K[xlSel.c] !== 'no') {
+      $('xl-fx-input').focus();
+    }
+  }
+
+  function xlUpdateStatusBar(list) {
+    const rightEl = $('xl-status-right');
+    if (!rightEl) return;
+    const vis = list.filter(shown);
+    const paid = vis.filter((x) => Number(x.amt) > 0).length;
+    const sums = tot(vis);
+    const curParts = [];
+    CUR.forEach((c, idx) => {
+      if (sums[idx] > 0 && !(set.noTot || []).includes(c)) curParts.push(`${fmt(sums[idx])} ${c}`);
+    });
+    rightEl.textContent = `Rows: ${vis.length} · Paid: ${paid}` + (curParts.length ? ` · Σ ${curParts.join(' | ')}` : '');
+  }
+
+  function xlRenderBottomTabs() {
+    const box = $('xl-sheet-tabs');
+    if (!box) return;
+    if (!box.children.length) {
+      M.forEach((name, idx) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'xl-sheet-tab no-i18n';
+        b.dataset.xlMonth = String(idx);
+        b.textContent = `${name} ${y}`;
+        b.onclick = () => {
+          m = idx;
+          lastMonth = idx;
+          xlSel = { r: -1, c: -1 };
+          xlSort = { colKey: '', dir: 1 };
+          closeForm();
+          render();
+          if (rows(key()).length > 0) xlSelectCell(0, 3, { scroll: false });
+        };
+        box.append(b);
+      });
+    }
+    [...box.children].forEach((btn, idx) => {
+      btn.textContent = `${M[idx]} ${y}`;
+      const isAct = idx === m;
+      btn.classList.toggle('active', isAct);
+      if (isAct) btn.scrollIntoView({ block: 'nearest', inline: 'center' });
+    });
+  }
+
+  function xlCommitCellValue(rIdx, cIdx, rawInput, { moveAfter = null } = {}) {
+    if (!canEdit() || m < 0) return false;
+    const K = keys();
+    const f = K[cIdx];
+    const k = key();
+    const a = [...rows(k)];
+    if (!f || f === 'no' || rIdx < 0 || rIdx >= a.length) return false;
+
+    const own = !(f in LB);
+    const r = a[rIdx];
+    const strVal = String(rawInput ?? '').trim();
+    if (f === 'cur' && noteCur(r.note)) {
+      say('ဒီအတန်းက မှတ်ချက်ထဲက နိုင်ငံအလိုက် ငွေအမျိုးအစား သတ်မှတ်ထားပါတယ်။');
+      render();
+      return false;
+    }
+
+    const nextFormulaMap = { ...(r._f || {}) };
+    let v = strVal;
+
+    if (strVal.startsWith('=') && (f === 'amt' || own)) {
+      const ev = xlEvalFormula(strVal, a, K);
+      if (!ev.ok) {
+        say('Formula မှားနေပါသည်။ ဥပမာ =SUM(D1:D10) သို့မဟုတ် =1500+500 ဟု ရိုက်ပါ။', 'err');
+        render();
+        return false;
+      }
+      nextFormulaMap[f] = strVal;
+      v = f === 'amt' ? ev.value : fmt(ev.value);
+    } else {
+      delete nextFormulaMap[f];
+      if (f === 'amt') v = strVal ? num(strVal) : 0;
+    }
+
+    if (f === 'amt' && isNaN(v)) {
+      say('အမည်နဲ့ ပမာဏ (ဂဏန်း) မှန်အောင် ဖြည့်ပါ။', 'err');
+      render();
+      return false;
+    }
+    if (f === 'cur' && !CUR.includes(v)) {
+      say('ငွေအမျိုးအစား MMK, ¥ သို့မဟုတ် ₩ ရွေးပေးပါ။', 'err');
+      render();
+      return false;
+    }
+
+    const oldRaw = xlCellRaw(r, f);
+    const oldVal = own ? (r.x || {})[f] || '' : r[f];
+    if (strVal === oldRaw && v === oldVal) {
+      if (moveAfter) xlMoveSelection(moveAfter);
+      else xlSyncSelectionUI();
+      return true;
+    }
+
+    const nextRow = own ? { ...r, x: { ...(r.x || {}), [f]: v } } : { ...r, [f]: v };
+    if (Object.keys(nextFormulaMap).length) nextRow._f = nextFormulaMap;
+    else delete nextRow._f;
+
+    if (f === 'id' && known(v)) {
+      const kn = known(v);
+      if (!checkSheetDuplicate(a, nextRow.id, kn, rIdx)) nextRow.name = kn;
+    }
+    if (f === 'id' || f === 'name') {
+      const dup = checkSheetDuplicate(a, nextRow.id, nextRow.name, rIdx);
+      if (dup) {
+        say(dup.msg, 'err');
+        render();
+        return false;
+      }
+    }
+
+    a[rIdx] = nextRow;
+    if (!['amt', 'date', 'cur'].includes(f)) delete a[rIdx].c;
+    xlRecalcSheet(a, K);
+    suggestCacheKey = '';
+    put(k, { rows: a });
+    if (f === 'id' || f === 'name') learn(a[rIdx].id, a[rIdx].name);
+    clearForm();
+    render();
+    if (moveAfter) xlMoveSelection(moveAfter);
+    else xlSelectCell(rIdx, cIdx, { scroll: false });
+    return true;
+  }
+
+  function xlMoveSelection(dir) {
+    const K = keys();
+    const vis = xlGetVisibleRowIndices();
+    if (!vis.length || !K.length) return;
+    let rPos = vis.indexOf(xlSel.r);
+    if (rPos < 0) rPos = 0;
+    let nextR = vis[rPos];
+    let nextC = Math.max(0, xlSel.c);
+    if (dir === 'down') nextR = vis[Math.min(vis.length - 1, rPos + 1)];
+    else if (dir === 'up') nextR = vis[Math.max(0, rPos - 1)];
+    else if (dir === 'right') nextC = Math.min(K.length - 1, nextC + 1);
+    else if (dir === 'left') nextC = Math.max(0, nextC - 1);
+    xlSelectCell(nextR, nextC, { scroll: true });
+  }
+
+  function xlStartInlineEdit(rIdx, cIdx, seedChar = null) {
+    if (!canEdit() || m < 0) return;
+    const K = keys();
+    const f = K[cIdx];
+    const r = rows(key())[rIdx];
+    if (!f || !r) return;
+    if (f === 'no') { openEditForm(rIdx); return; }
+    if (f === 'cur' && noteCur(r.note)) return say('ဒီအတန်းက မှတ်ချက်ထဲက နိုင်ငံအလိုက် ငွေအမျိုးအစား သတ်မှတ်ထားပါတယ်။');
+
+    xlSelectCell(rIdx, cIdx, { scroll: true });
+    const td = $('tb').querySelector(`tbody tr[data-i="${rIdx}"] td[data-c="${cIdx}"]`);
+    if (!td || td.querySelector('input,select')) return;
+
+    const inp = document.createElement(f === 'cur' ? 'select' : 'input');
+    if (f === 'cur') CUR.forEach((c) => inp.add(new Option(c, c)));
+    const initialVal = seedChar !== null ? seedChar : xlCellRaw(r, f);
+    inp.value = f === 'cur' ? curOf(r) : initialVal;
+    if (f === 'amt' && !String(initialVal).startsWith('=')) inp.inputMode = 'text';
+    td.textContent = '';
+    td.append(inp);
+    inp.focus();
+    if (inp.tagName === 'INPUT') {
+      if (seedChar === null) inp.select();
+      else inp.setSelectionRange(inp.value.length, inp.value.length);
+    }
+
+    const fxEl = $('xl-fx-input');
+    if (fxEl) fxEl.value = inp.value;
+    inp.addEventListener('input', () => { if (fxEl) fxEl.value = inp.value; });
+
+    let done = false;
+    const finish = (save, moveAfter = null) => {
+      if (done) return;
+      done = true;
+      const valNow = inp.value;
+      inp.remove();
+      if (!save) { render(); xlSelectCell(rIdx, cIdx, { scroll: false }); return; }
+      xlCommitCellValue(rIdx, cIdx, valNow, { moveAfter });
+    };
+    inp.onblur = () => finish(true, null);
+    if (f === 'cur') inp.onchange = () => finish(true, 'right');
+    inp.onkeydown = (x) => {
+      if (x.key === 'Enter') { x.preventDefault(); x.stopPropagation(); finish(true, 'down'); }
+      else if (x.key === 'Tab') { x.preventDefault(); x.stopPropagation(); finish(true, x.shiftKey ? 'left' : 'right'); }
+      else if (x.key === 'Escape') { x.preventDefault(); x.stopPropagation(); finish(false, null); }
+    };
+  }
+
+  function xlInsertBlankRow() {
+    if (!canEdit() || m < 0) return;
+    const k = key();
+    const a = [...rows(k)];
+    const defCur = (a[xlSel.r] && curOf(a[xlSel.r])) || (a.length ? curOf(a[a.length - 1]) : 'MMK');
+    const blank = { id: '', name: '', amt: 0, date: '', note: '', cur: defCur, x: {} };
+    const insertAt = xlSel.r >= 0 && xlSel.r < a.length ? xlSel.r + 1 : a.length;
+    a.splice(insertAt, 0, blank);
+    hideR.clear();
+    suggestCacheKey = '';
+    put(k, { rows: a });
+    render();
+    xlSelectCell(insertAt, 1, { scroll: true });
+    xlStartInlineEdit(insertAt, 1);
+  }
+
+  function xlSortByActiveColumn() {
+    if (!canEdit() || m < 0) return;
+    const K = keys();
+    const colIdx = xlSel.c >= 1 && xlSel.c < K.length ? xlSel.c : 1;
+    const f = K[colIdx];
+    const dir = (xlSort.colKey === f) ? -xlSort.dir : 1;
+    xlSort = { colKey: f, dir };
+    const k = key();
+    const a = [...rows(k)];
+    if (a.length < 2) return;
+    a.sort((ra, rb) => {
+      if (f === 'amt') return ((Number(ra.amt) || 0) - (Number(rb.amt) || 0)) * dir;
+      const sa = String(f in LB ? (ra[f] || '') : ((ra.x || {})[f] || '')).trim();
+      const sb = String(f in LB ? (rb[f] || '') : ((rb.x || {})[f] || '')).trim();
+      if (!sa && sb) return 1;
+      if (sa && !sb) return -1;
+      return sa.localeCompare(sb, undefined, { numeric: true, sensitivity: 'base' }) * dir;
+    });
+    hideR.clear();
+    suggestCacheKey = '';
+    put(k, { rows: a });
+    render();
+    say(`${msTr(lab(f))} (${dir > 0 ? 'A→Z' : 'Z→A'}) စီပြီးပါပြီ။`, 'ok');
+  }
+
+  function xlCopyCell() {
+    const K = keys();
+    const list = rows(key());
+    if (xlSel.r < 0 || xlSel.r >= list.length || xlSel.c < 0 || xlSel.c >= K.length) {
+      return say('Copy ကူးရန် အကွက်တစ်ခုကို အရင်နှိပ်ရွေးပါ။');
+    }
+    const f = K[xlSel.c];
+    const r = list[xlSel.r];
+    const raw = f === 'no' ? String(xlSel.r + 1) : xlCellRaw(r, f);
+    xlClip = { val: raw, colKey: f, r: xlSel.r, c: xlSel.c };
+    try { if (navigator.clipboard && navigator.clipboard.writeText) Promise.resolve(navigator.clipboard.writeText(String(raw))).catch(() => {}); } catch (e) {}
+    xlSyncSelectionUI(false);
+    say(`📋 ${xlColLetter(xlSel.c)}${xlSel.r + 1} Copy ကူးပြီးပါပြီ။`, 'ok');
+  }
+
+  async function xlPasteCell() {
+    if (!canEdit() || m < 0) return;
+    const K = keys();
+    if (xlSel.r < 0 || xlSel.c < 1 || xlSel.c >= K.length) {
+      return say('Paste ကပ်ရန် အကွက်တစ်ခုကို အရင်နှိပ်ရွေးပါ။');
+    }
+    let valToPaste = xlClip ? xlClip.val : null;
+    if (valToPaste === null && navigator.clipboard && navigator.clipboard.readText) {
+      try { valToPaste = await navigator.clipboard.readText(); } catch (e) {}
+    }
+    if (valToPaste === null || valToPaste === undefined) {
+      return say('Copy ကူးထားသော အချက်အလက် မရှိသေးပါ။');
+    }
+    if (xlCommitCellValue(xlSel.r, xlSel.c, valToPaste)) {
+      say(`📌 ${xlColLetter(xlSel.c)}${xlSel.r + 1} သို့ Paste ကပ်ပြီးပါပြီ။`, 'ok');
+    }
+  }
+
+  function xlFillDown() {
+    if (!canEdit() || m < 0) return;
+    const K = keys();
+    const list = rows(key());
+    if (xlSel.r < 0 || xlSel.r >= list.length - 1 || xlSel.c < 1 || xlSel.c >= K.length) {
+      return say('အောက်သို့ဖြည့်ရန် အကွက်တစ်ခုကို ရွေးပေးပါ။');
+    }
+    const f = K[xlSel.c];
+    if (f === 'id' || f === 'name') {
+      return say('ID နှင့် အမည် တူညီ၍ မရသောကြောင့် Fill Down မလုပ်နိုင်ပါ။', 'err');
+    }
+    const srcVal = xlCellRaw(list[xlSel.r], f);
+    const nextRowIdx = xlSel.r + 1;
+    if (xlCommitCellValue(nextRowIdx, xlSel.c, srcVal)) {
+      xlSelectCell(nextRowIdx, xlSel.c, { scroll: true });
+      say(`⬇️ ${xlColLetter(xlSel.c)}${nextRowIdx + 1} သို့ Fill Down လုပ်ပြီးပါပြီ။`, 'ok');
+    }
+  }
+
+  function xlAutoSum() {
+    if (m < 0) return;
+    const K = keys();
+    const vis = rows(key()).filter(shown);
+    const colIdx = (xlSel.c >= 0 && xlSel.c < K.length && (K[xlSel.c] === 'amt' || !(K[xlSel.c] in LB))) ? xlSel.c : K.indexOf('amt');
+    const f = K[colIdx] || 'amt';
+    const nums = vis.map((r) => xlCellNumVal(r, f)).filter((v) => !isNaN(v) && v !== 0);
+    const sum = nums.reduce((s, v) => s + v, 0);
+    const avg = nums.length ? Math.round((sum / nums.length) * 100) / 100 : 0;
+    const mx = nums.length ? Math.max(...nums) : 0;
+    const mn = nums.length ? Math.min(...nums) : 0;
+    const summary = `Σ ${msTr(lab(f))}: ${fmt(sum)} · Avg: ${fmt(avg)} · Count: ${nums.length} (Min: ${fmt(mn)} / Max: ${fmt(mx)})`;
+    if ($('xl-status-left')) $('xl-status-left').textContent = summary;
+    say(summary, 'ok');
+  }
+
+  function xlClearCell() {
+    if (!canEdit() || m < 0) return;
+    const K = keys();
+    if (xlSel.r < 0 || xlSel.c < 1 || xlSel.c >= K.length) return say('ရှင်းလင်းရန် အကွက်တစ်ခုကို အရင်ရွေးပါ။');
+    xlCommitCellValue(xlSel.r, xlSel.c, '');
+  }
+
+  function xlDeleteSelected() {
+    if (!canEdit() || m < 0) return;
+    const K = keys();
+    if (xlSel.c >= 0 && xlSel.c < K.length && !(K[xlSel.c] in LB)) {
+      const colTh = $('tb').querySelector(`thead tr.xl-headers-row th[data-k="${K[xlSel.c]}"]`);
+      if (colTh && xlSel.r < 0) return remove(colTh);
+    }
+    if (xlSel.r >= 0) {
+      const trEl = $('tb').querySelector(`tbody tr[data-i="${xlSel.r}"]`);
+      if (trEl) return remove(trEl);
+    }
+    say('ဖျက်လိုသော အတန်း သို့မဟုတ် Column ကို အရင်နှိပ်ရွေးပါ။');
+  }
+
+  function xlExportSpreadsheet() {
+    if (!canEdit() || m < 0) return say('Admin များသာ Project Sheet ထုတ်ယူနိုင်ပါသည်။', 'err');
+    const K = keys();
+    const list = rows(key()).filter(shown);
+    const escXml = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    const titleStr = `${set.title || 'MonthlyStatement'} — ${M[m]} ${y}`;
+    let xml = `<?xml version="1.0" encoding="UTF-8"?>\n<?mso-application progid="Excel.Sheet"?>\n` +
+      `<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">\n` +
+      `<Styles>` +
+      `<Style ss:ID="Title"><Font ss:Bold="1" ss:Size="14" ss:Color="#0F1C3A"/></Style>` +
+      `<Style ss:ID="Head"><Font ss:Bold="1" ss:Color="#FFFFFF"/><Interior ss:Color="#107C41" ss:Pattern="Solid"/></Style>` +
+      `<Style ss:ID="Num"><NumberFormat ss:Format="#,##0"/></Style>` +
+      `<Style ss:ID="Tot"><Font ss:Bold="1"/><Interior ss:Color="#E6F4EC" ss:Pattern="Solid"/><NumberFormat ss:Format="#,##0"/></Style>` +
+      `</Styles>\n<Worksheet ss:Name="${escXml(M[m] + ' ' + y)}"><Table>\n`;
+
+    xml += `<Row><Cell ss:StyleID="Title"><Data ss:Type="String">${escXml(titleStr)}</Data></Cell></Row>\n`;
+    xml += `<Row>` + K.map((ck) => `<Cell ss:StyleID="Head"><Data ss:Type="String">${escXml(msTr(lab(ck)))}</Data></Cell>`).join('') + `</Row>\n`;
+
+    list.forEach((r, idx) => {
+      xml += `<Row>`;
+      K.forEach((ck) => {
+        if (ck === 'no') {
+          xml += `<Cell><Data ss:Type="Number">${idx + 1}</Data></Cell>`;
+        } else if (ck === 'amt') {
+          xml += `<Cell ss:StyleID="Num"><Data ss:Type="Number">${Number(r.amt) || 0}</Data></Cell>`;
+        } else {
+          xml += `<Cell><Data ss:Type="String">${escXml(val(r, ck))}</Data></Cell>`;
+        }
+      });
+      xml += `</Row>\n`;
+    });
+
+    const sums = tot(list);
+    CUR.forEach((c, idx) => {
+      if ((set.noTot || []).includes(c)) return;
+      xml += `<Row><Cell ss:StyleID="Tot"><Data ss:Type="String">${escXml(msTr('စုစုပေါင်း'))} (${escXml(c)})</Data></Cell>` +
+        `<Cell ss:StyleID="Tot"/><Cell ss:StyleID="Tot"/>` +
+        `<Cell ss:StyleID="Tot"><Data ss:Type="Number">${sums[idx] || 0}</Data></Cell>` +
+        `<Cell ss:StyleID="Tot"><Data ss:Type="String">${escXml(c)}</Data></Cell></Row>\n`;
+    });
+    xml += `</Table></Worksheet></Workbook>`;
+
+    const blob = new Blob(['\uFEFF' + xml], { type: 'application/vnd.ms-excel;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `MonthlyStatement-${key()}.xls`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    say('Excel (.xls) file သိမ်းပြီးပါပြီ။', 'ok');
+  }
+
+  // Bind Excel Formula Bar (fx)
+  if ($('xl-fx-input')) {
+    const fxEl = $('xl-fx-input');
+    fxEl.addEventListener('focus', () => {
+      if (!canEdit() || xlSel.r < 0 || keys()[xlSel.c] === 'no') return;
+      if ($('xl-fx-ok')) $('xl-fx-ok').hidden = false;
+      if ($('xl-fx-cancel')) $('xl-fx-cancel').hidden = false;
+    });
+    fxEl.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        e.stopPropagation();
+        fxEl.blur();
+        xlCommitCellValue(xlSel.r, xlSel.c, fxEl.value, { moveAfter: 'down' });
+      } else if (e.key === 'Tab') {
+        e.preventDefault();
+        e.stopPropagation();
+        fxEl.blur();
+        xlCommitCellValue(xlSel.r, xlSel.c, fxEl.value, { moveAfter: e.shiftKey ? 'left' : 'right' });
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        fxEl.blur();
+        xlSyncSelectionUI(false);
+      }
+    });
+    if ($('xl-fx-ok')) {
+      $('xl-fx-ok').onpointerdown = (e) => e.preventDefault();
+      $('xl-fx-ok').onclick = () => {
+        fxEl.blur();
+        xlCommitCellValue(xlSel.r, xlSel.c, fxEl.value, { moveAfter: 'down' });
+      };
+    }
+    if ($('xl-fx-cancel')) {
+      $('xl-fx-cancel').onpointerdown = (e) => e.preventDefault();
+      $('xl-fx-cancel').onclick = () => {
+        fxEl.blur();
+        xlSyncSelectionUI(false);
+      };
+    }
+  }
+
+  // Bind Excel Ribbon Buttons
+  if ($('xl-btn-search')) {
+    $('xl-btn-search').onclick = () => {
+      const panel = $('xl-search-panel');
+      if (!panel) return;
+      panel.hidden = !panel.hidden;
+      $('xl-btn-search').classList.toggle('active', !panel.hidden);
+      if (!panel.hidden && $('sheet-search')) $('sheet-search').focus();
+    };
+  }
+  if ($('xl-btn-freeze')) {
+    $('xl-btn-freeze').onclick = () => {
+      xlFreeze = !xlFreeze;
+      $('xl-btn-freeze').classList.toggle('active', xlFreeze);
+      if ($('statement-sheet-slot')) $('statement-sheet-slot').classList.toggle('xl-frozen', xlFreeze);
+    };
+  }
+  if ($('xl-btn-addrow')) $('xl-btn-addrow').onclick = xlInsertBlankRow;
+  if ($('xl-btn-addcol')) $('xl-btn-addcol').onclick = () => promptAddCol();
+  if ($('xl-btn-sort')) $('xl-btn-sort').onclick = xlSortByActiveColumn;
+  if ($('xl-btn-copy')) $('xl-btn-copy').onclick = xlCopyCell;
+  if ($('xl-btn-paste')) $('xl-btn-paste').onclick = xlPasteCell;
+  if ($('xl-btn-fill')) $('xl-btn-fill').onclick = xlFillDown;
+  if ($('xl-btn-sum')) $('xl-btn-sum').onclick = xlAutoSum;
+  if ($('xl-btn-clear')) $('xl-btn-clear').onclick = xlClearCell;
+  if ($('xl-btn-del')) $('xl-btn-del').onclick = xlDeleteSelected;
+  if ($('sheet-screen-xls')) $('sheet-screen-xls').onclick = xlExportSpreadsheet;
+
+  // Column Width Resizing (Pointer Drag on .xl-resize handle)
+  $('tb').addEventListener('pointerdown', (e) => {
+    const grip = e.target.closest('.xl-resize');
+    if (!grip) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const colKey = grip.dataset.resizeKey;
+    const th = grip.parentElement;
+    if (!colKey || !th) return;
+    xlResizing = true;
+    const startX = e.clientX;
+    const startW = th.getBoundingClientRect().width;
+    const colIdx = +(th.dataset.c || -1);
+    const applyW = (w) => {
+      const clamped = Math.max(48, Math.min(360, Math.round(w)));
+      xlColWidths[colKey] = clamped;
+      th.style.width = clamped + 'px';
+      th.style.minWidth = clamped + 'px';
+      if (colIdx >= 0) {
+        const lth = $('tb').querySelector(`thead tr.xl-letters-row th[data-xl-col="${colIdx}"]`);
+        if (lth) { lth.style.width = clamped + 'px'; lth.style.minWidth = clamped + 'px'; }
+        $('tb').querySelectorAll(`tbody td[data-c="${colIdx}"]`).forEach((td_) => {
+          td_.style.width = clamped + 'px';
+          td_.style.minWidth = clamped + 'px';
+        });
+      }
+    };
+    const onMove = (mv) => applyW(startW + (mv.clientX - startX));
+    const onUp = () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
+      try { localStorage.setItem('ms_xl_widths', JSON.stringify(xlColWidths)); } catch (err) {}
+      setTimeout(() => { xlResizing = false; }, 120);
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
+  });
+
+  // Full Excel Keyboard Navigation & Shortcuts when Sheet Screen is Open
+  document.addEventListener('keydown', (e) => {
+    if (!sheetScreenOpen || activeTab === 'export' || m < 0) return;
+    if (document.querySelector('dialog[open]') || !$('form-modal').hidden) return;
+    const tag = document.activeElement && document.activeElement.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+
+    const mod = e.ctrlKey || e.metaKey;
+    if (mod && e.key.toLowerCase() === 'c') { e.preventDefault(); xlCopyCell(); return; }
+    if (mod && e.key.toLowerCase() === 'v') { e.preventDefault(); xlPasteCell(); return; }
+    if (mod && e.key.toLowerCase() === 'z' && !e.shiftKey) { e.preventDefault(); undoFn(); return; }
+    if (mod && (e.key.toLowerCase() === 'y' || (e.shiftKey && e.key.toLowerCase() === 'z'))) { e.preventDefault(); redoFn(); return; }
+
+    if (e.key === 'ArrowDown') { e.preventDefault(); xlMoveSelection('down'); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); xlMoveSelection('up'); }
+    else if (e.key === 'ArrowRight') { e.preventDefault(); xlMoveSelection('right'); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); xlMoveSelection('left'); }
+    else if (e.key === 'Tab') { e.preventDefault(); xlMoveSelection(e.shiftKey ? 'left' : 'right'); }
+    else if (e.key === 'Enter' || e.key === 'F2') {
+      e.preventDefault();
+      if (canEdit() && xlSel.r >= 0) xlStartInlineEdit(xlSel.r, xlSel.c);
+    } else if (e.key === 'Delete' || e.key === 'Backspace') {
+      if (canEdit() && xlSel.r >= 0 && xlSel.c > 0) { e.preventDefault(); xlClearCell(); }
+    } else if (!mod && !e.altKey && e.key.length === 1 && canEdit() && xlSel.r >= 0 && xlSel.c > 0) {
+      e.preventDefault();
+      xlStartInlineEdit(xlSel.r, xlSel.c, e.key);
+    }
+  });
+
+  // Table Click & Double-Click (Excel: 1st Tap Selects Cell -> 2nd Tap / Double-Tap Edits Inline!)
   $('tb').onclick = (e) => {
-    if (!canEdit()) return;
-    if (Date.now() - lastReleaseAt < 350) return;
+    if (xlResizing || Date.now() - lastReleaseAt < 350) return;
 
     if (e.target.closest('[data-add-col]')) {
-      promptAddCol();
+      if (canEdit()) promptAddCol();
       return;
     }
     if (e.target.closest('[data-add-row]')) {
-      pendingChatRecord = null;
-      openNewForm();
+      if (canEdit()) xlInsertBlankRow();
       return;
     }
 
-    const th = e.target.closest('th');
-    if (th && th.dataset.k) {
+    const letterTh = e.target.closest('tr.xl-letters-row th[data-xl-col]');
+    if (letterTh) {
+      const ci = +letterTh.dataset.xlCol;
+      const vis = xlGetVisibleRowIndices();
+      xlSelectCell(vis.length ? vis[0] : 0, ci, { scroll: false });
+      return;
+    }
+
+    const th = e.target.closest('th[data-k]');
+    if (th) {
+      if (!canEdit()) {
+        const ci = +(th.dataset.c || 0);
+        const vis = xlGetVisibleRowIndices();
+        xlSelectCell(vis.length ? vis[0] : 0, ci, { scroll: false });
+        return;
+      }
       const k = th.dataset.k;
       const n = prompt(msTr('ခေါင်းစဉ်အသစ်'), msTr(lab(k)));
       if (n && n.trim()) {
@@ -3697,64 +4566,33 @@
       }
       return;
     }
+
     const td = e.target.closest('td');
     if (!td || td.classList.contains('sheet-add-col-td')) return;
     const t = td.closest('tr[data-i]');
     if (!t || td.querySelector('input,select')) return;
     const i = +t.dataset.i;
-    const k = key();
-    const col_ = td.cellIndex;
-    const r = rows(k)[i];
-    if (!r) return;
-    if (!col_) { openEditForm(i); return; }
-    const f = keys()[col_];
-    if (!f) return;
-    const own = !(f in LB);
-    const old = own ? (r.x || {})[f] || '' : r[f];
-    if (f === 'cur' && noteCur(r.note)) return say('ဒီအတန်းက မှတ်ချက်ထဲက နိုင်ငံအလိုက် ငွေအမျိုးအစား သတ်မှတ်ထားပါတယ်။');
-    const inp = document.createElement(f === 'cur' ? 'select' : 'input');
-    if (f === 'cur') CUR.forEach((c) => inp.add(new Option(c, c)));
-    inp.value = f === 'cur' ? curOf(r) : old;
-    if (f === 'amt') inp.inputMode = 'decimal';
-    td.textContent = '';
-    td.append(inp);
-    inp.focus();
-    let done = false;
-    const finish = (save) => {
-      if (done) return;
-      done = true;
-      let v = inp.value.trim();
-      inp.remove();
-      if (f === 'amt') v = v ? num(v) : 0;
-      if (!save || v === old) return render();
-      if ((f === 'amt' && isNaN(v)) || (f === 'name' && !v)) {
-        say('အမည်နဲ့ ပမာဏ (ဂဏန်း) မှန်အောင် ဖြည့်ပါ။', 'err');
-        return render();
-      }
-      const a = [...rows(k)];
-      const nextRow = own ? { ...a[i], x: { ...a[i].x, [f]: v } } : { ...a[i], [f]: v };
-      if (f === 'id' && known(v)) {
-        const kn = known(v);
-        if (!checkSheetDuplicate(a, nextRow.id, kn, i)) nextRow.name = kn;
-      }
-      if (f === 'id' || f === 'name') {
-        const dup = checkSheetDuplicate(a, nextRow.id, nextRow.name, i);
-        if (dup) {
-          say(dup.msg, 'err');
-          return render();
-        }
-      }
-      a[i] = nextRow;
-      if (!['amt', 'date', 'cur'].includes(f)) delete a[i].c;
-      suggestCacheKey = '';
-      put(k, { rows: a });
-      if (f === 'id' || f === 'name') learn(a[i].id, a[i].name);
-      clearForm();
-      render();
-    };
-    inp.onblur = () => finish(true);
-    if (f === 'cur') inp.onchange = () => finish(true);
-    inp.onkeydown = (x) => { if (x.key === 'Enter') finish(true); if (x.key === 'Escape') finish(false); };
+    const col_ = td.dataset.c !== undefined ? +td.dataset.c : td.cellIndex;
+    const alreadySelected = (xlSel.r === i && xlSel.c === col_);
+
+    if (!alreadySelected) {
+      xlSelectCell(i, col_, { scroll: false });
+      return;
+    }
+    if (!canEdit()) return;
+    if (col_ === 0) { openEditForm(i); return; }
+    xlStartInlineEdit(i, col_);
+  };
+
+  $('tb').ondblclick = (e) => {
+    if (!canEdit() || xlResizing) return;
+    const td = e.target.closest('td');
+    const t = td && td.closest('tr[data-i]');
+    if (!t || td.classList.contains('sheet-add-col-td') || td.querySelector('input,select')) return;
+    const i = +t.dataset.i;
+    const col_ = td.dataset.c !== undefined ? +td.dataset.c : td.cellIndex;
+    if (col_ === 0) { openEditForm(i); return; }
+    xlStartInlineEdit(i, col_);
   };
 
   let timer, held = null, moved = false, sx, sy, yes;
@@ -3777,10 +4615,11 @@
       const rowObj = rows(k)[i];
       if (!rowObj) return;
       ask(
-        `စဉ် ${i + 1} “${rowObj.name}” ကို ဖျက်မလား။`,
+        `စဉ် ${i + 1} “${rowObj.name || '—'}” ကို ဖျက်မလား။`,
         () => {
           hideR.clear(); closeForm(); suggestCacheKey = '';
           put(k, { rows: rows(k).filter((_, j) => j !== i) });
+          xlSel = { r: Math.max(0, i - 1), c: xlSel.c };
           render();
         },
         'Yes (ဖျက်မည်)',
@@ -3808,7 +4647,7 @@
     if (!canEdit()) return;
     touched = Date.now();
     clearTimeout(timer);
-    if (e.target.closest('input,select,[data-add-col],[data-add-row]')) return;
+    if (e.target.closest('input,select,.xl-resize,[data-add-col],[data-add-row]')) return;
     const el = target(e.target);
     if (!el || e.touches.length > 1) return;
     sx = e.touches[0].clientX; sy = e.touches[0].clientY; moved = false;
@@ -3887,12 +4726,12 @@
   $('tb').addEventListener('touchcancel', (e) => release(e, true));
   $('tb').addEventListener('contextmenu', (e) => {
     if (!canEdit()) return;
-    if (e.target.closest('[data-add-col],[data-add-row]')) return;
+    if (e.target.closest('[data-add-col],[data-add-row],.xl-resize')) return;
     e.preventDefault();
     if (Date.now() - touched > 2000) remove(target(e.target));
   });
 
-  // Columns, Undo, Title, Logo, Month Strip & Year Selector
+  // Columns, Undo, Redo, Title, Logo, Month Strip & Year Selector
   function promptAddCol() {
     if (!canEdit()) return;
     const n = prompt(msTr('Column အမည်'));
@@ -3905,18 +4744,37 @@
   $('hinc').onchange = () => render();
   $('hall').onclick = () => { hideR.clear(); hideC.clear(); render(); };
 
+  const syncUndoRedoBtns = () => {
+    const noUndo = !hist.length;
+    const noRedo = !redoHist.length;
+    $('undo').disabled = noUndo;
+    if ($('sheet-screen-undo')) $('sheet-screen-undo').disabled = noUndo;
+    if ($('sheet-screen-redo')) $('sheet-screen-redo').disabled = noRedo;
+  };
+
   const undoFn = () => {
     if (!canEdit()) return;
     const h = hist.pop();
-    const isEmpty = !hist.length;
-    $('undo').disabled = isEmpty;
-    if ($('sheet-screen-undo')) $('sheet-screen-undo').disabled = isEmpty;
-    if (!h || !col || h.c.path !== col.path) return;
+    if (!h || !col || h.c.path !== col.path) { syncUndoRedoBtns(); return; }
+    redoHist.push({ c: h.c, id: h.id, prev: h.id === 'settings' ? { ...set } : (data[h.id] || { rows: [] }) });
+    if (redoHist.length > 50) redoHist.shift();
+    syncUndoRedoBtns();
+    if (h.id === 'settings') { set = h.prev; $('title').value = set.title || ''; }
+    hideR.clear(); hideC.clear(); closeForm(); suggestCacheKey = ''; put(h.id, h.prev, true); carry(); render();
+  };
+  const redoFn = () => {
+    if (!canEdit()) return;
+    const h = redoHist.pop();
+    if (!h || !col || h.c.path !== col.path) { syncUndoRedoBtns(); return; }
+    hist.push({ c: h.c, id: h.id, prev: h.id === 'settings' ? { ...set } : (data[h.id] || { rows: [] }) });
+    if (hist.length > 50) hist.shift();
+    syncUndoRedoBtns();
     if (h.id === 'settings') { set = h.prev; $('title').value = set.title || ''; }
     hideR.clear(); hideC.clear(); closeForm(); suggestCacheKey = ''; put(h.id, h.prev, true); carry(); render();
   };
   $('undo').onclick = undoFn;
   if ($('sheet-screen-undo')) $('sheet-screen-undo').onclick = undoFn;
+  if ($('sheet-screen-redo')) $('sheet-screen-redo').onclick = redoFn;
 
   $('title').onchange = () => { if (canEdit()) { set = { ...set, title: $('title').value.trim() || 'လစဉ်ငွေစာရင်း' }; render(); put('settings', set); } };
   $('logo').onchange = () => {
@@ -4033,8 +4891,8 @@
   // - Web / PWA / iOS: fetches live version.json -> prompts 1-tap cache-clear & instant reload
   // - Android APK (TWA): detects ?apk_vc=<N> -> launches native monthlystatement://update installer
   // =========================================================================
-  const APP_VERSION = '5.5';
-  const APP_BUILD = 55;
+  const APP_VERSION = '5.6';
+  const APP_BUILD = 56;
   let swReg = null;
   let swRefreshing = false;
   let swUserApprovedReload = false;
@@ -4085,7 +4943,10 @@
       notesBox.hidden = !txt;
     }
   }
-  window.addEventListener('ms:langchange', renderUpdateModalContent);
+  window.addEventListener('ms:langchange', () => {
+    renderUpdateModalContent();
+    if (sheetScreenOpen) render();
+  });
 
   function showUpdateUI(upd, forceModal = false) {
     pendingUpdate = upd;
@@ -4401,6 +5262,10 @@
       hist.length = 0;
       $('undo').disabled = true;
       if ($('sheet-screen-undo')) $('sheet-screen-undo').disabled = true;
+      if ($('sheet-screen-redo')) $('sheet-screen-redo').disabled = true;
+      redoHist.length = 0;
+      xlSel = { r: -1, c: -1 };
+      xlSort = { colKey: '', dir: 1 };
       if (sheetScreenOpen) closeSheetScreen(false);
       try { localStorage.setItem('proj-' + u.uid, p); } catch (e) {}
 

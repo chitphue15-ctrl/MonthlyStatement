@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800&family=Noto+Sans+Myanmar:wght@400;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=55">
+  <link rel="stylesheet" href="./styles.css?v=56">
   <script>
     try {
       const m = localStorage.getItem('ms_mode') || 'auto';
@@ -873,10 +873,10 @@
 
   </div>
 
-  <!-- ===================== FULLSCREEN MONTHLY SHEET SCREEN (TAP TO OPEN / EDIT) ===================== -->
-  <section id="sheet-screen" class="sheet-screen" hidden role="dialog" aria-modal="true" aria-labelledby="sheet-screen-title">
-    <header class="sheet-screen-bar">
-      <button type="button" class="icon-btn" id="sheet-screen-close" aria-label="Back">
+  <!-- ===================== FULLSCREEN MICROSOFT EXCEL-STYLE SHEET SCREEN ===================== -->
+  <section id="sheet-screen" class="sheet-screen xl-mode" hidden role="dialog" aria-modal="true" aria-labelledby="sheet-screen-title">
+    <header class="sheet-screen-bar xl-topbar">
+      <button type="button" class="icon-btn xl-top-btn" id="sheet-screen-close" aria-label="Back">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
       </button>
       <div class="sheet-screen-meta">
@@ -884,15 +884,38 @@
         <small id="sheet-screen-sub">လစဉ်ငွေစာရင်း</small>
       </div>
       <div class="sheet-screen-actions">
-        <button type="button" class="icon-btn admin-only" id="sheet-screen-undo" disabled hidden title="ပြန်ယူမည်" aria-label="Undo">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>
+        <button type="button" class="icon-btn xl-top-btn admin-only" id="sheet-screen-undo" disabled hidden title="ပြန်ယူမည်" aria-label="Undo">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>
+        </button>
+        <button type="button" class="icon-btn xl-top-btn admin-only" id="sheet-screen-redo" disabled hidden title="ပြန်လုပ်မည်" aria-label="Redo">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 7v6h-6"/><path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3l3 2.7"/></svg>
         </button>
         <button type="button" class="btn btn-soft btn-sm admin-only" id="sheet-screen-rtot" hidden>စုစုပေါင်း ပြန်ပြ</button>
         <button type="button" class="btn btn-primary btn-sm admin-only" id="sheet-screen-export" hidden>Save / Share</button>
       </div>
     </header>
 
-    <div class="sheet-screen-tools">
+    <!-- Microsoft Excel-style Compact Ribbon Toolbar -->
+    <div class="xl-ribbon" id="xl-ribbon" role="toolbar" aria-label="Excel Toolbar">
+      <button type="button" class="xl-tool-btn" id="xl-btn-search" title="ရှာဖွေ / စစ်ထုတ်">🔍 <span>ရှာ</span></button>
+      <button type="button" class="xl-tool-btn active" id="xl-btn-freeze" title="ခေါင်းစဉ်နှင့် ID ကို ပုံသေထားမည်">❄️ <span>Freeze</span></button>
+      <span class="xl-tool-sep"></span>
+      <button type="button" class="xl-tool-btn admin-only" id="xl-btn-addrow" hidden title="အတန်းအသစ် ထည့်မည်">＋ <span>Row</span></button>
+      <button type="button" class="xl-tool-btn admin-only" id="xl-btn-addcol" hidden title="Column အသစ် ထည့်မည်">＋ <span>Col</span></button>
+      <button type="button" class="xl-tool-btn admin-only" id="xl-btn-sort" hidden title="ရွေးထားသော Column အလိုက် စီမည်">↕️ <span>Sort</span></button>
+      <span class="xl-tool-sep admin-only" hidden></span>
+      <button type="button" class="xl-tool-btn" id="xl-btn-copy" title="အကွက် Copy ကူးမည်">📋 <span>Copy</span></button>
+      <button type="button" class="xl-tool-btn admin-only" id="xl-btn-paste" hidden title="Paste ကပ်မည်">📌 <span>Paste</span></button>
+      <button type="button" class="xl-tool-btn admin-only" id="xl-btn-fill" hidden title="အောက်အကွက်သို့ ဖြည့်မည်">⬇️ <span>Fill</span></button>
+      <button type="button" class="xl-tool-btn" id="xl-btn-sum" title="AutoSum တွက်ချက်မည်">Σ <span>Sum</span></button>
+      <button type="button" class="xl-tool-btn admin-only" id="xl-btn-clear" hidden title="အကွက် ရှင်းမည်">🧹 <span>Clear</span></button>
+      <button type="button" class="xl-tool-btn danger admin-only" id="xl-btn-del" hidden title="ရွေးထားသော Row/Col ဖျက်မည်">🗑️ <span>ဖျက်</span></button>
+      <span class="xl-tool-sep admin-only" hidden></span>
+      <button type="button" class="xl-tool-btn xl-xls-ribbon admin-only" id="sheet-screen-xls" hidden title="Excel (.xls) ထုတ်မည်">📊 <span>Excel</span></button>
+    </div>
+
+    <!-- Collapsible Search & Status Filter Strip -->
+    <div class="sheet-screen-tools" id="xl-search-panel" hidden>
       <div class="sheet-filter-bar" id="sheet-filter-bar">
         <div class="sheet-search-wrap">
           <input class="input sheet-search-input" id="sheet-search" placeholder="🔍 ID၊ အမည် သို့မဟုတ် မှတ်ချက် ရှာရန်…" autocomplete="off">
@@ -905,12 +928,18 @@
           <button type="button" class="sf-pill warn" data-sfilter="dup" id="sf-dup-pill" hidden>⚠️ တူနေ (<span id="sf-dup-cnt">0</span>)</button>
         </div>
       </div>
-      <div class="sheet-tip" style="margin:0">
-        <span id="sheet-tip-text">အကွက်ကိုနှိပ်ပြင် · ဘေး/အောက် (+) ဖြင့် Column/Row တိုး · ဖိထား၍ ဖျက် (Yes/No)</span>
-      </div>
     </div>
 
-    <div class="sheet-screen-body" id="statement-sheet-slot">
+    <!-- Excel Formula Bar (Cell Address + fx + Formula/Value Input) -->
+    <div class="xl-fx-bar" id="xl-fx-bar">
+      <div class="xl-cell-ref no-i18n" id="xl-cell-ref" title="Selected Cell">—</div>
+      <div class="xl-fx-badge no-i18n" aria-hidden="true">fx</div>
+      <input type="text" class="xl-fx-input" id="xl-fx-input" placeholder="အကွက်ကိုနှိပ်ရွေးပါ · ဥပမာ =SUM(D1:D10) သို့ =1500+500" autocomplete="off" spellcheck="false">
+      <button type="button" class="xl-fx-act cancel" id="xl-fx-cancel" hidden aria-label="Cancel">✕</button>
+      <button type="button" class="xl-fx-act ok" id="xl-fx-ok" hidden aria-label="Apply">✓</button>
+    </div>
+
+    <div class="sheet-screen-body xl-grid-body xl-frozen" id="statement-sheet-slot">
       <div id="wrap">
         <div id="sheet">
           <div class="head">
@@ -922,6 +951,15 @@
         </div>
       </div>
     </div>
+
+    <!-- Excel Bottom Status Bar + Workbook Month Sheet Tabs -->
+    <footer class="xl-bottom-bar">
+      <div class="xl-status-strip">
+        <span class="xl-status-left" id="xl-status-left">Excel Mode</span>
+        <span class="xl-status-right no-i18n" id="xl-status-right"></span>
+      </div>
+      <div class="xl-sheet-tabs" id="xl-sheet-tabs" role="tablist" aria-label="Monthly Sheets"></div>
+    </footer>
   </section>
 
   <!-- ===================== ENTRY ADD / EDIT BOTTOM SHEET (ADMIN) ===================== -->
@@ -1305,7 +1343,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-  <script src="./i18n.js?v=55"></script>
-  <script src="./app.js?v=55"></script>
+  <script src="./i18n.js?v=56"></script>
+  <script src="./app.js?v=56"></script>
 </body>
 </html>
